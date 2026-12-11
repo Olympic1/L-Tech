@@ -1,4 +1,4 @@
-﻿/*
+/*
  * L-Tech Scientific Industries Continued
  * Copyright © 2015-2018, Arne Peirs (Olympic1)
  * Copyright © 2016-2018, Jonathan Bayer (linuxgurugamer)
@@ -28,87 +28,19 @@ namespace LtScience.Utilities
     {
         #region Messages
 
+        // Message at the top of the screen for 6 seconds
         internal static void DisplayScreenMsg(string msg)
         {
             ScreenMessage sMsg = new ScreenMessage(msg, 6f, ScreenMessageStyle.UPPER_CENTER);
             ScreenMessages.PostScreenMessage(sMsg);
         }
 
-#if false
-        internal static void LogMessage(string msg, LogType type)
-        {
-            try
-            {
-                string sMsg = $"[LTech] - {type}: {msg}";
-
-                if (type == LogType.Info)
-                    Debug.Log(sMsg);
-
-                if (type == LogType.Warning)
-                    Debug.LogWarning(sMsg);
-
-                if (type == LogType.Error)
-                    Debug.LogError(sMsg);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"[LTech] - Error: Could not log a message. Error: {ex}");
-            }
-        }
-
-        internal enum LogType
-        {
-            Info,
-            Warning,
-            Error
-        }
-#endif
 #endregion
 
 #region Condition methods
 
-#if false
-        internal static bool CanShowSkylab()
-        {
-            try
-            {
-                bool canShow = false;
-                if (Addon.ShowUi &&
-                    HighLogic.LoadedSceneIsFlight &&
-                    !IsPauseMenuOpen() &&
-                    !IsFlightDialogDisplaying() &&
-                    FlightGlobals.fetch != null &&
-                    FlightGlobals.ActiveVessel != null &&
-                    !FlightGlobals.ActiveVessel.isEVA &&
-                    FlightGlobals.ActiveVessel.vesselType != VesselType.Flag
-                )
-                    canShow = true; // WindowSkylab.showWindow;
 
-                return canShow;
-            }
-            catch (Exception ex)
-            {
-                if (!Addon.FrameErrTripped)
-                {
-                    string values = $"Addon.ShowUi = {Addon.ShowUi}\r\n";
-                    values += $"HighLogic.LoadedScene = {HighLogic.LoadedScene}\r\n";
-                    values += $"PauseMenu.isOpen = {IsPauseMenuOpen()}\r\n";
-                    values += $"FlightResultsDialog.isDisplaying = {IsFlightDialogDisplaying()}\r\n";
-                    values += $"FlightGlobals.fetch != null = {FlightGlobals.fetch != null}\r\n";
-                    values += $"FlightGlobals.ActiveVessel != null = {FlightGlobals.ActiveVessel != null}\r\n";
-                    values += $"!FlightGlobals.ActiveVessel.isEVA = {FlightGlobals.ActiveVessel != null && FlightGlobals.ActiveVessel.isEVA}\r\n";
-                    if (FlightGlobals.ActiveVessel != null)
-                        values += $"FlightGlobals.ActiveVessel.vesselType = {FlightGlobals.ActiveVessel.vesselType}\r\n";
-
-                    Log.Error($"Utils.CanShowSkylab (repeating error). Error: {ex.Message}\r\n\r\n{ex.StackTrace}\r\n\r\nValues: {values}");
-                    Addon.FrameErrTripped = true;
-                }
-
-                return false;
-            }
-        }
-#endif
-
+        // Pause menu in flight, or the Space Center's pause menu (PauseMenu throws outside flight)
         internal static bool IsPauseMenuOpen()
         {
             try
@@ -128,18 +60,7 @@ namespace LtScience.Utilities
             }
         }
 
-        private static bool IsFlightDialogDisplaying()
-        {
-            try
-            {
-                return FlightResultsDialog.isDisplaying;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
+        // True when the vessel is on Kerbin or still inside its atmosphere: too "boring" for the Skylab
         internal static bool CheckBoring(Vessel vessel, bool msg = false)
         {
             if (vessel.orbit.referenceBody == Planetarium.fetch.Home &&
@@ -158,50 +79,33 @@ namespace LtScience.Utilities
             return false;
         }
 
+        // Whether experiment expId can run in the vessel's current situation. If not, msg lists
+        // the situations where it can ("Vessel must be (one of): landed, in space").
         internal static bool CanRunExperiment(Vessel vessel, string expId, ref string msg)
         {
-            msg = Localizer.Format("#autoLOC_LTech_Util_002");
-
             ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(expId);
-            if (labExp.IsAvailableWhile((ExperimentSituations)vessel.situation, vessel.mainBody))
+            if (labExp == null)
             {
-                if (labExp.BiomeIsRelevantWhile((ExperimentSituations)vessel.situation))
-                    return true;
+                msg = "";
+                return false;
             }
 
-            if (vessel.situation == Vessel.Situations.LANDED)
-            {
-                if (vessel.situation == Vessel.Situations.LANDED)
-                    return true;
+            if (labExp.IsAvailableWhile(ScienceUtil.GetExperimentSituation(vessel), vessel.mainBody))
+                return true;
 
+            msg = Localizer.Format("#autoLOC_LTech_Util_002");
+            uint mask = labExp.situationMask;
+            if ((mask & (uint)ExperimentSituations.SrfLanded) != 0)
                 msg += Localizer.Format("#autoLOC_LTech_Util_003");
-            }
-
-            if (vessel.situation == Vessel.Situations.SPLASHED)
-            {
-                if (vessel.situation == Vessel.Situations.SPLASHED)
-                    return true;
-
+            if ((mask & (uint)ExperimentSituations.SrfSplashed) != 0)
                 msg += Localizer.Format("#autoLOC_LTech_Util_004");
-            }
-
-            if (vessel.situation == Vessel.Situations.FLYING)
-            {
-                if (vessel.altitude <= vessel.orbit.referenceBody.atmosphereDepth)
-                    return true;
-
+            if ((mask & (uint)(ExperimentSituations.FlyingLow | ExperimentSituations.FlyingHigh)) != 0)
                 msg += Localizer.Format("#autoLOC_LTech_Util_005");
-            }
-
-            if (vessel.situation == Vessel.Situations.ORBITING)
-            {
-                if (vessel.altitude > vessel.orbit.referenceBody.atmosphereDepth)
-                    return true;
-
+            if ((mask & (uint)(ExperimentSituations.InSpaceLow | ExperimentSituations.InSpaceHigh)) != 0)
                 msg += Localizer.Format("#autoLOC_LTech_Util_006");
-            }
 
-            msg = msg.Remove(msg.Length - 2);
+            // Drop the trailing ", " of the last item
+            msg = msg.TrimEnd(' ', ',');
             return false;
         }
 
@@ -209,25 +113,16 @@ namespace LtScience.Utilities
 
 #region Resources
 
-        internal static PartResourceDefinition GetDefinition(string resourceName)
-        {
-            return PartResourceLibrary.Instance.GetDefinition(resourceName);
-        }
-
+        // Amount of a resource the part can reach through the vessel's resource flow (0 for an unknown resource)
         internal static double ResourceAvailable(this Part part, string resourceName)
         {
-            PartResourceDefinition resource = GetDefinition(resourceName);
+            PartResourceDefinition resource = PartResourceLibrary.Instance.GetDefinition(resourceName);
+            if (resource == null)
+                return 0;
+
             part.GetConnectedResourceTotals(resource.id, out double amount, out double maxAmount);
             return amount;
         }
-
-#if true
-        internal static float RequestResource(this Part part, string resourceName, double demand)
-        {
-            PartResourceDefinition resource = GetDefinition(resourceName);
-            return (float)part.RequestResource(resource.id, demand);
-        }
-#endif
 #endregion
     }
 }

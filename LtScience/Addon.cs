@@ -14,19 +14,20 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
-using KSP.Localization;
 using System;
 using System.Collections;
 using KSP.UI.Screens;
 using LtScience.Utilities;
 using LtScience.Windows;
 using UnityEngine;
-
 using System.Collections.Generic;
-using System.Linq;
 
 namespace LtScience
 {
+    /// <summary>
+    /// Main add-on, created anew in the Space Center and Flight scenes: toolbar button, settings window,
+    /// the list of Skylab experiments, and background progress of experiments on unloaded vessels.
+    /// </summary>
     [KSPAddon(KSPAddon.Startup.FlightAndKSC, false)]
     internal class Addon : MonoBehaviour
     {
@@ -44,45 +45,25 @@ namespace LtScience
         // Click-through lock for the settings window
         private const string SettingsLockId = "LTech_SettingsWindow";
 
-        // Repeating error latch
+        // Repeating error latch: GUI errors are logged once instead of every frame
         internal static bool FrameErrTripped;
 
-        // Camera UI toggle
+        // False while the UI is hidden (F2, or the hull camera taking a screenshot)
         internal static bool ShowUi = true;
 
-        // Makes instance available via reflection
-        public static Addon Instance;
-
-        int settingsID, windowSkylabID;
-        #endregion
-
-        #region Constructor
-
-        public Addon()
-        {
-            Instance = this;
-        }
-
+        int settingsID;
         #endregion
 
         #region Event Handlers
 
-        private void DummyVoid()
-        {
-            // This is used for the Stock toolbar. Some delegates are not needed.
-        }
-
+        // Loads the settings and reserves the window id
         internal void Awake()
         {
             try
             {
-                //if (HighLogic.LoadedScene != GameScenes.SPACECENTER && !HighLogic.LoadedSceneIsFlight)
-                //    return;
-
                 Settings.LoadSettings();
 
                 settingsID = WindowHelper.NextWindowId("SkylabSettings");
-                windowSkylabID = WindowHelper.NextWindowId("WinSkylab");
             }
             catch (Exception ex)
             {
@@ -90,15 +71,14 @@ namespace LtScience
             }
         }
 
+        // Hooks up game events and the toolbar button, and starts the background processing
         internal void Start()
         {
             try
             {
-                // Reset frame error latch if set
-                //if (FrameErrTripped)
+                // Reset frame error latch, so errors in this scene get logged again
                 FrameErrTripped = false;
                 Log.Info("Addon.Start");
-                // Instantiate event handlers
                 GameEvents.onGameSceneSwitchRequested.Add(OnGameSceneSwitchRequested);
 
                 // Handle toolbar: add the button now if the launcher is ready, and again whenever it is rebuilt
@@ -107,18 +87,10 @@ namespace LtScience
                 if (ApplicationLauncher.Ready)
                     CreateToolbar();
 
-                // If we are not in flight, the rest does not get done!
-                //if (!HighLogic.LoadedSceneIsFlight)
-                //    return;
-
                 GameEvents.onGameSceneLoadRequested.Add(OnGameSceneLoadRequested);
                 GameEvents.onShowUI.Add(OnShowUi);
                 GameEvents.onHideUI.Add(OnHideUi);
-                GameEvents.onVesselCreate.Add(onVesselCreate);
-                GameEvents.onVesselDestroy.Add(onVesselDestroy);
                 InitExperiments();
-
-                FindVesselsWithSkylab();
 
                 StartCoroutine("SlowUpdate");
             }
@@ -128,13 +100,20 @@ namespace LtScience
             }
         }
 
+        // All Skylab experiments, by experiment id
         static public Dictionary<string, Modules.Experiment> experiments = new Dictionary<string, Modules.Experiment>();
 
-        void InitExperiments()
+        private static bool _experimentsLoaded;
+
+        /// <summary>
+        /// Reads the L-Tech experiments (EXPERIMENT_DEFINITION nodes with an LTECH node) once.
+        /// Called from everywhere that needs them, because part modules can load before this addon starts.
+        /// </summary>
+        internal static void InitExperiments()
         {
-            Log.Info("Addon.InitExperiment, count: " + experiments.Count);
-            if (experiments.Count == 0)
+            if (!_experimentsLoaded && GameDatabase.Instance != null)
             {
+                _experimentsLoaded = true;
                 ConfigNode[] allExperiment = GameDatabase.Instance.GetConfigNodes("EXPERIMENT_DEFINITION");
                 foreach (var n in allExperiment)
                 {
@@ -153,20 +132,14 @@ namespace LtScience
                         data.biomeMask = biomeMask;
                         data.situationMask = situationMask;
 
-                        experiments.Add(data.name, data);
+                        experiments[data.name] = data;
                     }
                 }
+                Log.Info("Addon.InitExperiments, count: " + experiments.Count);
             }
         }
-        void onVesselCreate(Vessel v)
-        {
-            FindVesselsWithSkylab();
-        }
-        void onVesselDestroy(Vessel v)
-        {
-            FindVesselsWithSkylab(v);
-        }
 
+        // Leaving the scene: save settings, unhook everything, remove the button and input locks
         internal void OnDestroy()
         {
             try
@@ -176,8 +149,6 @@ namespace LtScience
 
                 GameEvents.onGameSceneSwitchRequested.Remove(OnGameSceneSwitchRequested);
                 GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
-                GameEvents.onVesselCreate.Remove(onVesselCreate);
-                GameEvents.onVesselDestroy.Remove(onVesselDestroy);
 
                 GameEvents.onHideUI.Remove(OnHideUi);
                 GameEvents.onShowUI.Remove(OnShowUi);
@@ -196,9 +167,7 @@ namespace LtScience
             }
         }
 
-        internal const string MODID = "LTech";
-        internal const string MODNAME = "L-Tech";
-
+        // Adds the L-Tech button to the stock toolbar (Space Center and Flight); it opens the settings window
         private void CreateToolbar()
         {
             if (_appButton != null || ApplicationLauncher.Instance == null)
@@ -241,8 +210,14 @@ namespace LtScience
             SetSettingsWindow(false);
         }
 
+        // Shows or hides the settings window and swaps the button icon. Closing without Save
+        // (x, toolbar button) reverts the changes, as the close button's tooltip says.
         private static void SetSettingsWindow(bool show)
         {
+            if (show && !WindowSettings.showWindow)
+                Settings.TakeSnapshot();
+            else if (!show && WindowSettings.showWindow)
+                Settings.RestoreSnapshot();
             WindowSettings.showWindow = show;
             if (_appButton != null)
                 _appButton.SetTexture(show ? _iconOn : _iconOff);
@@ -250,6 +225,7 @@ namespace LtScience
                 ClickThroughLock.Release(SettingsLockId);
         }
 
+        // Draws the settings window (IMGUI), with the stock KSP skin unless the alternative skin is chosen
         internal void OnGUI()
         {
             if (ShowUi)
@@ -264,171 +240,140 @@ namespace LtScience
                 }
                 catch (Exception ex)
                 {
-                    Log.Error($"Addon.OnGUI. Error: {ex}");
+                    // OnGUI runs several times per frame: log once
+                    if (!FrameErrTripped)
+                    {
+                        Log.Error($"Addon.OnGUI. Error: {ex}");
+                        FrameErrTripped = true;
+                    }
                 }
             }
         }
-        List<Vessel> vesselsWithSkylab = new List<Vessel>();
-        void FindVesselsWithSkylab(Vessel vesselDestroyed = null)
-        {
-            Log.Info("Addon.FindVesselsWithSkylab");
+        #region Background processing
 
+        // Vessels that are not loaded (out of physics range or in another scene) have no part modules
+        // running, so their Skylab experiments are advanced here on the saved snapshot. Loaded vessels,
+        // packed or not, are handled by SkylabExperiment itself; touching their snapshot would count twice.
+        private readonly List<Vessel> vesselsWithSkylab = new List<Vessel>();
+
+        private void FindVesselsWithSkylab()
+        {
             vesselsWithSkylab.Clear();
+            if (FlightGlobals.Vessels == null)
+                return;
 
             for (int vesselIdx = 0; vesselIdx < FlightGlobals.Vessels.Count; vesselIdx++)
             {
                 Vessel v = FlightGlobals.Vessels[vesselIdx];
-                Log.Info("vesselIdx[" + vesselIdx + "]: " + v.vesselName);
-                if (vesselDestroyed != null && v.persistentId == vesselDestroyed.persistentId)
-                {
-                    Log.Info("Ignoring destroyed vessel: " + vesselDestroyed.vesselName);
+                if (v == null || v.loaded || v.protoVessel == null)
                     continue;
-                }
-                if (v.packed)
-                {
-                    for (int i2 = 0; i2 < v.protoVessel.protoPartSnapshots.Count; i2++)
-                    {
-                        ProtoPartSnapshot p = v.protoVessel.protoPartSnapshots[i2];
-                        var pms = p.FindModule("SkylabExperiment");
-                        if (pms != null)
-                        {
-                            vesselsWithSkylab.Add(v);
-                            break;
-                        }
-                    }
 
+                for (int i = 0; i < v.protoVessel.protoPartSnapshots.Count; i++)
+                {
+                    if (v.protoVessel.protoPartSnapshots[i].FindModule("SkylabExperiment") != null)
+                    {
+                        vesselsWithSkylab.Add(v);
+                        break;
+                    }
                 }
             }
         }
+
         IEnumerator SlowUpdate()
         {
             Log.Info("Addon.SlowUpdate started");
-            if (vesselsWithSkylab != null)
+            while (true)
+            {
+                // Rebuilt every cycle: vessels load, unload, dock, undock and get destroyed all the time
+                FindVesselsWithSkylab();
+                Log.Info("SlowUpdate, unloaded vessels with Skylab: " + vesselsWithSkylab.Count);
 
-                while (true)
+                for (int vesselIdx = 0; vesselIdx < vesselsWithSkylab.Count; vesselIdx++)
                 {
-                    // Look at each vessel with one or more Skylab parts
-                    Log.Info("SlowUpdate, vesselsWithSkylab.Count(): " + vesselsWithSkylab.Count());
-
-                    foreach (var v in vesselsWithSkylab)
+                    Vessel v = vesselsWithSkylab[vesselIdx];
+                    // The vessel may have been loaded or destroyed while we yielded
+                    if (v != null && !v.loaded && v.protoVessel != null)
                     {
-                        if (v.packed) // Only packed vessels, which are on rails
+                        try
                         {
-                            // Look at all the parts in the vessel
-                            foreach (ProtoPartSnapshot ppsSkylab in v.protoVessel.protoPartSnapshots)
-                            {
-                                // Find the part(s) which have the SkylabExperiment
-                                ProtoPartModuleSnapshot pms = ppsSkylab.FindModule("SkylabExperiment");
-                                if (pms != null)
-                                {
-                                    // Check for active experiments
-                                    if (pms.moduleValues.HasNode(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS))
-                                    {
-                                        // Loop through all nodes which are active experiments
-                                        var activeExpNodes = pms.moduleValues.GetNodes(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS);
-                                        int nodeCnt = activeExpNodes.Count();
-                                        for (var i = 0; i < nodeCnt; i++)
-                                        {
-                                            ConfigNode dataNode = activeExpNodes[i];
-                                            Modules.ExpStatus data = LtScience.Modules.ExpStatus.Load(dataNode);
-                                            if (data.active)
-                                            {
-                                                var activeExperiment = new Modules.ActiveExperiment(data.expId, v.mainBody.bodyName,
-                                                    ScienceUtil.GetExperimentSituation(v), data.biome);
-                                                //Log.Info("Addon.SlowUpdate, stored key: " + data.key + ", calculated key: " + activeExperiment.KeyUnpacked(data.expId));
-
-                                                if (activeExperiment.KeyUnpacked(data.expId) == data.key)
-                                                {
-                                                    if (data.processedResource < Addon.experiments[data.expId].resourceAmtRequired)
-                                                    {
-                                                        double delta = Planetarium.GetUniversalTime() - data.lastTimeUpdated;
-                                                        //Log.Info("Addon.SlowUpdate, Active experiment is in valid situations");
-
-                                                        double resourceRequest = delta / Planetarium.fetch.fixedDeltaTime;
-
-                                                        double amtNeeded = Math.Min(
-                                                            experiments[activeExperiment.activeExpid].resourceUsageRate * resourceRequest,
-                                                             experiments[activeExperiment.activeExpid].resourceAmtRequired - data.processedResource);
-
-                                                        //Log.Info("Planetarium.fetch.fixedDeltaTime: " + Planetarium.fetch.fixedDeltaTime +
-                                                        //    ", resourceUsageRate: " + experiments[activeExperiment.activeExpid].resourceUsageRate +
-                                                        //    ", resourceRequest: " + resourceRequest + ", amtNeeded: " + amtNeeded);
-
-                                                        double totalAmtNeeded = amtNeeded;
-
-                                                        // look at skylab part first, then rest of vessel
-
-                                                        foreach (var pprs in ppsSkylab.resources)
-                                                        {
-                                                            if (pprs.resourceName == experiments[activeExperiment.activeExpid].neededResourceName)
-                                                            {
-                                                                if (pprs.amount > amtNeeded)
-                                                                {
-                                                                    pprs.amount -= amtNeeded;
-                                                                    amtNeeded = 0;
-                                                                }
-                                                                else
-                                                                {
-                                                                    amtNeeded -= pprs.amount;
-                                                                    pprs.amount = 0;
-                                                                }
-                                                                break;
-                                                            }
-                                                        }
-
-                                                        // If there wasn't enough of the resource in the Skylab part, then look at the rest of the vessel
-                                                        if (amtNeeded > 0)
-                                                        {
-                                                            foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
-                                                            {
-                                                                foreach (var pprs in pps.resources)
-                                                                {
-                                                                    if (pprs.resourceName == experiments[activeExperiment.activeExpid].neededResourceName)
-                                                                    {
-                                                                        if (pprs.amount > amtNeeded)
-                                                                        {
-                                                                            pprs.amount -= amtNeeded;
-                                                                            amtNeeded = 0;
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            amtNeeded -= pprs.amount;
-                                                                            pprs.amount = 0;
-                                                                        }
-
-                                                                        break;
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        data.processedResource += totalAmtNeeded - Math.Max(0, amtNeeded);
-
-                                                        Log.Info("processedResource: " + data.processedResource);
-
-                                                        data.lastTimeUpdated = Planetarium.GetUniversalTime();
-                                                        data.Save(dataNode);
-                                                        activeExpNodes[i] = dataNode;
-                                                    }
-                                                }
-                                            }
-
-                                        }
-                                        //var activeExpNodes = pms.moduleValues.GetNodes(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS);
-                                        pms.moduleValues.RemoveNodes(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS);
-                                        for (int i = 0; i < nodeCnt; i++)
-                                        {
-                                            pms.moduleValues.AddNode(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS, activeExpNodes[i]);
-                                        }
-                                    }
-                                }
-                            }
+                            ProcessUnloadedVessel(v);
                         }
-                        // Being a nice citizen by yielding after each vessel is processed
-                        yield return null;
+                        catch (Exception ex)
+                        {
+                            Log.Error("Addon.SlowUpdate, vessel " + v.vesselName + ". Error: " + ex);
+                        }
                     }
-                    yield return new WaitForSecondsRealtime(5.0f);
+
+                    // Being a nice citizen by yielding after each vessel is processed
+                    yield return null;
                 }
+                yield return new WaitForSecondsRealtime(5.0f);
+            }
         }
+
+        // Advances every active experiment in the vessel's Skylab parts, working on the saved snapshot
+        private static void ProcessUnloadedVessel(Vessel v)
+        {
+            double now = Planetarium.GetUniversalTime();
+            ExperimentSituations situation = ScienceUtil.GetExperimentSituation(v);
+
+            foreach (ProtoPartSnapshot ppsSkylab in v.protoVessel.protoPartSnapshots)
+            {
+                ProtoPartModuleSnapshot pms = ppsSkylab.FindModule("SkylabExperiment");
+                if (pms == null)
+                    continue;
+
+                foreach (ConfigNode dataNode in pms.moduleValues.GetNodes(Modules.ExpStatus.EXPERIMENT_STATUS))
+                {
+                    Modules.ExpStatus data = Modules.ExpStatus.Load(dataNode);
+                    if (!data.active || !experiments.TryGetValue(data.expId, out Modules.Experiment experiment))
+                        continue;
+
+                    // Unloaded vessels keep the biome they had; only body and situation can change
+                    var current = new Modules.ActiveExperiment(data.expId, v.mainBody.bodyName, situation, data.biome);
+                    if (current.KeyUnpacked(data.expId) == data.key && data.processedResource < experiment.resourceAmtRequired)
+                    {
+                        double delta = data.lastTimeUpdated > 0 ? now - data.lastTimeUpdated : 0;
+                        double amtNeeded = Modules.SkylabExperiment.ResourceNeeded(experiment, data.processedResource, delta);
+
+                        // Take from the Skylab part first, then from the rest of the vessel
+                        double remaining = DrainResource(ppsSkylab, experiment.neededResourceName, amtNeeded);
+                        foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
+                        {
+                            if (remaining <= 0)
+                                break;
+                            if (pps != ppsSkylab)
+                                remaining = DrainResource(pps, experiment.neededResourceName, remaining);
+                        }
+
+                        data.processedResource += amtNeeded - remaining;
+                        Log.Info("processedResource: " + data.processedResource);
+                    }
+
+                    // Also while paused (situation changed), so the paused time is never counted later
+                    data.lastTimeUpdated = now;
+                    data.Save(dataNode);
+                }
+            }
+        }
+
+        /// <summary>Takes up to <paramref name="amount"/> of a resource from a part snapshot; returns what is still missing.</summary>
+        private static double DrainResource(ProtoPartSnapshot pps, string resourceName, double amount)
+        {
+            foreach (ProtoPartResourceSnapshot resource in pps.resources)
+            {
+                // A tank the player locked (flow off) is left alone, as in flight
+                if (resource.resourceName != resourceName || !resource.flowState)
+                    continue;
+
+                double taken = Math.Min(resource.amount, amount);
+                resource.amount -= taken;
+                return amount - taken;
+            }
+            return amount;
+        }
+
+        #endregion
 
         // Save settings on scene changes
         private void OnGameSceneLoadRequested(GameScenes requestedScene)
@@ -436,16 +381,14 @@ namespace LtScience
             Settings.SaveSettings();
         }
 
+        // Closes all L-Tech windows before the scene changes
         private void OnGameSceneSwitchRequested(GameEvents.FromToAction<GameScenes, GameScenes> sceneData)
         {
+            // Skylab windows belong to their part and close with it; unsaved settings changes are dropped
+            if (WindowSettings.showWindow)
+                Settings.RestoreSnapshot();
             WindowSettings.showWindow = false;
-            var windows = GetComponents<WindowSkylab>();
-            foreach (var w in windows)
-                Destroy(w);
-
-
-            // Since the changes to Startup options, OnDestroy is not being called when a scene change occurs. Startup is being called when the proper scene is loaded.
-            // Let's do some cleanup of the app icons here as well to be sure we only have the icons we want.
+            ClickThroughLock.ReleaseAll();
             DestroyAppIcon();
         }
 
@@ -458,9 +401,11 @@ namespace LtScience
         private void OnHideUi()
         {
             ShowUi = false;
+            // The window is no longer drawn, so its lock would never be released by Display
+            ClickThroughLock.Release(SettingsLockId);
         }
 
-        // Toolbar button click handler
+        // Opens/closes the settings window from code (the window's close, save and cancel buttons)
         internal static void OnToolbarButtonToggle()
         {
             try
@@ -483,20 +428,20 @@ namespace LtScience
 
         #region GUI Methods
 
+        // Shows the settings window when it is open and the UI is visible; "step" says where an error happened
         private void Display()
         {
             string step = string.Empty;
             try
             {
                 step = "0 - Start";
-                if ( /* (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight) && */
-                    ShowUi && !Utils.IsPauseMenuOpen())
+                if (ShowUi && !Utils.IsPauseMenuOpen())
                 {
                     step = "2 - Can show settings window - true";
                     if (WindowSettings.showWindow)
                     {
                         step = "3 - Show settings window";
-                        WindowSettings.position = ClickThroughLock.Window(SettingsLockId, settingsID, WindowSettings.position, WindowSettings.Display, WindowSettings.title, GUILayout.MinHeight(20));
+                        WindowSettings.position = ClickThroughLock.Window(SettingsLockId, settingsID, WindowSettings.position, WindowSettings.Display, KSP.Localization.Localizer.Format("#autoLOC_LTech_Settings_001"), GUILayout.MinHeight(20));
                     }
                     else
                     {
@@ -510,28 +455,6 @@ namespace LtScience
                     step = "2 - Can show settings window - false";
                     ClickThroughLock.Release(SettingsLockId);
                 }
-
-#if false
-                step = "1 - Show Interface";
-                if (Utils.CanShowSkylab())
-                {
-                    step = "4 - Can show Skylab window - true";
-                    if (WindowSkylab.showWindow)
-                    {
-                        step = "5 - Show Skylab window";
-                        WindowSkylab.position = GUILayout.Window(windowSkylabID, WindowSkylab.position, WindowSkylab.Display, WindowSkylab.title, GUILayout.MinHeight(20));
-                    }
-                    else
-                    {
-                        step = "5 - Hide Skylab window";
-                        WindowSkylab.showWindow = false;
-                    }
-                }
-                else
-                {
-                    step = "4 - Can show Skylab window - false";
-                }
-#endif
             }
             catch (Exception ex)
             {
@@ -546,9 +469,9 @@ namespace LtScience
         internal static void RepositionWindows()
         {
             RepositionWindow(ref WindowSettings.position);
-            //RepositionWindow(ref WindowSkylab.position);
         }
 
+        // Keeps a window fully on screen
         internal static void RepositionWindow(ref Rect position)
         {
             if (position.x < 0)
@@ -566,8 +489,5 @@ namespace LtScience
 
         #endregion
 
-        #region Action Methods
-
-        #endregion
     }
 }

@@ -16,6 +16,7 @@
 
 namespace LtScience.Modules
 {
+    // Placeholder for the radio antenna/receiver parts; for now they use the stock experiment behaviour
     internal class Radio : ModuleScienceExperiment
     {
         // WIP

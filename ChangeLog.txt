@@ -1,5 +1,66 @@
 Changelog
 
+0.6.0 (in development)
+	Skylab fixes:
+		Experiments on vessels out of physics range now always progress in the background
+		(before, only vessels that were already on rails when the scene started or a vessel was created)
+		Experiments are no longer counted twice while the active vessel is in time warp
+		Background progress now also uses the KCT efficiency multiplier
+		Saved experiments are restored from the save, no longer from the vessel's state while loading
+		(fixes a possible crash and experiments restarting with a different situation)
+		Restarting an experiment right after cancelling no longer runs it twice as fast
+		Paused time (vessel left the experiment's situation) is no longer counted later
+		Finishing an experiment always removes its status; biome is only used when the experiment defines it
+		"Stop warp when completed" in the Skylab window now works (it was ignored)
+		Experiment names and tooltips in the Skylab window are localized
+		Results are stored in the Skylab part itself instead of the vessel's root part
+		"Can't run that experiment" now lists the situations where the experiment can run
+		Finalized results are credited to the body where the experiment ran, not where the vessel is now
+		Collecting results on EVA no longer throws an error when some results stay behind (repeats),
+		and does nothing instead of failing without a science container
+		The "x" button of the experiment window now also resets the part menu text
+		Cancelling an experiment (two clicks within 5 seconds) now also works during time warp
+		An experiment can no longer be finalized twice if showing the result fails
+		"Experiment paused" is shown once per pause instead of every second
+		Background progress no longer takes resources from locked tanks
+		No more Unity warnings about creating a part module with "new"
+		"You need more ..." now shows the resource's name and rounds up
+		An open Skylab window can no longer start an experiment after the crew left (the reason is shown)
+		The Skylab window shows the situation of its own vessel, for every situation
+		With both KCT options off, the KCT efficiency multiplier is no longer applied, as its tooltip says
+	Hull camera and settings fixes:
+		The screenshot resolution setting now works (it was ignored); it is now 100% to 400% in whole steps
+		Settings are saved and read with a decimal point on every system language
+		Cancel in the settings window now reverts the changes, as its tooltip says
+		Cameras no longer stay registered to scene changes after they are destroyed,
+		and the stock experiment cleanup now runs for them
+		After a picture the UI is shown again only once, so F2 keeps working
+		Taking a picture near Jool (or any body without a surface) no longer throws an error
+		Hiding the UI (F2) while the mouse is over the settings window no longer blocks clicks
+		A picture by action group, without looking through the camera, no longer breaks the flight camera
+		Reset in the settings window can now be undone with Cancel
+		Closing the settings window without Save now drops the changes, as its tooltip says
+		Anomaly distance and picture value are shown rounded
+		A picture taken by action group no longer throws you out of another camera's view
+		Switching directly from one hull camera to another no longer leaves both fighting over the view
+		Fixed typos in the L-Tech difficulty settings
+	Config fixes:
+		Fixed a broken closing bracket in the Modular Fuel Tanks / Real Fuels patch
+		The Seeds resource name is localized
+		The six resource tanks cost less than their contents (negative dry cost); they now cost the contents plus 150 (inline) or 50 (radial)
+		Fixed a radiation scan result for Kerbin's waters that never showed (typo in the situation name)
+		Skylab experiment tooltips no longer claim to be biome dependent (none of them are)
+		Fixed typos in science results
+	Localization:
+		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)
+		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed
+		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable
+	Packaging:
+		The release no longer contains PluginData/Settings.cfg, so updating keeps your settings
+		Old model archives (.zip) are no longer shipped
+	Cleanup:
+		Removed unused and disabled code; the install checker no longer logs the version (KSP already does)
+
 0.5.4
 	Fixed the plugin localization from 0.5.3: code strings were replaced by keys that did not exist,
 	which broke the Skylab experiments, saving/loading, settings, the hull camera and KCT detection

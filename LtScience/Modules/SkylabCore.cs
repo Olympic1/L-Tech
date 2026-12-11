@@ -24,13 +24,19 @@ using static LtScience.Addon;
 
 namespace LtScience.Modules
 {
+    /// <summary>
+    /// Crew requirements of the Skylab, shown as a status line in the part menu.
+    /// SkylabExperiment reads them to decide whether experiments can be opened.
+    /// </summary>
     public class SkylabCore : PartModule
     {
         #region Properties
 
+        // Required number of kerbals in the part (from the part cfg)
         [KSPField]
         public int minimumCrew = 0;
 
+        // Required sum of the scientists' experience levels (from the part cfg)
         [KSPField]
         public float minCrewScienceExp = 0;
 
@@ -42,6 +48,7 @@ namespace LtScience.Modules
 
         #region Methods
 
+        // Shows the first unmet requirement (crew, experience, too close to Kerbin), else "ready"
         private void UpdateUI()
         {
             if (minimumCrew > 0 && part.protoModuleCrew.Count < minimumCrew)
@@ -73,6 +80,7 @@ namespace LtScience.Modules
         {
             return GetCrewTraitTotals(KerbalRoster.scientistTrait);
         }
+        // Sum of the experience levels of the crew in this part with the given trait
         private float GetCrewTraitTotals(string kerbalTrait)
         {
             float experienceTotals = 0;
@@ -102,6 +110,7 @@ namespace LtScience.Modules
             if (HighLogic.LoadedSceneIsEditor)
                 return;
 
+            // Activate the part so its modules run without being staged
             part.force_activate();
             StartCoroutine("SlowUpdate");
         }

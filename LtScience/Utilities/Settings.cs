@@ -15,13 +15,17 @@
  */
 
 using KSP.Localization;
+using System.Globalization;
 using System.IO;
-using System.Reflection;
 using LtScience.Windows;
 using UnityEngine;
 
 namespace LtScience.Utilities
 {
+    /// <summary>
+    /// Player settings that are not per savegame (camera screenshot options, window position),
+    /// stored in GameData/LTech/PluginData/Settings.cfg. Per-savegame options are in StockSettings.
+    /// </summary>
     internal static class Settings
     {
         #region Properties
@@ -33,13 +37,12 @@ namespace LtScience.Utilities
         private static readonly string settingsPath = $"{KSPUtil.ApplicationRootPath}GameData/LTech/PluginData";
         private static readonly string settingsFile = $"{settingsPath}/Settings.cfg";
 
-        // This value is assigned from AssemblyInfo.cs
-        internal static readonly string curVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString();
 
-        // Settings
+        // Settings: screenshot size multiplier, seconds the camera view stays after a picture, and hiding the UI for it.
+        // The resolution is a whole multiple of the screen size (Unity's screenshot "superSize").
         internal static float resolution = 1f;
-        internal const float minResolution = 0.5f;
-        internal const float maxResolution = 3f;
+        internal const float minResolution = 1f;
+        internal const float maxResolution = 4f;
 
         internal static float shuttertime = 0.2f;
         internal const float minShuttertime = 0.2f;
@@ -51,6 +54,7 @@ namespace LtScience.Utilities
 
 #region Methods
 
+        // Reads the file once; an empty node when it does not exist yet
         private static ConfigNode LoadSettingsFile()
         {
             return settings ?? (settings = ConfigNode.Load(settingsFile) ?? new ConfigNode());
@@ -68,25 +72,33 @@ namespace LtScience.Utilities
 
                 // Load window positions
                 WindowSettings.position = GetRectangle(windowsNode, "SettingsPosition", WindowSettings.position);
-                //WindowSkylab.position = GetRectangle(windowsNode, "SkylabPosition", WindowSkylab.position);
 
                 // Load settings
-                resolution = settingsNode.HasValue("Resolution") ? float.Parse(settingsNode.GetValue("Resolution")) : resolution;
-                shuttertime = settingsNode.HasValue("Shuttertime") ? float.Parse(settingsNode.GetValue("Shuttertime")) : shuttertime;
+                // Invariant culture: the file always uses a decimal point, whatever the system language
+                if (settingsNode.HasValue("Resolution") && float.TryParse(settingsNode.GetValue("Resolution"), NumberStyles.Float, CultureInfo.InvariantCulture, out float res))
+                    resolution = res;
+                if (settingsNode.HasValue("Shuttertime") && float.TryParse(settingsNode.GetValue("Shuttertime"), NumberStyles.Float, CultureInfo.InvariantCulture, out float shutter))
+                    shuttertime = shutter;
 
-                hideUiOnScreenshot = settingsNode.HasValue("HideUIOnScreenshot") ? bool.Parse(settingsNode.GetValue("HideUIOnScreenshot")) : hideUiOnScreenshot;
+                // Older versions allowed 0.5x and fractions; keep the values within the current range
+                resolution = Mathf.Clamp(Mathf.Round(resolution), minResolution, maxResolution);
+                shuttertime = Mathf.Clamp(shuttertime, minShuttertime, maxShuttertime);
+
+                if (settingsNode.HasValue("HideUIOnScreenshot") && bool.TryParse(settingsNode.GetValue("HideUIOnScreenshot"), out bool hideUi))
+                    hideUiOnScreenshot = hideUi;
 
                 // Set the loaded flag
                 loaded = true;
             }
 
             // Force styles to refresh/load
-            Style.WindowStyle = null;
+            Style.Reset();
 
             // Lets make sure that the windows can be seen on the screen
             Addon.RepositionWindows();
         }
 
+        // Writes the settings, but only after they were loaded and from the scenes where they can change
         internal static void SaveSettings()
         {
             if (loaded && (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight))
@@ -99,11 +111,10 @@ namespace LtScience.Utilities
 
                 // Save window positions
                 WriteRectangle(windowsNode, "SettingsPosition", WindowSettings.position);
-                //WriteRectangle(windowsNode, "SkylabPosition", WindowSkylab.position);
 
                 // Save settings
-                WriteValue(settingsNode, "Resolution", $"{resolution:0}");
-                WriteValue(settingsNode, "Shuttertime", $"{shuttertime:0.#}");
+                WriteValue(settingsNode, "Resolution", resolution.ToString("0", CultureInfo.InvariantCulture));
+                WriteValue(settingsNode, "Shuttertime", shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
 
                 WriteValue(settingsNode, "HideUIOnScreenshot", hideUiOnScreenshot);
 
@@ -114,14 +125,34 @@ namespace LtScience.Utilities
             }
         }
 
+        // Values from when the settings window was opened, for its Cancel button
+        private static float _snapResolution = 1f;
+        private static float _snapShuttertime = 0.2f;
+        private static bool _snapHideUi;
+
+        internal static void TakeSnapshot()
+        {
+            _snapResolution = resolution;
+            _snapShuttertime = shuttertime;
+            _snapHideUi = hideUiOnScreenshot;
+        }
+
+        internal static void RestoreSnapshot()
+        {
+            resolution = _snapResolution;
+            shuttertime = _snapShuttertime;
+            hideUiOnScreenshot = _snapHideUi;
+        }
+
+        // Back to the defaults; like the sliders, kept with Save and undone by Cancel or closing
         internal static void ResetSettings()
         {
             resolution = 1f;
             shuttertime = 0.2f;
             hideUiOnScreenshot = false;
-            SaveSettings();
         }
 
+        // Reads a window rectangle; missing or invalid values keep the given default
         private static Rect GetRectangle(ConfigNode node, string name, Rect value)
         {
             Rect thisRect = new Rect();

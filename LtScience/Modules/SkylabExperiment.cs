@@ -29,16 +29,10 @@ using static LtScience.Addon;
 
 namespace LtScience.Modules
 {
-    // science is done at the resourceUsageRate per (???minute/hour/day????)
-    // When the usedResource >= reqAmount,the experiment is complete
-
-    // speed & efficiency of use based on kerbal's time in space
-    // Need to come up with decent formula
-    //static double NthRoot(double A, int N)
-    //{
-    //    return Math.Pow(A, 1.0 / N);
-    //}
-
+    /// <summary>
+    /// Definition of one Skylab experiment, read from the LTECH node inside an EXPERIMENT_DEFINITION
+    /// (see Resources/Skylab_ScienceDefs.cfg): which resource it uses, how much and how fast.
+    /// </summary>
     public class Experiment
     {
         internal string name;
@@ -80,6 +74,7 @@ namespace LtScience.Modules
             Init();
             name = id;
         }
+        /// <summary>Creates the experiment <paramref name="id"/> from its LTECH config node.</summary>
         public Experiment Load(string id, ConfigNode node)
         {
             var experiment = new Experiment(id);
@@ -90,18 +85,18 @@ namespace LtScience.Modules
             node.TryGetValue("resourceAmtRequired", ref experiment.resourceAmtRequired);
             node.TryGetValue("xmitDataScalar", ref experiment.xmitDataScalar);
             node.TryGetValue("resourceUsageRate", ref experiment.resourceUsageRate);
-#if false
-            Log.Info("Experiment.Load, id: " + experiment.name +
-                ", label: " + experiment.label +
-                ", tooltip: " + experiment.tooltip +
-                ", neededResourceName: " + experiment.neededResourceName +
-                ", resourceAmtRequired: " + experiment.resourceAmtRequired +
-                ", resourceUsageRate: " + resourceUsageRate);
-#endif
+
+            // The cfg holds localization keys; KSP does not translate custom nodes by itself
+            experiment.label = Localizer.Format(experiment.label);
+            experiment.tooltip = Localizer.Format(experiment.tooltip);
             return experiment;
         }
     }
 
+    /// <summary>
+    /// Progress of an experiment in one Skylab part. Saved as an ExpStatus node in the part module,
+    /// so it survives saves and can be updated in the background while the vessel is unloaded.
+    /// </summary>
     internal class ExpStatus
     {
         internal const string EXPERIMENT_STATUS = "ExpStatus";
@@ -150,8 +145,13 @@ namespace LtScience.Modules
                 return key;
             }
         }
+        /// <summary>
+        /// Reads a saved status. With an <paramref name="instance"/> (loading a part), an active
+        /// experiment also continues in that part; without one (background processing) it is only read.
+        /// </summary>
         public static ExpStatus Load(ConfigNode node, SkylabExperiment instance = null)
         {
+            Addon.InitExperiments();
             var expStatus = new ExpStatus();
 
             node.TryGetValue("expId", ref expStatus.expId);
@@ -164,21 +164,15 @@ namespace LtScience.Modules
             node.TryGetValue("reqAmount", ref expStatus.reqAmount);
             node.TryGetValue("active", ref expStatus.active);
             node.TryGetValue("lastTimeUpdated", ref expStatus.lastTimeUpdated);
-            if (expStatus.active)
-            {
-                ModuleScienceExperiment exp = new ModuleScienceExperiment();
-                exp.experimentID = expStatus.expId;
-                if (experiments[expStatus.expId].xmitDataScalar > 0)
-                    exp.xmitDataScalar = experiments[expStatus.expId].xmitDataScalar;
 
-                if (instance != null)
-                    instance.SetUpActiveExperiment(expStatus.expId, expStatus.biome, exp, expStatus.reqResource, expStatus.processedResource);
+            // Restore from the saved values only: during OnLoad the vessel may not exist or be in place yet
+            if (expStatus.active && instance != null)
+            {
+                if (experiments.ContainsKey(expStatus.expId))
+                    instance.RestoreActiveExperiment(expStatus);
+                else
+                    Log.Warning("Saved experiment '" + expStatus.expId + "' is not defined (missing config?); it is ignored.");
             }
-#if false
-            Log.Info("ExpStatus.Load, expId: " + expStatus.expId + ", key: " + expStatus.key + ", bodyName: " + expStatus.bodyName +
-                ", vesselSit: " + expStatus.vesselSit + ", biome: " + expStatus.biome + ", processedResource: " + expStatus.processedResource +
-                ", reqAmount: " + expStatus.reqAmount + ", active: " + expStatus.active);
-#endif
             return expStatus;
         }
 
@@ -198,64 +192,57 @@ namespace LtScience.Modules
     }
 
 
+    /// <summary>
+    /// The experiment that is running in a Skylab, with the body, situation and biome it was started in.
+    /// Its Key identifies the matching ExpStatus.
+    /// </summary>
     internal class ActiveExperiment
     {
         internal string activeExpid;
         internal string bodyName;
         internal ExperimentSituations expSit;
         internal string biomeSit;
-        internal ModuleScienceExperiment mse;
-        internal bool completed;
-        internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit, ModuleScienceExperiment mse)
-        {
-            Init(expId, bodyName, sit, biomeSit, mse);
-        }
         internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit)
-        {
-            Init(expId, bodyName, sit, biomeSit, null);
-        }
-        void Init(string expId, string bodyName, ExperimentSituations sit, string biomeSit, ModuleScienceExperiment mse)
         {
             this.activeExpid = expId;
             this.bodyName = bodyName;
             this.expSit = sit;
             this.biomeSit = biomeSit;
-            this.mse = mse;
-            completed = false;
         }
 
+        // Share of the science value a transmission gives: the experiment's own, else the stock default
+        internal static float XmitDataScalar(string expId)
+        {
+            return Addon.experiments.TryGetValue(expId, out Experiment e) && e.xmitDataScalar > 0 ? e.xmitDataScalar : 0.5f;
+        }
+
+        /// <summary>
+        /// Identifies where an experiment runs: experiment, body, situation and (only when the
+        /// experiment's biomeMask makes the biome relevant in this situation) biome.
+        /// Returns null when the experiment cannot run in this situation at all.
+        /// </summary>
         public string KeyUnpacked(string expid)
         {
-            string expSit = this.expSit.ToString();
-            string biomeSit = this.biomeSit;
+            Addon.InitExperiments();
+            if (!Addon.experiments.TryGetValue(expid, out Experiment e))
+                return null;
 
-            uint e_sit = Addon.experiments[expid].situationMask;
-            uint e_biome = Addon.experiments[expid].biomeMask;
-
-
-            if (e_sit > 0)
+            string expSit = "";
+            if (e.situationMask > 0)
             {
-                if ((e_sit & (uint)this.expSit) == 0)
-                {
+                if ((e.situationMask & (uint)this.expSit) == 0)
                     return null;
-                }
+                expSit = this.expSit.ToString();
             }
-            else
-                expSit = "";
 
-            if (e_biome > 0)
-            {
-                if ((e_biome & (uint)this.expSit) == 0)
-                {
-                    return null;
-                }
-            }
-            else
-                biomeSit = "";
+            string biome = IsBiomeRelevant(expid, this.expSit) ? biomeSit ?? "" : "";
 
+            return expid + ":" + bodyName + ":" + expSit + ":" + biome;
+        }
 
-            return expid + ":" + bodyName + ":" + expSit.ToString() + ":" + biomeSit;
-
+        internal static bool IsBiomeRelevant(string expid, ExperimentSituations sit)
+        {
+            return Addon.experiments.TryGetValue(expid, out Experiment e) && (e.biomeMask & (uint)sit) != 0;
         }
         public string Key
         {
@@ -265,59 +252,31 @@ namespace LtScience.Modules
             }
         }
 
-#if false
-            public static bool operator ==(ActiveExperiment lhs, ActiveExperiment rhs)
-            {
-                if ((object)lhs == null || (object)rhs == null)
-                    return false;
-                return (lhs.activeExpid == rhs.activeExpid &&
-                    lhs.bodyName == rhs.bodyName &&
-                    lhs.expSit == rhs.expSit &&
-                    lhs.biomeSit == rhs.biomeSit);
-            }
-            public static bool operator !=(ActiveExperiment lhs, ActiveExperiment rhs)
-            {
-                if ((object)lhs == null || (object)rhs == null)
-                    return true;
-                return (lhs.activeExpid != rhs.activeExpid ||
-                    lhs.bodyName != rhs.bodyName ||
-                    lhs.expSit != rhs.expSit ||
-                    lhs.biomeSit != rhs.biomeSit);
-            }
-#endif
     }
 
+    /// <summary>
+    /// Part module of the Skylab. Runs one experiment at a time: it uses a resource over time while
+    /// the vessel stays in the same situation, and turns into science data when it is finalized.
+    /// Also stores that data, like a science container.
+    /// </summary>
     public class SkylabExperiment : PartModule, IScienceDataContainer
     {
 
-        internal class Body
-        {
-            internal CelestialBody _celestialBody;
-            public Body(CelestialBody Body)
-            {
-                _celestialBody = Body;
-            }
-        }
-
-        internal Dictionary<CelestialBody, Body> _bodyList = new Dictionary<CelestialBody, Body>();
-
-
-
         const string SCIENCE_DATA = "ScienceData";
-        const string EXPERIMENT = "EXPERIMENT";
 
         internal WindowSkylab windowSkylab = null;
         internal ActiveExperiment activeExperiment = null;
-        internal static bool experimentStarted = false;
+        private bool _cancellingWarp;
+        // The "paused" message is shown once per pause, not every update
+        private bool _pausedMsgShown;
 
         SkylabCore skylabcoreModule = null;
 
         #region Properties
 
-        [KSPField]
-        public float labBoostScalar = 1f;
-
+        // Finished results, waiting to be transmitted, collected or kept
         private readonly List<ScienceData> _storedData = new List<ScienceData>();
+        // Experiment progress, by ActiveExperiment.Key
         internal Dictionary<string, ExpStatus> expStatuses = new Dictionary<string, ExpStatus>();
         private ExperimentsResultDialog _expDialog;
 
@@ -333,6 +292,7 @@ namespace LtScience.Modules
             activeExperiment = null;
         }
 
+        // Saves the results and the experiment progress in the part's module node
         public override void OnSave(ConfigNode node)
         {
             foreach (ScienceData data in _storedData)
@@ -345,6 +305,7 @@ namespace LtScience.Modules
             }
         }
 
+        // Restores what OnSave wrote (or what the background processing updated in the meantime)
         public override void OnLoad(ConfigNode node)
         {
             Log.Info("OnLoad");
@@ -365,7 +326,7 @@ namespace LtScience.Modules
                 foreach (ConfigNode dataNode in node.GetNodes(ExpStatus.EXPERIMENT_STATUS))
                 {
                     var data = ExpStatus.Load(dataNode, this);
-                    if (!expStatuses.ContainsKey(data.Key))
+                    if (!string.IsNullOrEmpty(data.Key) && !expStatuses.ContainsKey(data.Key))
                         expStatuses.Add(data.Key, data);
                 }
             }
@@ -381,8 +342,22 @@ namespace LtScience.Modules
                 Log.Info("SkylabExperiment.OnStart");
                 skylabcoreModule = part.FindModuleImplementing<SkylabCore>();
                 StartCoroutine("SlowUpdate");
+                StartCoroutine(ExperimentUpdate());
             }
         }
+
+        // One update loop per part for the whole flight scene; it only works while an experiment is active
+        IEnumerator ExperimentUpdate()
+        {
+            while (true)
+            {
+                yield return new WaitForSecondsRealtime(1);
+                if (activeExperiment != null)
+                    Do_SlowUpdate();
+            }
+        }
+
+        // Keeps the part menu (PAW) buttons up to date
         IEnumerator SlowUpdate()
         {
             while (true)
@@ -395,24 +370,30 @@ namespace LtScience.Modules
         public void OnDestroy()
         {
             Log.Info("SkylabExperiment.OnDestroy");
-            StopCoroutine("SlowUpdate");
+            StopAllCoroutines();
             GameEvents.onGamePause.Remove(OnPause);
             GameEvents.onGameUnpause.Remove(OnUnpause);
         }
 
         private void UpdateUI()
         {
-            //Events["OpenGui"].active = true;
+            // Data buttons only when there are results
             Events["EvaCollect"].active = _storedData.Count > 0;
             Events["ReviewDataEvent"].active = _storedData.Count > 0;
 
-            Events["OpenGui"].guiActive =
-                (skylabcoreModule != null &&
-                 part.protoModuleCrew.Count >= skylabcoreModule.minimumCrew &&
-                 !Utils.CheckBoring(vessel) &&
-                 skylabcoreModule.GetCrewScientistTotals() >= skylabcoreModule.minCrewScienceExp);
+            Events["OpenGui"].guiActive = LabReady();
         }
 
+        // Enough crew and scientist experience, and not on or near Kerbin (see SkylabCore)
+        private bool LabReady()
+        {
+            return skylabcoreModule != null &&
+                   part.protoModuleCrew.Count >= skylabcoreModule.minimumCrew &&
+                   !Utils.CheckBoring(vessel) &&
+                   skylabcoreModule.GetCrewScientistTotals() >= skylabcoreModule.minCrewScienceExp;
+        }
+
+        // Hide the result dialog while the game is paused
         private void OnPause()
         {
             if (_expDialog != null)
@@ -436,6 +417,7 @@ namespace LtScience.Modules
             ToggleGUI();
         }
 
+        // Opens or closes this part's Skylab window and switches the PAW button text
         internal void ToggleGUI()
         {
             if (windowSkylab == null)
@@ -456,142 +438,122 @@ namespace LtScience.Modules
 
 
         [KSPEvent(active = true, externalToEVAOnly = true, guiActive = false, guiActiveUnfocused = true, guiName = "#autoLOC_6004057", unfocusedRange = 2f)]
+        // A kerbal on EVA takes all results into its own science container
         public void EvaCollect()
         {
-            List<ModuleScienceContainer> evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>();
+            ModuleScienceContainer evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>().FirstOrDefault();
+            if (evaCont == null)
+                return;
 
+            // StoreData calls our DumpData for each result it takes; what it refuses (a repeat) stays here
             if (_storedData.Count > 0)
-            {
-                if (evaCont.First().StoreData(new List<IScienceDataContainer> { this }, false))
-                {
-                    foreach (ScienceData data in _storedData)
-                        DumpData(data);
-                }
-            }
+                evaCont.StoreData(new List<IScienceDataContainer> { this }, false);
         }
 
         [KSPEvent(active = true, guiActive = true, guiName = "#autoLOC_502204")]
         public void ReviewDataEvent()
         {
             ReviewData();
-            //UpdateUI();
         }
 
         #endregion
-        internal static int GetResourceID(string resourceName)
-        {
-            PartResourceDefinition resource = PartResourceLibrary.Instance.GetDefinition(resourceName);
-            return resource.id;
-        }
 
         #region UnityStuff
-        Double lastUpdateTime = 0;
-        IEnumerator FixedUpdate2()
+        double lastUpdateTime = 0;
+
+        /// <summary>
+        /// Resource use for a time span, shared with the background processing in Addon.
+        /// The KCT adjustment speeds up (or slows down) the use, capped at what is still needed.
+        /// </summary>
+        internal static double ResourceNeeded(Experiment experiment, double processedResource, double deltaTime)
         {
-            while (activeExperiment != null)
-            {
-                yield return new WaitForSecondsRealtime(1);
-                Do_SlowUpdate();
-            }
+            double resourceRequest = deltaTime / Planetarium.fetch.fixedDeltaTime;
+            double amount = experiment.resourceUsageRate * resourceRequest * KCT_Interface.ResearchTimeAdjustment();
+            return Math.Max(0, Math.Min(amount, experiment.resourceAmtRequired - processedResource));
         }
+
+        /// <summary>
+        /// Advances the active experiment by the time since the last call: uses the resource,
+        /// stores the progress, and stops time warp when it is done (if enabled).
+        /// </summary>
         public void Do_SlowUpdate()
         {
-            if (activeExperiment != null)
+            if (activeExperiment == null || vessel == null)
+                return;
+
+            double curTime = Planetarium.GetUniversalTime();
+            double delta = curTime - lastUpdateTime;
+            lastUpdateTime = curTime;
+
+            string key = activeExperiment.Key;
+            if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status) || !experiments.TryGetValue(activeExperiment.activeExpid, out Experiment experiment))
             {
-                double curTime = Planetarium.GetUniversalTime();
-                double delta = curTime - lastUpdateTime;
+                Log.Error("Active experiment " + activeExperiment.activeExpid + " has no status (key: " + key + "); it is stopped.");
+                activeExperiment = null;
+                return;
+            }
 
-                // Tasks
-                // 1. Make sure experiment situation hasn't changed, if it has, then return
-                // 2. calcualte resource usage
-                // 3. Check to see if exeriment is completed, if so, set a flag
+            // The experiment only progresses while the vessel stays in the situation (and biome, when relevant) it started in
+            var curExp = new ActiveExperiment(activeExperiment.activeExpid, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), GetCurrentBiome());
+            if (curExp.Key == key)
+            {
+                _pausedMsgShown = false;
+                double amtNeeded = ResourceNeeded(experiment, status.processedResource, delta);
+                if (amtNeeded > 0)
+                    status.processedResource += part.RequestResource(experiment.neededResourceName, amtNeeded);
 
-                string biome, displayBiome;
-                if (vessel.landedAt != string.Empty)
-                {
-                    biome = Vessel.GetLandedAtString(vessel.landedAt);
-                    displayBiome = Localizer.Format(vessel.displaylandedAt);
-                }
-                else
-                {
-                    biome = ScienceUtil.GetExperimentBiome(vessel.mainBody, vessel.latitude, vessel.longitude);
-                    displayBiome = ScienceUtil.GetBiomedisplayName(vessel.mainBody, biome);
-                }
-
-                var curExp = new ActiveExperiment(activeExperiment.activeExpid, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome);
-
-                if ((object)curExp != null && curExp.Key == activeExperiment.Key)
-                {
-                    if (!expStatuses.ContainsKey(activeExperiment.Key))
-                    {
-                        Log.Error("Key missing from expStatuses, key: " + activeExperiment.Key);
-                        foreach (var e in expStatuses.Keys)
-                            Log.Error("key: " + e);
-                    }
-                    double resourceRequest = delta / Planetarium.fetch.fixedDeltaTime;
-
-                    double amtNeeded = Math.Min(
-                        experiments[activeExperiment.activeExpid].resourceUsageRate * resourceRequest,
-                         experiments[activeExperiment.activeExpid].resourceAmtRequired - expStatuses[activeExperiment.Key].processedResource);
-                    amtNeeded = amtNeeded * KCT_Interface.ResearchTimeAdjustment();
-
-                    //Log.Info("SkylabExperiment, amtNeeded: " + amtNeeded.ToString("F3") + ",  activeExperiment.Key: " + activeExperiment.Key +
-                    //    ", processedResource: " + expStatuses[activeExperiment.Key].processedResource +
-                    //    ", resourceAmtRequired: " + Addon.experiments[activeExperiment.activeExpid].resourceAmtRequired);
-
-                    double resource = part.RequestResource(experiments[activeExperiment.activeExpid].neededResourceName, amtNeeded);
-                    expStatuses[activeExperiment.Key].processedResource += resource;
-
-                    int resourceID = GetResourceID(expStatuses[activeExperiment.Key].reqResource);
-                    //                    part.GetConnectedResourceTotals(resourceID, out double amount, out double maxAmount);
-
-                    expStatuses[activeExperiment.Key].lastTimeUpdated = Planetarium.GetUniversalTime();
-
-                    if (HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone)
-                    {
-                        var percent = 0.001 + expStatuses[activeExperiment.Key].processedResource / Addon.experiments[activeExperiment.activeExpid].resourceAmtRequired * 100;
-                        if (percent >= 100f)
-                        {
-                            if (TimeWarp.CurrentRateIndex > 0)
-                            {
-                                StartCoroutine(CancelWarp());
-                                //TimeWarp.fetch.CancelAutoWarp();
-                                //TimeWarp.SetRate(0, true);
-                            }
-                        }
-                    }
-                    // var experiment = experiments[activeExperiment.activeExpid];
-                }
-                else
-                {
-                    Log.Info("Situation changed");
-                    Utils.DisplayScreenMsg("Vessel Situation Changed, Experiment Paused");
-                } // need to decide what to do if something changed
-                lastUpdateTime = curTime;
-
+                if (status.processedResource >= experiment.resourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
+                    StartCoroutine(CancelWarp());
             }
             else
-                if (experimentStarted)
-                    Log.Info("FixedUpdate, activeExperiment is null");
+            {
+                if (!_pausedMsgShown)
+                {
+                    Log.Info("Situation changed");
+                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_009"));
+                    _pausedMsgShown = true;
+                }
+            }
 
+            // Also while paused, so the background processing does not count the paused time later
+            status.lastTimeUpdated = curTime;
         }
 
+        // The toggle in the Skylab window wins; until it is opened, the game setting is used
+        private static bool ExitWarpWhenDone
+        {
+            get { return WindowSkylab.exitWarpWhenDone ?? HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone; }
+        }
+
+        // Landed at a named place (launch pad, runway...) or the biome below the vessel
+        private string GetCurrentBiome()
+        {
+            if (!string.IsNullOrEmpty(vessel.landedAt))
+                return Vessel.GetLandedAtString(vessel.landedAt);
+            return ScienceUtil.GetExperimentBiome(vessel.mainBody, vessel.latitude, vessel.longitude);
+        }
+
+        // Lowers time warp one step at a time, so the vessel is not damaged by a sudden drop
         IEnumerator CancelWarp()
         {
+            _cancellingWarp = true;
             TimeWarp w = TimeWarp.fetch;
             TimeWarp.fetch.CancelAutoWarp();
             while (w.current_rate_index > 0)
             {
                 Log.Info("Reducing Warp");
-                //Make sure we cancel autowarp if its engaged
                 TimeWarp.SetRate(w.current_rate_index - 1, true);
                 yield return new WaitForSecondsRealtime(0.25f);
             }
-            yield return null;
+            _cancellingWarp = false;
         }
         #endregion
         #region Science
 
+        /// <summary>
+        /// Starts experiment <paramref name="expId"/> (button in the Skylab window) after checking
+        /// that the vessel's situation allows it and the resource is available.
+        /// </summary>
         internal void DoScience(string expId)
         {
             string step = "Start";
@@ -602,17 +564,21 @@ namespace LtScience.Modules
             try
             {
                 string msg = string.Empty;
-                //Vessel ves = FlightGlobals.ActiveVessel;
-                Part prt = FlightGlobals.ActiveVessel.rootPart;
-                ModuleScienceExperiment exp = new ModuleScienceExperiment();
-                if (experiments[expId].xmitDataScalar > 0)
-                    exp.xmitDataScalar = experiments[expId].xmitDataScalar;
-                Log.Info("DoScience, expId: " + expId + ", xmitDataScalar: " + exp.xmitDataScalar);
+                Part prt = part;
+                Log.Info("DoScience, expId: " + expId);
 
                 // Checks
                 step = "Check Boring";
                 if (Utils.CheckBoring(vessel, true))
                     return;
+
+                // The window can still be open after the crew left; SkylabCore's status says what is missing
+                step = "Check Crew";
+                if (!LabReady())
+                {
+                    Utils.DisplayScreenMsg(skylabcoreModule != null ? skylabcoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001"));
+                    return;
+                }
 
                 step = "Check CanRun";
                 if (!Utils.CanRunExperiment(vessel, expId, ref msg))
@@ -621,17 +587,6 @@ namespace LtScience.Modules
                     return;
                 }
 
-#if false
-                step = "Check Insight";
-                if (Utils.ResourceAvailable(prt, "Insight") < reqInsight)
-                {
-                    double current = Utils.ResourceAvailable(prt, "Insight");
-                    double needed = reqInsight - current;
-
-                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_003", (int)needed));
-                    return;
-                }
-#endif
 
                 step = "Check Resource";
                 if (Utils.ResourceAvailable(prt, reqResource) < reqAmount)
@@ -639,17 +594,18 @@ namespace LtScience.Modules
                     double current = Utils.ResourceAvailable(prt, reqResource);
                     double needed = reqAmount - current;
 
-                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", (int)needed, reqResource));
+                    // Rounded up and with the resource's display name ("You need 1 more Clipboards!")
+                    string resourceName = PartResourceLibrary.Instance.GetDefinition(reqResource)?.displayName ?? reqResource;
+                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", Math.Ceiling(needed).ToString("0"), resourceName));
                     return;
                 }
 
                 // Experiment
                 step = "Get Experiment";
-                exp.experimentID = expId;
-                ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(exp.experimentID);
+                ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(expId);
                 if (labExp == null)
                 {
-                    Log.Warning(Localizer.Format("#autoLOC_LTech_Experiment_005", exp.experimentID));
+                    Log.Warning(Localizer.Format("#autoLOC_LTech_Experiment_005", expId));
                     Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_006"));
                     return;
                 }
@@ -659,37 +615,14 @@ namespace LtScience.Modules
                 if (labExp.IsAvailableWhile(vesselSit, vessel.mainBody))
                 {
                     step = "Get Biome";
-                    string biome, displayBiome;
-                    if (vessel.landedAt != string.Empty)
-                    {
-                        biome = Vessel.GetLandedAtString(vessel.landedAt);
-                        displayBiome = Localizer.Format(vessel.displaylandedAt);
-                    }
-                    else
-                    {
-                        biome = ScienceUtil.GetExperimentBiome(vessel.mainBody, vessel.latitude, vessel.longitude);
-                        displayBiome = ScienceUtil.GetBiomedisplayName(vessel.mainBody, biome);
-                    }
+                    string biome = GetCurrentBiome();
 
                     Log.Info("DoScience, expId: " + expId +
-                        "body: " + vessel.mainBody.bodyName +
+                        ", body: " + vessel.mainBody.bodyName +
                         ", ScienceUtil.GetExperimentSituation: " + ScienceUtil.GetExperimentSituation(vessel) +
                         ", biome: " + biome);
 
-                    SetUpActiveExperiment(expId, biome, exp, reqResource);
-#if false
-                    activeExperiment = new ActiveExperiment(expId, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome, exp);
-
-                    // need to add to 
-                    //                   internal ExperimentSituations vesselSit;
-                    //                    internal string biome;
-                    ExpStatus es = new ExpStatus(expId, activeExperiment.Key, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome,
-                        reqResource, experiments[expId].resourceAmtRequired);
-                    es.active = true;
-                    expStatuses.Add(es.Key, es);
-                    experimentStarted = true;
-                    StartCoroutine(FixedUpdate2());
-#endif
+                    SetUpActiveExperiment(expId, biome, reqResource);
                 }
                 else
                 {
@@ -701,100 +634,128 @@ namespace LtScience.Modules
             }
             catch (Exception ex)
             {
-                Log.Error($"SkylabExperiment.DoScience at step \"{step}\";. Error: {ex}");
+                Log.Error($"SkylabExperiment.DoScience at step \"{step}\". Error: {ex}");
             }
         }
 
 
-        internal void SetUpActiveExperiment(string expId, string biome, ModuleScienceExperiment exp, string reqResource, double processedResource = 0)
+        /// <summary>Starts a new experiment in the vessel's current situation.</summary>
+        internal void SetUpActiveExperiment(string expId, string biome, string reqResource)
         {
+            ExperimentSituations sit = ScienceUtil.GetExperimentSituation(vessel);
+            var newExperiment = new ActiveExperiment(expId, vessel.mainBody.bodyName, sit, biome);
+            string key = newExperiment.Key;
+            if (key == null)
+            {
+                Log.Error("SetUpActiveExperiment: " + expId + " cannot run in situation " + sit);
+                return;
+            }
 
-            activeExperiment = new ActiveExperiment(expId, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome, exp);
-
-            ExpStatus es = new ExpStatus(expId, activeExperiment.Key, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome,
-                reqResource, experiments[expId].resourceAmtRequired);
-            es.processedResource = processedResource;
+            ExpStatus es = new ExpStatus(expId, key, vessel.mainBody.bodyName, sit, biome, reqResource, experiments[expId].resourceAmtRequired);
             es.active = true;
-            expStatuses.Add(es.Key, es);
-            experimentStarted = true;
+            es.lastTimeUpdated = Planetarium.GetUniversalTime();
+            expStatuses[key] = es;
 
-            lastUpdateTime = Planetarium.GetUniversalTime();
-
-            StartCoroutine(FixedUpdate2());
-
+            activeExperiment = newExperiment;
+            lastUpdateTime = es.lastTimeUpdated;
         }
 
+        /// <summary>Continues a saved experiment, using only the saved values (called from OnLoad).</summary>
+        internal void RestoreActiveExperiment(ExpStatus status)
+        {
+            if (activeExperiment != null)
+            {
+                Log.Warning("More than one active experiment saved in this Skylab; only " + activeExperiment.activeExpid + " continues.");
+                return;
+            }
+
+            activeExperiment = new ActiveExperiment(status.expId, status.bodyName, status.vesselSit, status.biome);
+
+            // Older saves could store a key that no longer matches; the status is filed under the current key
+            if (status.key != activeExperiment.Key && activeExperiment.Key != null)
+                status.key = activeExperiment.Key;
+
+            // Catch up from the last update (in flight or in the background); never from the future
+            double now = Planetarium.GetUniversalTime();
+            lastUpdateTime = status.lastTimeUpdated > 0 && status.lastTimeUpdated <= now ? status.lastTimeUpdated : now;
+        }
+
+        /// <summary>Stops the active experiment; the resources used so far are lost.</summary>
+        internal void CancelExperiment()
+        {
+            if (activeExperiment == null)
+                return;
+            string key = activeExperiment.Key;
+            if (key != null)
+                expStatuses.Remove(key);
+            activeExperiment = null;
+        }
+
+        /// <summary>
+        /// Turns the completed experiment into science data for its subject (experiment, body,
+        /// situation and, if relevant, biome), stores it and shows the result dialog.
+        /// </summary>
         internal void FinalizeExperiment()
         {
             Log.Info("FinalizeExperiment");
+            if (activeExperiment == null)
+                return;
 
             ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(activeExperiment.activeExpid);
+            if (labExp == null)
+            {
+                Log.Error("FinalizeExperiment: experiment " + activeExperiment.activeExpid + " is not defined.");
+                return;
+            }
 
+            // The body the experiment ran at, not where the vessel is now (it can be finalized anywhere later)
+            CelestialBody body = FlightGlobals.GetBodyByName(activeExperiment.bodyName) ?? vessel.mainBody;
 
+            // Use the biome the experiment started in, and only when the experiment's biomeMask makes it relevant
+            string biome = "";
             string displayBiome = "";
-            if (vessel.landedAt != string.Empty)
+            if (ActiveExperiment.IsBiomeRelevant(activeExperiment.activeExpid, activeExperiment.expSit) && !string.IsNullOrEmpty(activeExperiment.biomeSit))
             {
-                activeExperiment.biomeSit = Vessel.GetLandedAtString(vessel.landedAt);
-                displayBiome = Localizer.Format(vessel.displaylandedAt);
-            }
-            else
-            {
-                activeExperiment.biomeSit = ScienceUtil.GetExperimentBiome(vessel.mainBody, vessel.latitude, vessel.longitude);
-                displayBiome = ScienceUtil.GetBiomedisplayName(vessel.mainBody, activeExperiment.biomeSit);
-
-                activeExperiment.biomeSit = "";
-                displayBiome = "";
+                biome = activeExperiment.biomeSit;
+                displayBiome = ScienceUtil.GetBiomedisplayName(body, biome);
             }
 
-            ModuleScienceExperiment exp = activeExperiment.mse;
-
-#if DEBUG
-            var step = "Get Subject";
-#endif
-            ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, activeExperiment.expSit, vessel.mainBody, activeExperiment.biomeSit, displayBiome);
-            //labSub.title = $"{labExp.experimentTitle}";
-            if (activeExperiment.biomeSit != "")
-                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, vessel.mainBody, activeExperiment.biomeSit, displayBiome);
+            ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, activeExperiment.expSit, body, biome, displayBiome);
+            if (biome != "")
+                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, body, biome, displayBiome);
             else
-                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, vessel.mainBody);
+                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, body);
 
-
-            //labSub.subjectValue *= labBoostScalar;
             labSub.scienceCap = labExp.scienceCap * labSub.subjectValue;
 
-#if DEBUG
-            step = "Calculate Points";
-#endif
+            // Data amount like a stock experiment: baseValue * dataScale (R&D turns it into science points)
             float sciencePoints = labExp.baseValue * labExp.dataScale;
 
-            ScienceData labData = new ScienceData(sciencePoints, exp.xmitDataScalar, 0, labSub.id, labSub.title, false, vessel.rootPart.flightID);
+            ScienceData labData = new ScienceData(sciencePoints, ActiveExperiment.XmitDataScalar(activeExperiment.activeExpid), 0, labSub.id, labSub.title, false, part.flightID);
 
-#if DEBUG
-            step = "Add Experiment";
-#endif
+            // The experiment is done: remove it before showing anything, so it cannot be finalized twice
+            string key = activeExperiment.Key;
+            if (key != null)
+                expStatuses.Remove(key);
+            activeExperiment = null;
+
             _storedData.Add(labData);
 
-#if DEBUG
-            step = "Show Dialog";
-#endif
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", vessel.rootPart.partInfo.title, labData.dataAmount, labSub.title));
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", part.partInfo.title, labData.dataAmount, labSub.title));
             ReviewDataItem(labData);
-
-            expStatuses.Remove(activeExperiment.Key);
-            activeExperiment = null;
-            labData = null;
         }
         #endregion
 
         #region Result Dialog
 
+        // The stock experiment result dialog, with discard/keep/transmit/lab buttons wired to the handlers below
         private void ShowResultDialog(ScienceData data)
         {
             Log.Info("ShowResultDialog");
-            ScienceLabSearch labSearch = new ScienceLabSearch(FlightGlobals.ActiveVessel, data);
+            ScienceLabSearch labSearch = new ScienceLabSearch(vessel, data);
 
             _expDialog = ExperimentsResultDialog.DisplayResult(new ExperimentResultDialogPage(
-                FlightGlobals.ActiveVessel.rootPart,
+                part,
                 data,
                 data.baseTransmitValue,
                 data.transmitBonus,
@@ -806,12 +767,6 @@ namespace LtScience.Modules
                 OnKeepData,
                 OnTransmitData,
                 OnSendToLab));
-
-            ScienceSubject subjectByID = ResearchAndDevelopment.GetSubjectByID(data.subjectID);
-            var refValue = ResearchAndDevelopment.GetReferenceDataValue(data.dataAmount, subjectByID) * HighLogic.CurrentGame.Parameters.Career.ScienceGainMultiplier;
-            var scienceValue = ResearchAndDevelopment.GetScienceValue(data.dataAmount, data.scienceValueRatio, subjectByID, 1f) * HighLogic.CurrentGame.Parameters.Career.ScienceGainMultiplier;
-
-            //Log.Info("ShowResultDialog, data: " + data.title + ", labValue: " + data.labValue + ", dataAmount: " + data.dataAmount + ", scienceValueRatio: " + data.scienceValueRatio  + " ,baseTransmitValue: " + data.baseTransmitValue + ", transmitBonus: " + data.transmitBonus + " ::: data.subjectID: " + data.subjectID + ", data.dataAmount: " + data.dataAmount + ", subjectByID: " + subjectByID.id + ", subjectByID.dataScale: " + subjectByID.dataScale + ", subjectByID.subjectValue: " + subjectByID.subjectValue + ", HighLogic.CurrentGame.Parameters.Career.ScienceGainMultiplier: " + HighLogic.CurrentGame.Parameters.Career.ScienceGainMultiplier +  ", refValue: " + refValue + ", scienceValue: " + scienceValue);
         }
 
         public void ReviewData()
@@ -833,19 +788,18 @@ namespace LtScience.Modules
         {
             _expDialog = null;
             DumpData(data);
-            //UpdateUI();
         }
 
         private void OnKeepData(ScienceData data)
         {
             _expDialog = null;
-            //UpdateUI();
         }
 
+        // Sends the data with the vessel's best antenna; without one, explains why (CommNet or not)
         private void OnTransmitData(ScienceData data)
         {
             _expDialog = null;
-            IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(FlightGlobals.ActiveVessel);
+            IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(vessel);
 
             if (transmitter != null)
             {
@@ -861,13 +815,13 @@ namespace LtScience.Modules
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_237740"));
             }
 
-            //UpdateUI();
         }
 
+        // Hands the data to a Mobile Processing Lab on the vessel, if there is one that accepts it
         private void OnSendToLab(ScienceData data)
         {
             _expDialog = null;
-            ScienceLabSearch labSearch = new ScienceLabSearch(FlightGlobals.ActiveVessel, data);
+            ScienceLabSearch labSearch = new ScienceLabSearch(vessel, data);
 
             if (labSearch.NextLabForDataFound)
             {
@@ -877,13 +831,14 @@ namespace LtScience.Modules
             else
             {
                 labSearch.PostErrorToScreen();
-                //UpdateUI();
             }
         }
 
         #endregion
 
         #region IScienceDataContainer
+
+        // Lets stock code (EVA collect, transmit, labs) see and take the stored results
 
         public ScienceData[] GetData()
         {
@@ -906,13 +861,11 @@ namespace LtScience.Modules
                 return;
 
             _storedData.Add(data);
-            //UpdateUI();
         }
 
         public void DumpData(ScienceData data)
         {
             _storedData.Remove(data);
-            //UpdateUI();
         }
 
         #endregion

@@ -25,10 +25,15 @@ using static LtScience.Addon;
 
 namespace LtScience.Modules
 {
+    /// <summary>
+    /// External camera part: switches the flight camera to the part's view, takes a screenshot
+    /// as a science experiment (more science when an anomaly is in view), and can detect anomalies.
+    /// </summary>
     internal class HullCamera : ModuleScienceExperiment
     {
         #region Properties
 
+        // Camera placement relative to the part (from the part cfg)
         [KSPField]
         public Vector3 cameraPosition = Vector3.zero;
 
@@ -41,32 +46,32 @@ namespace LtScience.Modules
         [KSPField]
         public string cameraTransformName = string.Empty;
 
+        // Each picture uses 1 CameraFilm from this part
         [KSPField(isPersistant = false)]
         public bool usesFilm = false;
 
+        // Multipliers for the science value and data size of a picture
         [KSPField]
         public float picScienceVal = 1f;
 
         [KSPField]
         public float picDataVal = 1f;
 
+        // Prefix of the experiment id; the subject (space or anomaly) is appended
         [KSPField]
         public string specialExperimentName = "photo-";
 
-        //[KSPField]
-        //public string specialExperimentTitle = "#Anon#";
 
-        // Camera properties
+        // Camera properties; static because only one camera can be looked through at a time
         private static readonly List<HullCamera> _cameras = new List<HullCamera>();
         private static HullCamera _currentCamera;
-        private static HullCamera _currentHandler;
-        private double _cameraDistance = double.NaN;
         private readonly float cameraClip = 0.01f;
         private readonly float cameraFoV = 60f;
         private bool ltCamActive;
 
-        // FlightCamera properties
+        // FlightCamera properties, saved to restore the normal view afterwards (only valid while _mainSaved)
         private static FlightCamera _cam;
+        private static bool _mainSaved;
         private static Transform _origParent;
         private static Quaternion _origRotation = Quaternion.identity;
         private static Vector3 _origPosition = Vector3.zero;
@@ -81,15 +86,15 @@ namespace LtScience.Modules
         private bool _tookPic;
         private float _timer;
 
-        bool hasHullCameraVDS = false;
+        // The vessel whose destroy event we listen to (a part can change vessel by docking or decoupling)
+        private Vessel _registeredVessel;
         #endregion
 
         #region Methods
 
+        // Screenshots go to <KSP>/Screenshots/LTech/
         void Start()
         {
-            hasHullCameraVDS = Mods.IsLoaded("HullCamera");
-            Log.Info("hasHullCameraVDS: " + hasHullCameraVDS);
             folder = KSPUtil.ApplicationRootPath + "Screenshots/LTech/";
             Log.Info("folder: " + folder);
         }
@@ -101,11 +106,14 @@ namespace LtScience.Modules
             _origFoV = Camera.main.fieldOfView;
             _origPosition = _cam.transform.localPosition;
             _origRotation = _cam.transform.localRotation;
+            _mainSaved = true;
         }
 
+        // Puts the flight camera back as it was and follows the active vessel again. Only when it was
+        // taken over: a picture by action group, without looking through the camera, changes nothing.
         private static void ToMainCamera()
         {
-            if (_cam != null)
+            if (_cam != null && _mainSaved)
             {
                 _cam.transform.parent = _origParent;
                 _cam.transform.localPosition = _origPosition;
@@ -116,14 +124,17 @@ namespace LtScience.Modules
                 if (FlightGlobals.ActiveVessel != null && HighLogic.LoadedSceneIsFlight)
                     _cam.SetTarget(FlightGlobals.ActiveVessel.transform, FlightCamera.TargetMode.Vessel);
 
+                if (Camera.main != null)
+                    Camera.main.nearClipPlane = _origClip;
+
                 _origParent = null;
+                _mainSaved = false;
             }
 
             if (_currentCamera != null)
                 _currentCamera.ltCamActive = false;
 
             _currentCamera = null;
-            Camera.main.nearClipPlane = _origClip;
         }
 
         private static void LeaveCamera()
@@ -134,6 +145,7 @@ namespace LtScience.Modules
             ToMainCamera();
         }
 
+        // Toggles looking through this camera; FixedUpdate does the actual camera move
         private void ActivateCamera()
         {
             if (part.State == PartStates.DEAD)
@@ -145,10 +157,15 @@ namespace LtScience.Modules
                 return;
             }
 
+            // Switching straight from another camera: that one stops, or both would move the flight camera
+            if (_currentCamera != null && _currentCamera != this)
+                _currentCamera.ltCamActive = false;
+
             _currentCamera = this;
             ltCamActive = true;
         }
 
+        // Shows the nearest anomaly on the current body and its distance
         private void DetectAnomalies()
         {
             Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_001"));
@@ -159,7 +176,7 @@ namespace LtScience.Modules
                 GetClosestAnomaly(anomalies, out double nearest, out PQSSurfaceObject anomaly);
 
                 if (anomaly != null)
-                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_002", anomaly.SurfaceObjectName, nearest));
+                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_002", anomaly.SurfaceObjectName, nearest.ToString("N0")));
             }
             else
             {
@@ -171,6 +188,10 @@ namespace LtScience.Modules
         {
             nearest = double.PositiveInfinity;
             anomaly = null;
+
+            // Bodies without a surface (Jool) have no surface objects at all
+            if (anomalies == null)
+                return;
 
             foreach (PQSSurfaceObject anom in anomalies)
             {
@@ -184,10 +205,12 @@ namespace LtScience.Modules
             }
         }
 
+        // Turns the picture into science: a plain "space" picture, or an anomaly picture when one is
+        // within 2.5 km and in front of the camera (worth more the closer and better aimed it is)
         private void DoExperiment()
         {
             string expId = "Space";
-            string expName = "Picture";
+            string expName = Localizer.Format("#autoLOC_LTech_Hullcam_012");
             float expValue = picScienceVal;
             float expData = picDataVal;
 
@@ -207,8 +230,9 @@ namespace LtScience.Modules
                 }
             }
 
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName, expValue));
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName, expValue.ToString("0.##")));
 
+            // Reuse the stock experiment flow with a subject made for this picture
             experiment.id = specialExperimentName + expId;
             experiment.experimentTitle = expName;
             experiment.baseValue = expValue;
@@ -216,6 +240,7 @@ namespace LtScience.Modules
             base.DeployExperiment();
         }
 
+        // Starts taking a picture (LateUpdate continues it), if there is film when needed
         private void BeginPic()
         {
             if (usesFilm && part.RequestResource("CameraFilm", 1f, ResourceFlowMode.NO_FLOW) < 1)
@@ -229,17 +254,11 @@ namespace LtScience.Modules
             _timer = 0;
         }
 
+        // Saves a screenshot to a new numbered file, with the UI hidden if that setting is on
         private void TakeScreenshot()
         {
-            int resolution = (int)Settings.resolution;
-            resolution = (int)Math.Floor((decimal)resolution);
-
-            // Prevent smaller then 1 resolutions to be taken
-            if (resolution < 1)
-                resolution = 1;
-
-            if (_tookPic && Settings.hideUiOnScreenshot && File.Exists(_screenshotFile))
-                GameEvents.onShowUI.Fire();
+            // Whole multiple of the screen size, at least 1x
+            int resolution = Math.Max(1, Mathf.RoundToInt(Settings.resolution));
 
             // Check if the folder exists
             if (!Directory.Exists(folder))
@@ -270,8 +289,7 @@ namespace LtScience.Modules
 
             _tookPic = true;
             _screenshotFile = pngName;
-            //Application.CaptureScreenshot(pngName, resolution);
-            ScreenCapture.CaptureScreenshot(pngName);
+            ScreenCapture.CaptureScreenshot(pngName, resolution);
         }
 
         #endregion
@@ -324,30 +342,30 @@ namespace LtScience.Modules
 
         #region Event Handlers
 
+        // Leaves the camera when the viewed vessel gets too far away, and runs the picture sequence:
+        // screenshot after 0.1 s, back to the normal camera and science after the shutter time
         public void LateUpdate()
         {
             if (vessel == null)
                 return;
 
-            if (_currentHandler == null)
-                _currentHandler = this;
-
-            if (_currentCamera != null)
+            Vessel active = FlightGlobals.ActiveVessel;
+            if (_currentCamera != null && active != null && _currentCamera.vessel != null && _currentCamera.vessel != active)
             {
-                if (_currentCamera.vessel != FlightGlobals.ActiveVessel)
-                {
-                    Vector3d vesselPos = FlightGlobals.ActiveVessel.orbit.getRelativePositionAtUT(Planetarium.GetUniversalTime()) + FlightGlobals.ActiveVessel.orbit.referenceBody.position;
-                    Vector3d targetPos = _currentCamera.vessel.orbit.getRelativePositionAtUT(Planetarium.GetUniversalTime()) + _currentCamera.vessel.orbit.referenceBody.position;
+                Vector3d vesselPos = active.orbit.getRelativePositionAtUT(Planetarium.GetUniversalTime()) + active.orbit.referenceBody.position;
+                Vector3d targetPos = _currentCamera.vessel.orbit.getRelativePositionAtUT(Planetarium.GetUniversalTime()) + _currentCamera.vessel.orbit.referenceBody.position;
 
-                    _cameraDistance = Vector3d.Distance(vesselPos, targetPos);
-
-                    if (_cameraDistance >= 2480.0)
-                        LeaveCamera();
-                }
+                if (Vector3d.Distance(vesselPos, targetPos) >= 2480.0)
+                    LeaveCamera();
             }
 
-            if (!_takingPic && _tookPic && Settings.hideUiOnScreenshot)
-                GameEvents.onShowUI.Fire();
+            // Picture done: show the UI again, once
+            if (!_takingPic && _tookPic)
+            {
+                _tookPic = false;
+                if (Settings.hideUiOnScreenshot)
+                    GameEvents.onShowUI.Fire();
+            }
 
             if (_takingPic)
             {
@@ -358,13 +376,16 @@ namespace LtScience.Modules
 
                 if (_timer > Settings.shuttertime)
                 {
-                    ToMainCamera();
+                    // Back to the normal view, unless another camera is being looked through (picture by action group)
+                    if (_currentCamera == null || _currentCamera == this)
+                        ToMainCamera();
                     DoExperiment();
                     _takingPic = false;
                 }
             }
         }
 
+        // Updates the part menu and, while this camera is active, keeps the flight camera attached to the part
         public void FixedUpdate()
         {
             if (vessel == null || MapView.MapIsEnabled)
@@ -383,6 +404,7 @@ namespace LtScience.Modules
                 return;
             }
 
+            // The stock camera keys take you out of the camera view
             if (GameSettings.CAMERA_RESET.GetKeyDown() || GameSettings.CAMERA_NEXT.GetKeyDown())
                 LeaveCamera();
 
@@ -402,7 +424,7 @@ namespace LtScience.Modules
                     return;
             }
 
-            if (_origParent == null)
+            if (!_mainSaved)
                 SaveMainCamera();
 
             _cam.SetTargetNone();
@@ -416,6 +438,7 @@ namespace LtScience.Modules
             OnFixedUpdate();
         }
 
+        // Registers the camera and makes sure the view is restored when the part or vessel goes away
         public override void OnStart(StartState state)
         {
             GameEvents.onGameSceneLoadRequested.Add(OnGameSceneLoadRequested);
@@ -425,7 +448,8 @@ namespace LtScience.Modules
                 if (!_cameras.Contains(this))
                     _cameras.Add(this);
 
-                vessel.OnJustAboutToBeDestroyed += CleanUp;
+                _registeredVessel = vessel;
+                _registeredVessel.OnJustAboutToBeDestroyed += CleanUp;
             }
 
             part.OnJustAboutToBeDestroyed += CleanUp;
@@ -448,13 +472,14 @@ namespace LtScience.Modules
                 _cameras.Clear();
                 _currentCamera = null;
             }
+
+            // The flight camera goes away with the scene; nothing to restore next time
+            _mainSaved = false;
         }
 
+        // Unregisters the camera and returns to the normal view if it was being looked through
         private void CleanUp()
         {
-            if (_currentHandler == this)
-                _currentHandler = null;
-
             if (_currentCamera == this)
                 LeaveCamera();
 
@@ -462,7 +487,7 @@ namespace LtScience.Modules
             {
                 _cameras.Remove(this);
 
-                if (_cameras.Count < 1 && _origParent != null && !ltCamActive)
+                if (_cameras.Count < 1 && _mainSaved && !ltCamActive)
                 {
                     _currentCamera = null;
                     ToMainCamera();
@@ -470,18 +495,16 @@ namespace LtScience.Modules
             }
         }
 
-        public void OnVesselDestroy()
-        {
-            if (_cameras.Contains(this))
-            {
-                _cameras.Remove(this);
-                LeaveCamera();
-            }
-        }
 
         public new void OnDestroy()
         {
+            GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
+            if (_registeredVessel != null)
+                _registeredVessel.OnJustAboutToBeDestroyed -= CleanUp;
             CleanUp();
+
+            // Hidden with "new", so Unity only calls this one: let the stock experiment clean up too
+            base.OnDestroy();
         }
 
         public override string GetInfo()

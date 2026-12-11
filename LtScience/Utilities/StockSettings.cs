@@ -7,31 +7,27 @@ namespace LtScience
     // http://forum.kerbalspaceprogram.com/index.php?/topic/147576-modders-notes-for-ksp-12/#comment-2754813
     // search for "Mod integration into Stock Settings
 
-    // HighLogic.CurrentGame.Parameters.CustomParams<LTech>().useAltSkin
+    // Per-savegame options in the stock difficulty settings, section "L-Tech" (first column).
+    // Read with HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>()
     public class LTech_1 : GameParameters.CustomParameterNode
     {
         internal static LTech_1 fetch = null;
         public override string Title { get { return ""; } }
         public override GameParameters.GameMode GameMode { get { return GameParameters.GameMode.ANY; } }
         public override string Section { get { return "L-Tech"; } }
-        public override string DisplaySection { get { return "L-Tech"; } }
+        public override string DisplaySection { get { return Localizer.Format("#autoLOC_LTech_Stock_Section"); } }
         public override int SectionOrder { get { return 1; } }
         public override bool HasPresets { get { return true; } }
 
-        #region NO_LOCALIZATION
-        [GameParameters.CustomParameterUI("Use Efficiency multiplier calcuated from KCT",
-                  toolTip = "If both Research & Development are false, this will be set to false")]
+        // Titles and tooltips are localization keys; the settings screen translates them
+        [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_001", toolTip = "#autoLOC_LTech_Stock_tt_001")]
         public bool useEfficiencyMultiplier = true;
 
-        [GameParameters.CustomParameterUI("Use alternate skin",
-          toolTip = "Use a more minimiliast skin")]
+        [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_002", toolTip = "#autoLOC_LTech_Stock_tt_002")]
         public bool useAltSkin = true;
 
-
-        [GameParameters.CustomParameterUI("Stop Warp when completed",
-          toolTip = "If warp in progress when experiment is completed, safely stop the warp")]
+        [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_003", toolTip = "#autoLOC_LTech_Stock_tt_003")]
         public bool exitWarpWhenDone = true;
-        #endregion
 
         public override void SetDifficultyPreset(GameParameters.Preset preset) { }
 
@@ -41,34 +37,34 @@ namespace LtScience
         }
         public override bool Interactible(MemberInfo member, GameParameters parameters)
         {
+            // Remembered so LTech_2 can grey out the KCT options when the multiplier is off
             fetch = this;
             return true;
         }
         public override IList ValidValues(MemberInfo member) { return null; }
     }
 
+    // Second column of the L-Tech settings: how the KCT efficiency multiplier is calculated
     public class LTech_2 : GameParameters.CustomParameterNode
     {
         public override string Title { get { return ""; } }
         public override GameParameters.GameMode GameMode { get { return GameParameters.GameMode.ANY; } }
         public override string Section { get { return "L-Tech"; } }
-        public override string DisplaySection { get { return "L-Tech"; } }
+        public override string DisplaySection { get { return Localizer.Format("#autoLOC_LTech_Stock_Section"); } }
         public override int SectionOrder { get { return 2; } }
         public override bool HasPresets { get { return true; } }
 
-        [GameParameters.CustomParameterUI("Use KCT Research values",
-          toolTip = "")]
+        [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_004")]
         public bool useKCTResearch = true;
 
-        [GameParameters.CustomParameterUI("Use KCT Development values",
-                  toolTip = "")]
+        [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_005")]
         public bool useKCTDevelopment = true;
 
 
 
+        // Stored as a fraction; the settings screen shows and edits it as a percentage through CostAdj
         public float efficiencyMultiplierAdjustment = 1f;
-        [GameParameters.CustomFloatParameterUI("Efficiency Multiplier Adjustment (%)", minValue = 10f, maxValue = 100.0f,
-                 toolTip = "Only used with KCT, adjusts the efficiency multipler which is based on the research and/or Development.  The lower it is, the longer experiments will take to be completed")]
+        [GameParameters.CustomFloatParameterUI("#autoLOC_LTech_Stock_006", minValue = 10f, maxValue = 100.0f, toolTip = "#autoLOC_LTech_Stock_tt_006")]
 
         public float CostAdj
         {
@@ -84,7 +80,8 @@ namespace LtScience
         {
             if (member.Name == "useKCTResearch" || member.Name == "useKCTDevelopment" || member.Name == "CostAdj")
             {
-                return LTech_1.fetch.useEfficiencyMultiplier;
+                // fetch is only set once LTech_1 was drawn
+                return LTech_1.fetch == null || LTech_1.fetch.useEfficiencyMultiplier;
             }
 
             return true;

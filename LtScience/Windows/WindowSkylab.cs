@@ -15,9 +15,6 @@
  */
 
 using System;
-using System.Collections.Generic;
-using System.Collections;
-using System.Linq.Expressions;
 using KSP.Localization;
 using LtScience.Modules;
 using LtScience.Utilities;
@@ -27,16 +24,12 @@ using static LtScience.Addon;
 
 namespace LtScience.Windows
 {
+    /// <summary>
+    /// Experiment window of one Skylab part (opened from its part menu). Lists the experiments:
+    /// start one, follow its progress, cancel it (two clicks) or finalize it when complete.
+    /// </summary>
     internal class WindowSkylab : MonoBehaviour
     {
-#if false
-        internal class WinPos
-        {
-            internal int id;
-            internal Rect position;
-        }
-        internal static  List<WinPos>
-#endif
         internal Rect position = new Rect(20, 60, 0, 0);
 
         // GUI tooltip and label support
@@ -54,6 +47,7 @@ namespace LtScience.Windows
 
         bool visible = true;
 
+        // Shared by all Skylab windows; null until the first window takes the game setting
         static public bool? exitWarpWhenDone;
 
         void Awake()
@@ -69,9 +63,6 @@ namespace LtScience.Windows
             GameEvents.onGamePause.Add(OnHideUI);
             GameEvents.onGameUnpause.Add(OnShowUI);
             winID = WindowHelper.NextWindowId("SkylabExperiment");
-
-            //if (exitWarpWhenDone == null)
-            //    exitWarpWhenDone = HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone;
         }
         void OnDestroy()
         {
@@ -84,6 +75,7 @@ namespace LtScience.Windows
 
         private string LockId { get { return "LTech_SkylabWindow_" + winID; } }
 
+        // Hidden with the rest of the UI (F2) and while paused
         private void OnHideUI() { visible = false; }
 
         private void OnShowUI() { visible = true; }
@@ -94,13 +86,14 @@ namespace LtScience.Windows
             {
                 if (!HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().useAltSkin)
                     GUI.skin = HighLogic.Skin;
-                position = ClickThroughLock.Window(LockId, winID, this.position, Display, Localizer.Format("#autoLOC_LTech_Skylab_Title"), GUILayout.MinHeight(20));
+                position = ClickThroughLock.Window(LockId, winID, this.position, Display, Localizer.Format("#autoLOC_LTech_Skylab_001"), GUILayout.MinHeight(20));
             }
             else
             {
                 ClickThroughLock.Release(LockId);
             }
         }
+        // Window content: close button, experiment list, actions
         internal void Display(int windowId)
         {
             try
@@ -111,8 +104,8 @@ namespace LtScience.Windows
                 _guiLabel = new GUIContent(_label, _tooltip);
                 if (GUI.Button(rect, _guiLabel))
                 {
-                    _labExp.windowSkylab = null;
-                    Destroy(this);
+                    _labExp.ToggleGUI();
+                    return;
                 }
 
                 GUILayout.BeginVertical();
@@ -136,28 +129,36 @@ namespace LtScience.Windows
             }
         }
 
+        // Cancel takes two clicks: the first arms it for 5 seconds (real time, so warp does not skip it)
         bool clickToDel = false;
-        double clicktoDelTime = 0;
+        float clicktoDelTime = 0;
 
+        // One button per experiment. Without an active experiment, a click starts it; with one, only
+        // the active experiment's button is enabled and shows its progress (cancel or finalize).
         private void StartExperiment()
         {
-            if (clickToDel && Planetarium.GetUniversalTime() - clicktoDelTime > 5)
+            if (clickToDel && Time.realtimeSinceStartup - clicktoDelTime > 5)
                 clickToDel = false;
             try
             {
-                ExperimentSituations vesselSit = ScienceUtil.GetExperimentSituation(FlightGlobals.ActiveVessel);
-                string result = "";
+                // Situation of the Skylab's own vessel (the active vessel can be another one nearby)
+                Vessel labVessel = _labExp.vessel;
+                ExperimentSituations vesselSit = ScienceUtil.GetExperimentSituation(labVessel);
+                string result;
                 switch (vesselSit)
                 {
                     case ExperimentSituations.InSpaceHigh:
-                        result = Localizer.Format("In space high over <<1>>", FlightGlobals.ActiveVessel.mainBody.displayName);
+                        result = Localizer.Format("#autoLOC_LTech_Skylab_013", labVessel.mainBody.displayName);
                         break;
                     case ExperimentSituations.InSpaceLow:
-                        result = Localizer.Format("In space near <<1>>", FlightGlobals.ActiveVessel.mainBody.displayName);
+                        result = Localizer.Format("#autoLOC_LTech_Skylab_014", labVessel.mainBody.displayName);
+                        break;
+                    default:
+                        result = Localizer.Format("#autoLOC_LTech_Skylab_015", vesselSit.displayDescription(), labVessel.mainBody.displayName);
                         break;
                 }
-                GUILayout.Label("Situation: " + result);
-                exitWarpWhenDone = GUILayout.Toggle((bool)exitWarpWhenDone, "Stop Warp when completed");
+                GUILayout.Label(Localizer.Format("#autoLOC_LTech_Skylab_008", result));
+                exitWarpWhenDone = GUILayout.Toggle((bool)exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Skylab_009"));
 
                 GUILayout.Space(height);
                 foreach (Experiment e in Addon.experiments.Values)
@@ -171,17 +172,18 @@ namespace LtScience.Windows
                             _labExp.expStatuses[_labExp.activeExperiment.Key].expId == e.name)
                         {
 
+                            // +0.001 keeps a just-started experiment above 0, which the click handler reads as "not running"
                             percent = 0.001 + _labExp.expStatuses[_labExp.activeExperiment.Key].processedResource / Addon.experiments[_labExp.activeExperiment.activeExpid].resourceAmtRequired * 100;
                             if (percent < 100f)
                             {
                                 if (clickToDel)
-                                    _guiLabel = new GUIContent("Click to Cancel: " + e.label + " - " + percent.ToString("F2") + " % completed", e.tooltip);
+                                    _guiLabel = new GUIContent(Localizer.Format("#autoLOC_LTech_Skylab_010", e.label, percent.ToString("F2")), e.tooltip);
                                 else
-                                    _guiLabel = new GUIContent(e.label + " - " + percent.ToString("F2") + " % completed", e.tooltip);
+                                    _guiLabel = new GUIContent(Localizer.Format("#autoLOC_LTech_Skylab_011", e.label, percent.ToString("F2")), e.tooltip);
                             }
                             else
                             {
-                                _guiLabel = new GUIContent(e.label + " - Completed, Click to Finalize", e.tooltip);
+                                _guiLabel = new GUIContent(Localizer.Format("#autoLOC_LTech_Skylab_012", e.label), e.tooltip);
                             }
                             GUI.enabled = true;
                         }
@@ -193,28 +195,8 @@ namespace LtScience.Windows
                     }
                     else
                     {
-                        ScienceExperiment experiment = ResearchAndDevelopment.GetExperiment(e.name);
-                        string title = ScienceUtil.GenerateScienceSubjectTitle(experiment, vesselSit, FlightGlobals.ActiveVessel.mainBody);
+                        // No experiment running: plain button
                         _guiLabel = new GUIContent(e.label, e.tooltip);
-
-                        //var key1 = e.name + "@" + FlightGlobals.ActiveVessel.mainBody.name + vesselSit.ToString();
-
-                        //var m = ResearchAndDevelopment.GetResults(key1);
-                        //if (m == null) m = "(null)";
-                        //Log.Info("Experiment.Key: " + key1 + ",  result: " + m);
-
-                        ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(experiment, vesselSit,
-                             FlightGlobals.ActiveVessel.mainBody, null, null);
-#if false
-
-                                    float maxScience, availScience;
-                        Debug.Log("WindowSkylab, subject: " + subject.id);
-                        Debug.Log("key1: " + key1);
-                        Debug.Log("WindowSkylab, checkExperiment: " + 
-                            checkExperiment(e.name, experiment.id, vesselSit, FlightGlobals.ActiveVessel.mainBody, "", out maxScience, out availScience));
-                        Debug.Log("maxScience: " + maxScience + ", availScience: " + availScience);
-#endif
-
                     }
                     if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
                     {
@@ -226,14 +208,13 @@ namespace LtScience.Windows
                             {
                                 if (clickToDel)
                                 {
-                                    _labExp.expStatuses.Remove(_labExp.activeExperiment.Key);
-                                    _labExp.activeExperiment = null;
+                                    _labExp.CancelExperiment();
                                     clickToDel = false;
                                 }
                                 else
                                 {
                                     clickToDel = true;
-                                    clicktoDelTime = Planetarium.GetUniversalTime();
+                                    clicktoDelTime = Time.realtimeSinceStartup;
                                 }
                             }
                             else
@@ -249,29 +230,6 @@ namespace LtScience.Windows
             }
         }
 
-#region ExperimentTracker
-        public bool checkExperiment(string expName, string experimentID, ExperimentSituations expSituation, CelestialBody lastBody, string curBiome,
-            out float maxScience, out float availScience)
-        {
-            ScienceExperiment sciexp = ResearchAndDevelopment.GetExperiment(experimentID);
-            ScienceSubject sub = ResearchAndDevelopment.GetExperimentSubject(sciexp, expSituation, lastBody, curBiome, curBiome);
-            float dmscival = ResearchAndDevelopment.GetScienceValue(sciexp.dataScale * sciexp.baseValue, sub);
-
-            maxScience = sciexp.dataScale * sciexp.baseValue;
-            availScience =  dmscival;
-
-
-            //var CompletedScience = ScienceSubject.science * HighLogic.CurrentGame.Parameters.Career.ScienceGainMultiplier;
-            var TotalScience = sciexp.scienceCap * HighLogic.CurrentGame.Parameters.Career.ScienceGainMultiplier;
-            maxScience = TotalScience;
-
-            return dmscival > 1f;
-
-        }
-
-#endregion
-
-
         private void DisplayActions()
         {
             try
@@ -282,12 +240,9 @@ namespace LtScience.Windows
                 _label = Localizer.Format("#autoLOC_LTech_Skylab_006");
                 _tooltip = Localizer.Format("#autoLOC_LTech_Skylab_tt_006");
                 _guiLabel = new GUIContent(_label, _tooltip);
+                // ToggleGUI destroys this window and resets the part menu text
                 if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
-                {
                     _labExp.ToggleGUI();
-                    clickToDel = false;
-                    Destroy(this);
-                }
                 GUILayout.EndHorizontal();
             }
             catch (Exception ex)

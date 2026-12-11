@@ -50,6 +50,10 @@ if ($Package) {
         $dest = Join-Path $stage 'GameData\LTech'
         New-Item -ItemType Directory -Force $dest | Out-Null
         Copy-Item (Join-Path $root 'GameData\LTech\*') $dest -Recurse
+        # Not shipped: PluginData holds the player's settings (an update must not overwrite them)
+        # and the .zip files are old model archives
+        Remove-Item (Join-Path $dest 'PluginData') -Recurse -Force -ErrorAction SilentlyContinue
+        Get-ChildItem $dest -Recurse -Include '*.zip' | Remove-Item -Force
         Copy-Item (Join-Path $root 'LICENSE.txt'), (Join-Path $root 'README.md'), (Join-Path $root 'ChangeLog.txt') $stage
         if (Test-Path $zip) { Remove-Item $zip }
         Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip

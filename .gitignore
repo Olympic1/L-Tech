@@ -144,3 +144,6 @@ $RECYCLE.BIN/
 GameData/LTech/Plugins/*.dll
 GameData/LTech/LTech.version
 Releases/
+
+# Player settings, written by the plugin at runtime
+GameData/LTech/PluginData/

@@ -74,6 +74,10 @@ namespace LtScience
 
             LTech_2 settings = HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>();
 
+            // Neither KCT value used: no multiplier
+            if (!settings.useKCTDevelopment && !settings.useKCTResearch)
+                return 1f;
+
             double kctTotals = 0;
             if (settings.useKCTDevelopment)
                 kctTotals = GetDouble(_sciencePointsAllocated);

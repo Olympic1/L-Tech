@@ -23,9 +23,12 @@ using static LtScience.Addon;
 
 namespace LtScience.Windows
 {
+    /// <summary>
+    /// Settings window, opened with the L-Tech toolbar button: hull camera screenshot options,
+    /// with save, cancel and reset buttons. Drawn by Addon.Display.
+    /// </summary>
     internal static class WindowSettings
     {
-        internal static string title = "L-Tech Settings";
         internal static Rect position = new Rect(20, 60, 0, 0);
         internal static bool showWindow;
 
@@ -41,8 +44,6 @@ namespace LtScience.Windows
         {
             try
             {
-                title = Localizer.Format("#autoLOC_LTech_Settings_001");
-
                 Rect rect = new Rect(position.width - 20, 4, 18, 18);
                 _label = "x";
                 _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_001");
@@ -80,10 +81,6 @@ namespace LtScience.Windows
         {
             try
             {
-                //_label = Localizer.Format("#autoLOC_LTech_Settings_002", Settings.curVersion);
-                //GUILayout.Label(_label, Style.LabelHeader, GUILayout.Width(width));
-                //GUILayout.Label("__________________________________", Style.LabelStyleHardRule, GUILayout.Width(width), GUILayout.Height(10));
-
                 GUI.enabled = true;
 
                 GUILayout.Space(10);
@@ -110,7 +107,8 @@ namespace LtScience.Windows
                 _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_007b");
                 _guiLabel = new GUIContent(_label, _tooltip);
                 GUILayout.Label(_guiLabel, GUILayout.Width(20), GUILayout.Height(20));
-                Settings.resolution = GUILayout.HorizontalSlider(Settings.resolution, Settings.minResolution, Settings.maxResolution, GUILayout.Width(width - 45), GUILayout.Height(20));
+                // Snaps to whole steps (100%, 200%...), the only sizes a screenshot can be taken at
+                Settings.resolution = Mathf.Round(GUILayout.HorizontalSlider(Settings.resolution, Settings.minResolution, Settings.maxResolution, GUILayout.Width(width - 45), GUILayout.Height(20)));
                 _label = (100 * Settings.maxResolution).ToString("0");
                 _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_007b");
                 _guiLabel = new GUIContent(_label, _tooltip);
@@ -135,12 +133,6 @@ namespace LtScience.Windows
                 _guiLabel = new GUIContent(_label, _tooltip);
                 GUILayout.Label(_guiLabel, GUILayout.Width(25), GUILayout.Height(20));
                 GUILayout.EndHorizontal();
-
-                // Use alternate skin
-                _label = Localizer.Format("Use alternate skin");
-                _tooltip = Localizer.Format("Toggles the use of an alternate skin, which takes up less space");
-                _guiLabel = new GUIContent(_label, _tooltip);
-
             }
             catch (Exception ex)
             {
@@ -164,7 +156,9 @@ namespace LtScience.Windows
                 _guiLabel = new GUIContent(_label, _tooltip);
                 if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
                 {
+                    // Saved values become the new "before", so closing does not revert them
                     Settings.SaveSettings();
+                    Settings.TakeSnapshot();
 
                     if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight)
                         Addon.OnToolbarButtonToggle();
@@ -172,12 +166,13 @@ namespace LtScience.Windows
                         showWindow = false;
                 }
 
-                // Cancel button
+                // Cancel button: puts back the values from when the window was opened (closing does that too)
                 _label = Localizer.Format("#autoLOC_LTech_Settings_010");
                 _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_010");
                 _guiLabel = new GUIContent(_label, _tooltip);
                 if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
                 {
+                    Settings.RestoreSnapshot();
                     if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight)
                         Addon.OnToolbarButtonToggle();
                     else

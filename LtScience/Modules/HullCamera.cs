@@ -77,6 +77,9 @@ namespace LtScience.Modules
         private static Vector3 _origPosition = Vector3.zero;
         private static float _origFoV;
         private static float _origClip;
+        private static float _origDistance;
+        private static float _origPitch;
+        private static float _origHeading;
 
         // Screenshot properties
         private static  string folder;
@@ -106,6 +109,10 @@ namespace LtScience.Modules
             _origFoV = Camera.main.fieldOfView;
             _origPosition = _cam.transform.localPosition;
             _origRotation = _cam.transform.localRotation;
+            // Zoom and angle around the vessel: SetTarget would otherwise reset them (zoomed far out)
+            _origDistance = _cam.Distance;
+            _origPitch = _cam.camPitch;
+            _origHeading = _cam.camHdg;
             _mainSaved = true;
         }
 
@@ -123,6 +130,10 @@ namespace LtScience.Modules
 
                 if (FlightGlobals.ActiveVessel != null && HighLogic.LoadedSceneIsFlight)
                     _cam.SetTarget(FlightGlobals.ActiveVessel.transform, FlightCamera.TargetMode.Vessel);
+
+                _cam.SetDistanceImmediate(_origDistance);
+                _cam.camPitch = _origPitch;
+                _cam.camHdg = _origHeading;
 
                 Camera.main?.nearClipPlane = _origClip;
 

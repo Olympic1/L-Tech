@@ -56,8 +56,9 @@ namespace LtScience.Windows
         {
             GameEvents.onHideUI.Remove(OnHideUI);
             GameEvents.onShowUI.Remove(OnShowUI);
-            _dialog?.Dismiss();
+            PopupDialog dialog = _dialog;
             _dialog = null;
+            dialog?.Dismiss();
         }
 
         // Hidden with the rest of the UI (F2)
@@ -95,7 +96,21 @@ namespace LtScience.Windows
             var dialog = new MultiOptionDialog("LTechSkylab_" + LabExp.part.flightID, "", Localizer.Format("#autoLOC_LTech_Skylab_001"),
                 HighLogic.UISkin, Width, new DialogGUIVerticalLayout([.. rows]));
 
-            _dialog = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
+            PopupDialog spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
+            _dialog = spawned;
+            spawned.onDestroy.AddListener(() => OnDialogDestroyed(spawned));
+        }
+
+        // Closed by the game itself (Escape): close through the part, so its menu says "Open" again.
+        // OnDestroy clears _dialog first, so closing it ourselves does not count.
+        private void OnDialogDestroyed(PopupDialog dialog)
+        {
+            if (!ReferenceEquals(_dialog, dialog))
+                return;
+
+            _dialog = null;
+            if (this != null && LabExp != null && LabExp.windowSkylab == this)
+                LabExp.ToggleGUI();
         }
 
         // Situation of the Skylab's own vessel (the active vessel can be another one nearby)

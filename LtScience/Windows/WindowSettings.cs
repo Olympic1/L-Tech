@@ -122,9 +122,22 @@ namespace LtScience.Windows
                             tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_011")
                         })));
 
-            _dialog = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
+            PopupDialog spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
+            _dialog = spawned;
             if (_position.HasValue)
                 _dialog.RTrf.position = _position.Value;
+            spawned.onDestroy.AddListener(() => OnDialogDestroyed(spawned));
+        }
+
+        // Closed by the game itself (Escape): same as Cancel. Our own Dismiss clears _dialog first, so it does not count.
+        private static void OnDialogDestroyed(PopupDialog dialog)
+        {
+            if (!ReferenceEquals(_dialog, dialog))
+                return;
+
+            _dialog = null;
+            Settings.RestoreSnapshot();
+            OnClosedByWindow?.Invoke();
         }
 
         private static string ResolutionText()

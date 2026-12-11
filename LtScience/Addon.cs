@@ -21,10 +21,6 @@ using KSP.UI.Screens;
 using LtScience.Utilities;
 using LtScience.Windows;
 using UnityEngine;
-using ToolbarControl_NS;
-using ClickThroughFix;
-using KSP_Log;
-using SpaceTuxUtility;
 
 using System.Collections.Generic;
 using System.Linq;
@@ -36,17 +32,17 @@ namespace LtScience
     {
         #region Properties
 
-        // Toolbar integration
-        //private static IButton _blizzyButton;
-        //private static ApplicationLauncherButton _stockButton;
+        // Stock toolbar (ApplicationLauncher) integration
+        private static ApplicationLauncherButton _appButton;
+        private static Texture2D _iconOn;
+        private static Texture2D _iconOff;
 
-        static ToolbarControl toolbarControl;
+        // Toolbar icons, loaded by the GameDatabase
+        private const string IconOffPath = "LTech/Icons/LT_stock_off";
+        private const string IconOnPath = "LTech/Icons/LT_stock_on";
 
-        // Toolbar icons
-        private const string _blizzyOff = "LTech/PluginData/Buttons/LT_blizzy_off";
-        private const string _blizzyOn = "LTech/PluginData/Buttons/LT_blizzy_on";
-        private const string _stockOff = "LTech/PluginData/Buttons/LT_stock_off";
-        private const string _stockOn = "LTech/PluginData/Buttons/LT_stock_on";
+        // Click-through lock for the settings window
+        private const string SettingsLockId = "LTech_SettingsWindow";
 
         // Repeating error latch
         internal static bool FrameErrTripped;
@@ -56,12 +52,6 @@ namespace LtScience
 
         // Makes instance available via reflection
         public static Addon Instance;
-
-        public static KSP_Log.Log Log = new KSP_Log.Log(Localizer.Format("#LOC_lTech_1")
-#if DEBUG
-                , KSP_Log.Log.LEVEL.DETAIL
-#endif
-                );
 
         int settingsID, windowSkylabID;
         #endregion
@@ -91,11 +81,8 @@ namespace LtScience
 
                 Settings.LoadSettings();
 
-                // Handle toolbars
-                CreateToolbar();
-
-                settingsID = WindowHelper.NextWindowId(Localizer.Format("#LOC_lTech_2"));
-                windowSkylabID = WindowHelper.NextWindowId(Localizer.Format("#LOC_lTech_3"));
+                settingsID = WindowHelper.NextWindowId("SkylabSettings");
+                windowSkylabID = WindowHelper.NextWindowId("WinSkylab");
             }
             catch (Exception ex)
             {
@@ -110,9 +97,15 @@ namespace LtScience
                 // Reset frame error latch if set
                 //if (FrameErrTripped)
                 FrameErrTripped = false;
-                Log.Info(Localizer.Format("#LOC_lTech_4"));
+                Log.Info("Addon.Start");
                 // Instantiate event handlers
                 GameEvents.onGameSceneSwitchRequested.Add(OnGameSceneSwitchRequested);
+
+                // Handle toolbar: add the button now if the launcher is ready, and again whenever it is rebuilt
+                GameEvents.onGUIApplicationLauncherReady.Add(CreateToolbar);
+                GameEvents.onGUIApplicationLauncherUnreadifying.Add(OnAppLauncherUnreadifying);
+                if (ApplicationLauncher.Ready)
+                    CreateToolbar();
 
                 // If we are not in flight, the rest does not get done!
                 //if (!HighLogic.LoadedSceneIsFlight)
@@ -127,7 +120,7 @@ namespace LtScience
 
                 FindVesselsWithSkylab();
 
-                StartCoroutine(Localizer.Format("#LOC_lTech_5"));
+                StartCoroutine("SlowUpdate");
             }
             catch (Exception ex)
             {
@@ -139,23 +132,23 @@ namespace LtScience
 
         void InitExperiments()
         {
-            Log.Info(Localizer.Format("#LOC_lTech_6") + experiments.Count);
+            Log.Info("Addon.InitExperiment, count: " + experiments.Count);
             if (experiments.Count == 0)
             {
-                ConfigNode[] allExperiment = GameDatabase.Instance.GetConfigNodes(Localizer.Format("#LOC_lTech_7"));
+                ConfigNode[] allExperiment = GameDatabase.Instance.GetConfigNodes("EXPERIMENT_DEFINITION");
                 foreach (var n in allExperiment)
                 {
-                    if (n.HasNode(Localizer.Format("#LOC_lTech_8")))
+                    if (n.HasNode("LTECH"))
                     {
-                        string id = Localizer.Format("#LOC_lTech_9");
+                        string id = "";
                         uint biomeMask = 0, situationMask = 0;
 
-                        n.TryGetValue(Localizer.Format("#LOC_lTech_10"), ref id);
-                        n.TryGetValue(Localizer.Format("#LOC_lTech_11"), ref biomeMask);
-                        n.TryGetValue(Localizer.Format("#LOC_lTech_12"), ref situationMask);
-                        Log.Info(Localizer.Format("#LOC_lTech_13") + id);
+                        n.TryGetValue("id", ref id);
+                        n.TryGetValue("biomeMask", ref biomeMask);
+                        n.TryGetValue("situationMask", ref situationMask);
+                        Log.Info("EXPERIMENT_DEFINITION, id: " + id);
 
-                        ConfigNode node = n.GetNode(Localizer.Format("#LOC_lTech_14"));
+                        ConfigNode node = n.GetNode("LTECH");
                         var data = new LtScience.Modules.Experiment().Load(id, node);
                         data.biomeMask = biomeMask;
                         data.situationMask = situationMask;
@@ -188,10 +181,14 @@ namespace LtScience
 
                 GameEvents.onHideUI.Remove(OnHideUi);
                 GameEvents.onShowUI.Remove(OnShowUi);
-                StopCoroutine(Localizer.Format("#LOC_lTech_15"));
+                StopCoroutine("SlowUpdate");
 
                 // Handle toolbars
+                GameEvents.onGUIApplicationLauncherReady.Remove(CreateToolbar);
+                GameEvents.onGUIApplicationLauncherUnreadifying.Remove(OnAppLauncherUnreadifying);
                 DestroyAppIcon();
+
+                ClickThroughLock.ReleaseAll();
             }
             catch (Exception ex)
             {
@@ -204,28 +201,53 @@ namespace LtScience
 
         private void CreateToolbar()
         {
-            if (toolbarControl == null)
-            {
-                toolbarControl = this.gameObject.AddComponent<ToolbarControl>();
-                toolbarControl.AddToAllToolbars(
-                    OnToolbarButtonToggle, OnToolbarButtonToggle,
-                    ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT,
-                    MODID,
-                    Localizer.Format("#LOC_lTech_16"),
-                   _stockOn, _stockOff,
-                   _blizzyOn, _blizzyOff,
-                    MODNAME
-                    );
-            }
+            if (_appButton != null || ApplicationLauncher.Instance == null)
+                return;
+
+            if (_iconOn == null)
+                _iconOn = GameDatabase.Instance.GetTexture(IconOnPath, false);
+            if (_iconOff == null)
+                _iconOff = GameDatabase.Instance.GetTexture(IconOffPath, false);
+
+            _appButton = ApplicationLauncher.Instance.AddModApplication(
+                OnAppButtonTrue, OnAppButtonFalse,
+                null, null, null, null,
+                ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT,
+                WindowSettings.showWindow ? _iconOn : _iconOff);
+
+            if (WindowSettings.showWindow)
+                _appButton.SetTrue(false);
         }
 
-        private void DestroyAppIcon()
+        private void OnAppLauncherUnreadifying(GameScenes scene)
         {
-            if (toolbarControl != null)
-            {
-                toolbarControl.OnDestroy();
-                Destroy(toolbarControl);
-            }
+            DestroyAppIcon();
+        }
+
+        private static void DestroyAppIcon()
+        {
+            if (_appButton != null && ApplicationLauncher.Instance != null)
+                ApplicationLauncher.Instance.RemoveModApplication(_appButton);
+            _appButton = null;
+        }
+
+        private static void OnAppButtonTrue()
+        {
+            SetSettingsWindow(true);
+        }
+
+        private static void OnAppButtonFalse()
+        {
+            SetSettingsWindow(false);
+        }
+
+        private static void SetSettingsWindow(bool show)
+        {
+            WindowSettings.showWindow = show;
+            if (_appButton != null)
+                _appButton.SetTexture(show ? _iconOn : _iconOff);
+            if (!show)
+                ClickThroughLock.Release(SettingsLockId);
         }
 
         internal void OnGUI()
@@ -249,17 +271,17 @@ namespace LtScience
         List<Vessel> vesselsWithSkylab = new List<Vessel>();
         void FindVesselsWithSkylab(Vessel vesselDestroyed = null)
         {
-            Log.Info(Localizer.Format("#LOC_lTech_17"));
+            Log.Info("Addon.FindVesselsWithSkylab");
 
             vesselsWithSkylab.Clear();
 
             for (int vesselIdx = 0; vesselIdx < FlightGlobals.Vessels.Count; vesselIdx++)
             {
                 Vessel v = FlightGlobals.Vessels[vesselIdx];
-                Log.Info(Localizer.Format("#LOC_lTech_18") + vesselIdx + Localizer.Format("#LOC_lTech_19") + v.vesselName);
+                Log.Info("vesselIdx[" + vesselIdx + "]: " + v.vesselName);
                 if (vesselDestroyed != null && v.persistentId == vesselDestroyed.persistentId)
                 {
-                    Log.Info(Localizer.Format("#LOC_lTech_20") + vesselDestroyed.vesselName);
+                    Log.Info("Ignoring destroyed vessel: " + vesselDestroyed.vesselName);
                     continue;
                 }
                 if (v.packed)
@@ -267,7 +289,7 @@ namespace LtScience
                     for (int i2 = 0; i2 < v.protoVessel.protoPartSnapshots.Count; i2++)
                     {
                         ProtoPartSnapshot p = v.protoVessel.protoPartSnapshots[i2];
-                        var pms = p.FindModule(Localizer.Format("#LOC_lTech_21"));
+                        var pms = p.FindModule("SkylabExperiment");
                         if (pms != null)
                         {
                             vesselsWithSkylab.Add(v);
@@ -280,13 +302,13 @@ namespace LtScience
         }
         IEnumerator SlowUpdate()
         {
-            Log.Info(Localizer.Format("#LOC_lTech_22"));
+            Log.Info("Addon.SlowUpdate started");
             if (vesselsWithSkylab != null)
 
                 while (true)
                 {
                     // Look at each vessel with one or more Skylab parts
-                    Log.Info(Localizer.Format("#LOC_lTech_23") + vesselsWithSkylab.Count());
+                    Log.Info("SlowUpdate, vesselsWithSkylab.Count(): " + vesselsWithSkylab.Count());
 
                     foreach (var v in vesselsWithSkylab)
                     {
@@ -296,7 +318,7 @@ namespace LtScience
                             foreach (ProtoPartSnapshot ppsSkylab in v.protoVessel.protoPartSnapshots)
                             {
                                 // Find the part(s) which have the SkylabExperiment
-                                ProtoPartModuleSnapshot pms = ppsSkylab.FindModule(Localizer.Format("#LOC_lTech_24"));
+                                ProtoPartModuleSnapshot pms = ppsSkylab.FindModule("SkylabExperiment");
                                 if (pms != null)
                                 {
                                     // Check for active experiments
@@ -381,7 +403,7 @@ namespace LtScience
                                                         }
                                                         data.processedResource += totalAmtNeeded - Math.Max(0, amtNeeded);
 
-                                                        Log.Info(Localizer.Format("#LOC_lTech_25") + data.processedResource);
+                                                        Log.Info("processedResource: " + data.processedResource);
 
                                                         data.lastTimeUpdated = Planetarium.GetUniversalTime();
                                                         data.Save(dataNode);
@@ -443,12 +465,13 @@ namespace LtScience
         {
             try
             {
-                //if (HighLogic.LoadedScene != GameScenes.SPACECENTER && !HighLogic.LoadedSceneIsFlight)
-                //    return;
-
-                WindowSettings.showWindow = !WindowSettings.showWindow;
-                toolbarControl.SetTexture(WindowSettings.showWindow ? _stockOn : _stockOff,
-                                          WindowSettings.showWindow ? _blizzyOn : _blizzyOff);
+                // Go through the button so its state stays in sync; it calls SetSettingsWindow back
+                if (_appButton == null)
+                    SetSettingsWindow(!WindowSettings.showWindow);
+                else if (WindowSettings.showWindow)
+                    _appButton.SetFalse(true);
+                else
+                    _appButton.SetTrue(true);
             }
             catch (Exception ex)
             {
@@ -465,46 +488,48 @@ namespace LtScience
             string step = string.Empty;
             try
             {
-                step = Localizer.Format("#LOC_lTech_26");
+                step = "0 - Start";
                 if ( /* (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight) && */
                     ShowUi && !Utils.IsPauseMenuOpen())
                 {
-                    step = Localizer.Format("#LOC_lTech_27");
+                    step = "2 - Can show settings window - true";
                     if (WindowSettings.showWindow)
                     {
-                        step = Localizer.Format("#LOC_lTech_28");
-                        WindowSettings.position = ClickThruBlocker.GUILayoutWindow(settingsID, WindowSettings.position, WindowSettings.Display, WindowSettings.title, GUILayout.MinHeight(20));
+                        step = "3 - Show settings window";
+                        WindowSettings.position = ClickThroughLock.Window(SettingsLockId, settingsID, WindowSettings.position, WindowSettings.Display, WindowSettings.title, GUILayout.MinHeight(20));
                     }
                     else
                     {
-                        step = Localizer.Format("#LOC_lTech_29");
+                        step = "3 - Hide settings window";
                         WindowSettings.showWindow = false;
+                        ClickThroughLock.Release(SettingsLockId);
                     }
                 }
                 else
                 {
-                    step = Localizer.Format("#LOC_lTech_30");
+                    step = "2 - Can show settings window - false";
+                    ClickThroughLock.Release(SettingsLockId);
                 }
 
 #if false
-                step = Localizer.Format("#LOC_lTech_31");
+                step = "1 - Show Interface";
                 if (Utils.CanShowSkylab())
                 {
-                    step = Localizer.Format("#LOC_lTech_32");
+                    step = "4 - Can show Skylab window - true";
                     if (WindowSkylab.showWindow)
                     {
-                        step = Localizer.Format("#LOC_lTech_33");
-                        WindowSkylab.position = ClickThruBlocker.GUILayoutWindow(windowSkylabID, WindowSkylab.position, WindowSkylab.Display, WindowSkylab.title, GUILayout.MinHeight(20));
+                        step = "5 - Show Skylab window";
+                        WindowSkylab.position = GUILayout.Window(windowSkylabID, WindowSkylab.position, WindowSkylab.Display, WindowSkylab.title, GUILayout.MinHeight(20));
                     }
                     else
                     {
-                        step = Localizer.Format("#LOC_lTech_34");
+                        step = "5 - Hide Skylab window";
                         WindowSkylab.showWindow = false;
                     }
                 }
                 else
                 {
-                    step = Localizer.Format("#LOC_lTech_35");
+                    step = "4 - Can show Skylab window - false";
                 }
 #endif
             }

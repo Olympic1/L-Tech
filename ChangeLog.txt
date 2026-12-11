@@ -1,5 +1,17 @@
 Changelog
 
+0.5.4
+	Fixed the plugin localization from 0.5.3: code strings were replaced by keys that did not exist,
+	which broke the Skylab experiments, saving/loading, settings, the hull camera and KCT detection
+	Fixed the tooltip of the "Study Model Rockets" experiment
+	Removed all plugin dependencies except ModuleManager:
+		Toolbar button now uses the stock toolbar (ToolbarController no longer needed)
+		Windows block clicks with stock input locks (ClickThroughBlocker no longer needed)
+		Own logging (SpaceTuxLibrary no longer needed); info messages only with KSP's verbose logging
+		Kerbal Construction Time is detected at runtime and remains optional
+	Updated for KSP 1.12.5
+	New build: SDK-style project on .NET Framework 4.8.1, build.ps1
+
 0.5.3.2
 	Redid all localization for cfg files
 

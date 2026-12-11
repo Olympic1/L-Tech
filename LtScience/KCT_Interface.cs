@@ -1,42 +1,98 @@
-using KSP.Localization;
+/*
+ * L-Tech Scientific Industries Continued
+ * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ *
+ * Continues to be licensed under the MIT License.
+ * See <https://opensource.org/licenses/MIT> for full details.
+ */
+
 using System;
-using System.Collections.Generic;
-using System.Linq;
-
-using KerbalConstructionTime;
-using UnityEngine;
-//using KSP_Log;
-
+using System.Reflection;
+using LtScience.Utilities;
 
 namespace LtScience
 {
-    public class KCT_Interface
+    /// <summary>
+    /// Optional Kerbal Construction Time integration, read through reflection so L-Tech
+    /// neither needs KCT to build nor to run. Without KCT the adjustment is always 1.
+    /// </summary>
+    public static class KCT_Interface
     {
-        static public bool HasKCT {  get { return SpaceTuxUtility.HasMod.hasMod(Localizer.Format("#LOC_lTech_61")); } }
+        private const string KctAssembly = "KerbalConstructionTime";
+        private const string KctGameStates = "KerbalConstructionTime.KCT_GameStates";
 
-        static double KCTAdjustment()
+        private static bool _initialized;
+        private static PropertyInfo _enabled;
+        private static PropertyInfo _sciencePointsAllocated;
+        private static PropertyInfo _techUpgradePointsAllocated;
+
+        public static bool HasKCT
         {
-            if (!KCT_GameStates.Enabled)
-                return 1f;
-            
-            double kctTotals = 0;
-            if (HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>().useKCTDevelopment)
-                kctTotals = KCT_GameStates.SciencePointsAllocated;
-            if (HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>().useKCTResearch)
-                kctTotals += KCT_GameStates.TechUpgradePointsAllocated;
-
-            return HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>().efficiencyMultiplierAdjustment * (kctTotals + 1) * Math.Log(1 + 1 / (0.1 * (kctTotals + 1)));
+            get
+            {
+                Init();
+                return _enabled != null;
+            }
         }
+
+        private static void Init()
+        {
+            if (_initialized)
+                return;
+            _initialized = true;
+
+            Type gameStates = Mods.FindType(KctAssembly, KctGameStates);
+            if (gameStates == null)
+                return;
+
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.Static;
+            PropertyInfo enabled = gameStates.GetProperty("Enabled", flags);
+            PropertyInfo science = gameStates.GetProperty("SciencePointsAllocated", flags);
+            PropertyInfo techUpgrade = gameStates.GetProperty("TechUpgradePointsAllocated", flags);
+
+            if (enabled == null || science == null || techUpgrade == null)
+            {
+                Log.Warning("Kerbal Construction Time found, but its KCT_GameStates API is not the expected one. KCT integration disabled.");
+                return;
+            }
+
+            _enabled = enabled;
+            _sciencePointsAllocated = science;
+            _techUpgradePointsAllocated = techUpgrade;
+            Log.Info("Kerbal Construction Time found, KCT integration enabled.");
+        }
+
+        private static double GetDouble(PropertyInfo property)
+        {
+            return Convert.ToDouble(property.GetValue(null, null));
+        }
+
+        private static double KCTAdjustment()
+        {
+            if (!(bool)_enabled.GetValue(null, null))
+                return 1f;
+
+            LTech_2 settings = HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>();
+
+            double kctTotals = 0;
+            if (settings.useKCTDevelopment)
+                kctTotals = GetDouble(_sciencePointsAllocated);
+            if (settings.useKCTResearch)
+                kctTotals += GetDouble(_techUpgradePointsAllocated);
+
+            return settings.efficiencyMultiplierAdjustment * (kctTotals + 1) * Math.Log(1 + 1 / (0.1 * (kctTotals + 1)));
+        }
+
         public static double ResearchTimeAdjustment()
         {
             try
             {
                 if (HasKCT && HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().useEfficiencyMultiplier)
                     return KCTAdjustment();
-            } catch (Exception ex)
-             {
-                Debug.Log(Localizer.Format("#LOC_lTech_62") + ex.Message);
-                return 1f; 
+            }
+            catch (Exception ex)
+            {
+                Log.Error("KCT error, msg: " + ex.Message);
             }
             return 1f;
         }

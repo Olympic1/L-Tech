@@ -82,7 +82,7 @@ namespace LtScience
         public override bool Enabled(MemberInfo member, GameParameters parameters) { return true; }
         public override bool Interactible(MemberInfo member, GameParameters parameters)
         {
-            if (member.Name == Localizer.Format("#LOC_lTech_221") || member.Name == Localizer.Format("#LOC_lTech_222") || member.Name == Localizer.Format("#LOC_lTech_223"))
+            if (member.Name == "useKCTResearch" || member.Name == "useKCTDevelopment" || member.Name == "CostAdj")
             {
                 return LTech_1.fetch.useEfficiencyMultiplier;
             }

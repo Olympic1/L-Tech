@@ -22,19 +22,19 @@ namespace LtScience
     {
         private void Start()
         {
-            string v = Localizer.Format("#LOC_lTech_36");
+            string v = "n/a";
             AssemblyTitleAttribute attributes = (AssemblyTitleAttribute)Attribute.GetCustomAttribute(Assembly.GetExecutingAssembly(), typeof(AssemblyTitleAttribute), false);
             string title = attributes?.Title;
             if (title == null)
             {
-                title = Localizer.Format("#LOC_lTech_37");
+                title = "TitleNotAvailable";
             }
             v = Assembly.GetExecutingAssembly().FullName;
             if (v == null)
             {
-                v = Localizer.Format("#LOC_lTech_38");
+                v = "VersionNotAvailable";
             }
-            Debug.Log(Localizer.Format("#LOC_lTech_39") + title + Localizer.Format("#LOC_lTech_40") + v);
+            Debug.Log("[" + title + "] Version " + v);
         }
     }
 
@@ -56,14 +56,14 @@ namespace LtScience
                 (
                     new Vector2(0.5f, 0.5f),
                     new Vector2(0.5f, 0.5f),
-                    Localizer.Format("#LOC_lTech_41"),
-                    Localizer.Format("#LOC_lTech_42") + MODNAME + Localizer.Format("#LOC_lTech_43"),
-                    MODNAME + Localizer.Format("#LOC_lTech_44") + FOLDERNAME + Localizer.Format("#LOC_lTech_45") + String.Join(Localizer.Format("#LOC_lTech_46"), badPaths.ToArray()),
-                    Localizer.Format("#LOC_lTech_47"),
+                    "test",
+                    "Incorrect " + MODNAME + " Installation",
+                    MODNAME + " has been installed incorrectly and will not function properly. All files should be located in KSP/GameData/" + FOLDERNAME + ". Do not move any files from inside that folder.\n\nIncorrect path(s):\n" + String.Join("\n", badPaths.ToArray()),
+                    "OK",
                     false,
                     HighLogic.UISkin
                 );
-                Debug.Log(Localizer.Format("#LOC_lTech_48") + MODNAME + Localizer.Format("#LOC_lTech_49") + MODNAME + Localizer.Format("#LOC_lTech_50") + EXPECTEDPATH + Localizer.Format("#LOC_lTech_51") + String.Join(Localizer.Format("#LOC_lTech_52"), badPaths.ToArray())
+                Debug.Log("Incorrect " + MODNAME + " Installation: " + MODNAME + " has been installed incorrectly and will not function properly. All files should be located in KSP/GameData/" + EXPECTEDPATH + ". Do not move any files from inside that folder.\n\nIncorrect path(s):\n" + String.Join("\n", badPaths.ToArray())
 
                      );
 
@@ -90,8 +90,8 @@ namespace LtScience
             }
             catch (Exception ex)
             {
-                Debug.LogError(Localizer.Format("#LOC_lTech_53") + this.GetType().FullName + Localizer.Format("#LOC_lTech_54") + this.GetInstanceID().ToString(Localizer.Format("#LOC_lTech_55")) + Localizer.Format("#LOC_lTech_56") + Time.time.ToString(Localizer.Format("#LOC_lTech_57")) + Localizer.Format("#LOC_lTech_58") +
-                   Localizer.Format("#LOC_lTech_59") + ex.Message + Localizer.Format("#LOC_lTech_60") + ex.StackTrace );
+                Debug.LogError("-ERROR- " + this.GetType().FullName + "[" + this.GetInstanceID().ToString("X") + "][" + Time.time.ToString("0.00") + "]: " +
+                   "Exception caught while cleaning up old files.\n" + ex.Message + "\n" + ex.StackTrace );
 
             }
         }

@@ -48,6 +48,14 @@ namespace LtScience.Modules
         [KSPField]
         public bool astronomyFromAtmosphere = false;
 
+        // Radio traffic: listening to other transmitters around the current body (empty: not available).
+        // The data grows with the number heard, up to trafficCap.
+        [KSPField]
+        public string trafficExperimentID = string.Empty;
+
+        [KSPField]
+        public int trafficCap = 5;
+
         // Signal search: points to the nearest anomaly within signalRange metres, for signalSearchCost ElectricCharge
         [KSPField]
         public bool signalFinder = false;
@@ -83,7 +91,7 @@ namespace LtScience.Modules
         public string status = string.Empty;
 
         // What is being listened to; persisted, so a scan continues after a save or vessel switch
-        private enum ScanKind { None, Local, Astronomy }
+        private enum ScanKind { None, Local, Astronomy, Traffic }
 
         private ScanKind _scan = ScanKind.None;
         private double _progress;
@@ -147,6 +155,8 @@ namespace LtScience.Modules
             string info = Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
             if (!string.IsNullOrEmpty(astronomyExperimentID))
                 info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoAstronomy");
+            if (!string.IsNullOrEmpty(trafficExperimentID))
+                info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoTraffic");
             if (signalFinder)
                 info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoSignal", (signalRange / 1000).ToString("0"));
             return info;
@@ -159,6 +169,7 @@ namespace LtScience.Modules
             Events["ScanRadioWavesEvent"].guiActive = idle;
             Events["RadioAstronomyEvent"].guiActive = idle && !string.IsNullOrEmpty(astronomyExperimentID);
             Events["SearchSignalsEvent"].guiActive = signalFinder;
+            Events["RadioTrafficEvent"].guiActive = idle && !string.IsNullOrEmpty(trafficExperimentID);
             Events["StopListeningEvent"].guiActive = !idle;
             Events["ReviewDataEvent"].active = _storedData.Count > 0;
             Events["EvaCollect"].active = _storedData.Count > 0;
@@ -240,6 +251,19 @@ namespace LtScience.Modules
         {
             if (!string.IsNullOrEmpty(astronomyExperimentID))
                 StartAstronomy();
+        }
+
+        [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Traffic")]
+        public void RadioTrafficEvent()
+        {
+            StartTraffic();
+        }
+
+        [KSPAction("#autoLOC_LTech_Radio_Traffic")]
+        public void RadioTrafficAction(KSPActionParam param)
+        {
+            if (!string.IsNullOrEmpty(trafficExperimentID))
+                StartTraffic();
         }
 
         [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Signal")]
@@ -365,6 +389,10 @@ namespace LtScience.Modules
         {
             switch (_scan)
             {
+                case ScanKind.Traffic:
+                    return vessel.mainBody.bodyName == _bodyName && ScienceUtil.GetExperimentSituation(vessel) == _situation
+                        ? null : Localizer.Format("#autoLOC_LTech_Radio_StopSituation");
+
                 case ScanKind.Local:
                     bool sameBiome = string.IsNullOrEmpty(_biome) || CurrentBiome() == _biome;
                     return vessel.mainBody.bodyName == _bodyName && ScienceUtil.GetExperimentSituation(vessel) == _situation && sameBiome
@@ -404,6 +432,17 @@ namespace LtScience.Modules
             {
                 case ScanKind.Local:
                     StoreResult(experimentID, body, _situation, _biome, 1f, null);
+                    break;
+
+                case ScanKind.Traffic:
+                    int voices = CountTransmitters(body);
+                    if (voices == 0)
+                    {
+                        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_OwnEcho", body.displayName));
+                        break;
+                    }
+                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Voices", voices, body.displayName));
+                    StoreResult(trafficExperimentID, body, _situation, string.Empty, Math.Min(voices, Math.Max(1, trafficCap)) / (float)Math.Max(1, trafficCap), null);
                     break;
 
                 case ScanKind.Astronomy:
@@ -496,6 +535,69 @@ namespace LtScience.Modules
 
             double distance = (target.position - vessel.GetWorldPos3D()).magnitude - target.Radius;
             BeginScan(ScanKind.Astronomy, target, ExperimentSituations.InSpaceHigh, string.Empty, Duration(distance), target.displayName);
+        }
+
+        #endregion
+
+        #region Radio traffic
+
+        private void StartTraffic()
+        {
+            if (!CanStart())
+                return;
+
+            ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(trafficExperimentID);
+            if (exp == null)
+            {
+                Log.Error("RadioExperiment: experiment " + trafficExperimentID + " is not defined.");
+                return;
+            }
+
+            ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
+            if (!exp.IsAvailableWhile(situation, vessel.mainBody))
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_007", situation.displayDescription()));
+                return;
+            }
+
+            BeginScan(ScanKind.Traffic, vessel.mainBody, situation, string.Empty, Duration(vessel.altitude), vessel.mainBody.displayName);
+        }
+
+        /// <summary>
+        /// Other transmitters around <paramref name="body"/>: vessels in its sphere of influence (with CommNet:
+        /// only those with a connection) plus, at the home world, the ground stations.
+        /// </summary>
+        private int CountTransmitters(CelestialBody body)
+        {
+            bool commNet = CommNet.CommNetScenario.CommNetEnabled;
+            int count = 0;
+
+            foreach (Vessel v in FlightGlobals.Vessels)
+            {
+                if (v == null || v == vessel || v.mainBody != body)
+                    continue;
+
+                switch (v.vesselType)
+                {
+                    case VesselType.Debris:
+                    case VesselType.SpaceObject:
+                    case VesselType.Unknown:
+                    case VesselType.Flag:
+                    case VesselType.EVA:
+                    case VesselType.DeployedSciencePart:
+                    case VesselType.DroppedPart:
+                        continue;
+                }
+
+                if (commNet && (v.connection == null || !v.connection.CanComm))
+                    continue;
+                count++;
+            }
+
+            // The ground stations (KSC) are always on the air
+            if (body.isHomeWorld)
+                count++;
+            return count;
         }
 
         #endregion

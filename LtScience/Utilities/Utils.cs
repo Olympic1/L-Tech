@@ -29,7 +29,7 @@ namespace LtScience.Utilities
         // Message at the top of the screen for 6 seconds
         internal static void DisplayScreenMsg(string msg)
         {
-            ScreenMessage sMsg = new ScreenMessage(msg, 6f, ScreenMessageStyle.UPPER_CENTER);
+            ScreenMessage sMsg = new(msg, 6f, ScreenMessageStyle.UPPER_CENTER);
             ScreenMessages.PostScreenMessage(sMsg);
         }
 

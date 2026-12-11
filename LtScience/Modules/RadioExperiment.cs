@@ -101,7 +101,7 @@ namespace LtScience.Modules
         private string _biome = string.Empty;
         private double _lastUT;
 
-        private readonly List<ScienceData> _storedData = new List<ScienceData>();
+        private readonly List<ScienceData> _storedData = [];
         private ModuleAnimateGeneric _antenna;
 
         #region Part module
@@ -298,7 +298,7 @@ namespace LtScience.Modules
             ModuleScienceContainer evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>().FirstOrDefault();
             // StoreData calls our DumpData for each result it takes; what it refuses (a repeat) stays here
             if (evaCont != null && _storedData.Count > 0)
-                evaCont.StoreData(new List<IScienceDataContainer> { this }, false);
+                evaCont.StoreData([this], false);
         }
 
         #endregion
@@ -464,16 +464,12 @@ namespace LtScience.Modules
         // In space, or landed on a body without atmosphere (unless the part allows atmospheres)
         private bool AstronomySituationAllowed()
         {
-            switch (ScienceUtil.GetExperimentSituation(vessel))
+            return ScienceUtil.GetExperimentSituation(vessel) switch
             {
-                case ExperimentSituations.InSpaceLow:
-                case ExperimentSituations.InSpaceHigh:
-                    return true;
-                case ExperimentSituations.SrfLanded:
-                    return !vessel.mainBody.atmosphere || astronomyFromAtmosphere;
-                default:
-                    return false;
-            }
+                ExperimentSituations.InSpaceLow or ExperimentSituations.InSpaceHigh => true,
+                ExperimentSituations.SrfLanded => !vessel.mainBody.atmosphere || astronomyFromAtmosphere,
+                _ => false,
+            };
         }
 
         /// <summary>The body between the antenna and <paramref name="target"/>, or null when the view is clear.</summary>
@@ -605,10 +601,10 @@ namespace LtScience.Modules
         #region Signal search
 
         private static readonly string[] CompassKeys =
-        {
+        [
             "#autoLOC_LTech_Radio_N", "#autoLOC_LTech_Radio_NE", "#autoLOC_LTech_Radio_E", "#autoLOC_LTech_Radio_SE",
             "#autoLOC_LTech_Radio_S", "#autoLOC_LTech_Radio_SW", "#autoLOC_LTech_Radio_W", "#autoLOC_LTech_Radio_NW"
-        };
+        ];
 
         /// <summary>
         /// Points to the nearest anomaly on this body within range: signal strength, compass bearing and a
@@ -771,7 +767,7 @@ namespace LtScience.Modules
 
         public ScienceData[] GetData()
         {
-            return _storedData.ToArray();
+            return [.. _storedData];
         }
 
         public int GetScienceCount()

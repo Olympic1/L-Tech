@@ -63,7 +63,7 @@ namespace LtScience.Modules
 
 
         // Camera properties; static because only one camera can be looked through at a time
-        private static readonly List<HullCamera> _cameras = new List<HullCamera>();
+        private static readonly List<HullCamera> _cameras = [];
         private static HullCamera _currentCamera;
         private readonly float cameraClip = 0.01f;
         private readonly float cameraFoV = 60f;
@@ -124,15 +124,13 @@ namespace LtScience.Modules
                 if (FlightGlobals.ActiveVessel != null && HighLogic.LoadedSceneIsFlight)
                     _cam.SetTarget(FlightGlobals.ActiveVessel.transform, FlightCamera.TargetMode.Vessel);
 
-                if (Camera.main != null)
-                    Camera.main.nearClipPlane = _origClip;
+                Camera.main?.nearClipPlane = _origClip;
 
                 _origParent = null;
                 _mainSaved = false;
             }
 
-            if (_currentCamera != null)
-                _currentCamera.ltCamActive = false;
+            _currentCamera?.ltCamActive = false;
 
             _currentCamera = null;
         }
@@ -514,8 +512,7 @@ namespace LtScience.Modules
         public new void OnDestroy()
         {
             GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
-            if (_registeredVessel != null)
-                _registeredVessel.OnJustAboutToBeDestroyed -= CleanUp;
+            _registeredVessel?.OnJustAboutToBeDestroyed -= CleanUp;
             CleanUp();
 
             // Hidden with "new", so Unity only calls this one: let the stock experiment clean up too

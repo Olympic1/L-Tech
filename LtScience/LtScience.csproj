@@ -52,8 +52,9 @@
   <ItemGroup>
     <!-- KSP and Unity -->
     <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\Assembly-CSharp.dll" Private="false" />
-    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\Assembly-CSharp-firstpass.dll" Private="false" />
-    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine*.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.ScreenCaptureModule.dll" Private="false" />
     <!-- No mod references: optional integrations (KCT, HullCamera) are detected at runtime -->
   </ItemGroup>
 

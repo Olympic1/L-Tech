@@ -17,6 +17,7 @@
 using System.Collections.Generic;
 using KSP.Localization;
 using LtScience.Modules;
+using LtScience.Utilities;
 using UnityEngine;
 
 namespace LtScience.Windows
@@ -44,8 +45,7 @@ namespace LtScience.Windows
 
         private void Start()
         {
-            if (exitWarpWhenDone == null)
-                exitWarpWhenDone = HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone;
+            exitWarpWhenDone ??= HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone;
 
             GameEvents.onHideUI.Add(OnHideUI);
             GameEvents.onShowUI.Add(OnShowUI);
@@ -56,15 +56,14 @@ namespace LtScience.Windows
         {
             GameEvents.onHideUI.Remove(OnHideUI);
             GameEvents.onShowUI.Remove(OnShowUI);
-            if (_dialog != null)
-                _dialog.Dismiss();
+            _dialog?.Dismiss();
             _dialog = null;
         }
 
         // Hidden with the rest of the UI (F2)
-        private void OnHideUI() { if (_dialog != null) _dialog.gameObject.SetActive(false); }
+        private void OnHideUI() { _dialog?.gameObject.SetActive(false); }
 
-        private void OnShowUI() { if (_dialog != null) _dialog.gameObject.SetActive(true); }
+        private void OnShowUI() { _dialog?.gameObject.SetActive(true); }
 
         private void Spawn()
         {
@@ -94,7 +93,7 @@ namespace LtScience.Windows
             });
 
             var dialog = new MultiOptionDialog("LTechSkylab_" + LabExp.part.flightID, "", Localizer.Format("#autoLOC_LTech_Skylab_001"),
-                HighLogic.UISkin, Width, new DialogGUIVerticalLayout(rows.ToArray()));
+                HighLogic.UISkin, Width, new DialogGUIVerticalLayout([.. rows]));
 
             _dialog = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
         }
@@ -107,19 +106,12 @@ namespace LtScience.Windows
                 return "";
 
             ExperimentSituations vesselSit = ScienceUtil.GetExperimentSituation(labVessel);
-            string result;
-            switch (vesselSit)
+            string result = vesselSit switch
             {
-                case ExperimentSituations.InSpaceHigh:
-                    result = Localizer.Format("#autoLOC_LTech_Skylab_013", labVessel.mainBody.displayName);
-                    break;
-                case ExperimentSituations.InSpaceLow:
-                    result = Localizer.Format("#autoLOC_LTech_Skylab_014", labVessel.mainBody.displayName);
-                    break;
-                default:
-                    result = Localizer.Format("#autoLOC_LTech_Skylab_015", vesselSit.displayDescription(), labVessel.mainBody.displayName);
-                    break;
-            }
+                ExperimentSituations.InSpaceHigh => Localizer.Format("#autoLOC_LTech_Skylab_013", labVessel.mainBody.displayName),
+                ExperimentSituations.InSpaceLow => Localizer.Format("#autoLOC_LTech_Skylab_014", labVessel.mainBody.displayName),
+                _ => Localizer.Format("#autoLOC_LTech_Skylab_015", vesselSit.displayDescription(), labVessel.mainBody.displayName),
+            };
             return Localizer.Format("#autoLOC_LTech_Skylab_008", result);
         }
 

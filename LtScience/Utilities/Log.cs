@@ -8,7 +8,7 @@
 
 using UnityEngine;
 
-namespace LtScience
+namespace LtScience.Utilities
 {
     /// <summary>
     /// Minimal logger writing to KSP.log / Player.log with an [L-Tech] prefix.

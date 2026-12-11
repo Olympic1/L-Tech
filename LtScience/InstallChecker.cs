@@ -36,7 +36,7 @@ namespace LtScience
                 return;
 
             // Paths relative to the KSP folder, for the message
-            Uri root = new Uri(Path.GetFullPath(KSPUtil.ApplicationRootPath));
+            Uri root = new(Path.GetFullPath(KSPUtil.ApplicationRootPath));
             string badPaths = string.Join("\n", badAssemblies.Select(a => Uri.UnescapeDataString(root.MakeRelativeUri(new Uri(a.path)).ToString()).Replace('/', Path.DirectorySeparatorChar)));
 
             string title = Localizer.Format("#autoLOC_LTech_Install_001", MODNAME);

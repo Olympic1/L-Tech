@@ -88,7 +88,7 @@ namespace LtScience
         }
 
         // All Skylab experiments, by experiment id
-        static public Dictionary<string, Modules.Experiment> experiments = new Dictionary<string, Modules.Experiment>();
+        static public Dictionary<string, Modules.Experiment> experiments = [];
 
         private static bool _experimentsLoaded;
 
@@ -209,15 +209,13 @@ namespace LtScience
 
         private static void SetIcon(bool on)
         {
-            if (_appButton != null)
-                _appButton.SetTexture(on ? _iconOn : _iconOff);
+            _appButton?.SetTexture(on ? _iconOn : _iconOff);
         }
 
         // Save or Cancel closed the window: switch the button off without calling back
         private static void OnSettingsClosedByWindow()
         {
-            if (_appButton != null)
-                _appButton.SetFalse(false);
+            _appButton?.SetFalse(false);
             SetIcon(false);
         }
         #region Background processing
@@ -225,7 +223,7 @@ namespace LtScience
         // Vessels that are not loaded (out of physics range or in another scene) have no part modules
         // running, so their Skylab experiments are advanced here on the saved snapshot. Loaded vessels,
         // packed or not, are handled by SkylabExperiment itself; touching their snapshot would count twice.
-        private readonly List<Vessel> vesselsWithSkylab = new List<Vessel>();
+        private readonly List<Vessel> vesselsWithSkylab = [];
 
         private void FindVesselsWithSkylab()
         {

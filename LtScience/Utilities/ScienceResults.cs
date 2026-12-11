@@ -43,7 +43,7 @@ namespace LtScience.Utilities
             IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(vessel);
             if (transmitter != null)
             {
-                transmitter.TransmitData(new List<ScienceData> { data });
+                transmitter.TransmitData([data]);
                 return true;
             }
 

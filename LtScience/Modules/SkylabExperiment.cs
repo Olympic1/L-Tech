@@ -275,9 +275,9 @@ namespace LtScience.Modules
         #region Properties
 
         // Finished results, waiting to be transmitted, collected or kept
-        private readonly List<ScienceData> _storedData = new List<ScienceData>();
+        private readonly List<ScienceData> _storedData = [];
         // Experiment progress, by ActiveExperiment.Key
-        internal Dictionary<string, ExpStatus> expStatuses = new Dictionary<string, ExpStatus>();
+        internal Dictionary<string, ExpStatus> expStatuses = [];
         private ExperimentsResultDialog _expDialog;
 
         #endregion
@@ -396,14 +396,12 @@ namespace LtScience.Modules
         // Hide the result dialog while the game is paused
         private void OnPause()
         {
-            if (_expDialog != null)
-                _expDialog.gameObject.SetActive(false);
+            _expDialog?.gameObject.SetActive(false);
         }
 
         private void OnUnpause()
         {
-            if (_expDialog != null)
-                _expDialog.gameObject.SetActive(true);
+            _expDialog?.gameObject.SetActive(true);
         }
 
         #endregion
@@ -447,7 +445,7 @@ namespace LtScience.Modules
 
             // StoreData calls our DumpData for each result it takes; what it refuses (a repeat) stays here
             if (_storedData.Count > 0)
-                evaCont.StoreData(new List<IScienceDataContainer> { this }, false);
+                evaCont.StoreData([this], false);
         }
 
         [KSPEvent(active = true, guiActive = true, guiName = "#autoLOC_502204")]
@@ -651,9 +649,11 @@ namespace LtScience.Modules
                 return;
             }
 
-            ExpStatus es = new ExpStatus(expId, key, vessel.mainBody.bodyName, sit, biome, reqResource, experiments[expId].resourceAmtRequired);
-            es.active = true;
-            es.lastTimeUpdated = Planetarium.GetUniversalTime();
+            ExpStatus es = new(expId, key, vessel.mainBody.bodyName, sit, biome, reqResource, experiments[expId].resourceAmtRequired)
+            {
+                active = true,
+                lastTimeUpdated = Planetarium.GetUniversalTime()
+            };
             expStatuses[key] = es;
 
             activeExperiment = newExperiment;
@@ -731,7 +731,7 @@ namespace LtScience.Modules
             // Data amount like a stock experiment: baseValue * dataScale (R&D turns it into science points)
             float sciencePoints = labExp.baseValue * labExp.dataScale;
 
-            ScienceData labData = new ScienceData(sciencePoints, ActiveExperiment.XmitDataScalar(activeExperiment.activeExpid), 0, labSub.id, labSub.title, false, part.flightID);
+            ScienceData labData = new(sciencePoints, ActiveExperiment.XmitDataScalar(activeExperiment.activeExpid), 0, labSub.id, labSub.title, false, part.flightID);
 
             // The experiment is done: remove it before showing anything, so it cannot be finalized twice
             string key = activeExperiment.Key;
@@ -803,7 +803,7 @@ namespace LtScience.Modules
 
         public ScienceData[] GetData()
         {
-            return _storedData.ToArray();
+            return [.. _storedData];
         }
 
         public int GetScienceCount()

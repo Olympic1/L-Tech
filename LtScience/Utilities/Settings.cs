@@ -56,7 +56,7 @@ namespace LtScience.Utilities
         // Reads the file once; an empty node when it does not exist yet
         private static ConfigNode LoadSettingsFile()
         {
-            return settings ?? (settings = ConfigNode.Load(settingsFile) ?? new ConfigNode());
+            return settings ??= ConfigNode.Load(settingsFile) ?? new ConfigNode();
         }
 
         internal static void LoadSettings()
@@ -90,8 +90,7 @@ namespace LtScience.Utilities
         {
             if (loaded && (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight))
             {
-                if (settings == null)
-                    settings = LoadSettingsFile();
+                settings ??= LoadSettingsFile();
 
                 // Window positions were saved by older versions; the stock dialog opens centered
                 settings.RemoveNode("LT_Windows");

@@ -55,9 +55,12 @@ Changelog
 		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)
 		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed
 		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable
+	Content:
+		Removed the AirBrake part (disabled since KSP 1.3)
 	Packaging:
 		The release no longer contains PluginData/Settings.cfg, so updating keeps your settings
-		Old model archives (.zip) are no longer shipped
+		Old model archives (.zip), unused models and textures are removed (smaller download)
+		The old changelog in GameData/LTech is merged into this one
 	Cleanup:
 		Removed unused and disabled code; the install checker no longer logs the version (KSP already does)
 
@@ -194,3 +197,88 @@ Changelog
 			The Clipboard tanks, radial & 2.5m
 			The Model rockets tanks, radial & 2.5m
 			The Seed tanks, radial & 2.5m
+
+
+Older versions (L-Tech by Olympic1, before L-Tech Continued 0.5)
+================================================================
+
+v5.0 - 12 Sep 2018
+--------------------
+* Updated for KSP 1.3
+* Added localization
+* Fixed some camera issues
+* Rewrote Skylab code
+
+v4.5 - 24 Apr 2017
+--------------------
+* Hotfix for crash
+
+v4.4 - 11 Apr 2017
+------------------
+* Performance updates
+* Removed unnecessary saving
+* Settings icon wasn't correctly updated in flight scene
+* Updated ToolbarWrapper (again)
+* Switched tech level of cameras with each other
+
+v4.3 - 15 Dec 2016
+------------------
+* Fixed windows not always closing on scene changes
+
+v4.2 - 26 Oct 2016
+------------------
+* Fixed camera
+
+v4.1 - 12 Oct 2016
+------------------
+* Updated for KSP 1.2
+* Performance updates
+* Added abbreviation and hsp to resources
+* Fixed TweakScale for airbrake
+* Fixed loading RPM modules when not installed
+* Removed unused code
+* Updated access modifiers
+* Fixed possible bug that prevented generating Insight
+* Commented out code that spammed log
+* Updated ToolbarWrapper
+* Added Alternate Resource Panel icons
+* Added license into source files
+
+v4.0.1 - 17 Sep 2016
+--------------------
+* Temporarily remove all MM references
+
+v4.0 - 17 Sep 2016
+------------------
+* Updated for KSP 1.2 pre
+* New folder structure
+* Updated from KAS to KIS
+* Update cfg's
+	* Updated mass
+	* Used 4 man internal to prevent errors
+	* Added 1.2 modules
+	* Added bulkheadProfiles
+	* Added tags
+* Complete rewrite of code
+	* Merged LtToolbar into LtScience
+	* Dropped Toolbar dependency
+	* Ability to switch between Blizzy and Stock Toolbar
+	* Better logging
+	* Cameras take screenshots faster
+	* Screenshots now save in Screenshots folder
+	* Ability to hide UI on screenshot
+
+v3.0 - 24 Aug 2016
+------------------
+* Updated for KSP 1.1.3
+
+v2.25 - 4 Feb 2015
+------------------
+* You can now test the Airbrake (contract)
+* Gave the agency a description
+* Redid all the cfg's
+* ARP support (Icons will follow later)
+* Snacks support
+* CLS support for the Skylab
+* Better KAS support
+* Camera's now work with RasterPropMonitor and VDSHullCam

@@ -83,8 +83,8 @@
 
   <Target Name="DeployToKSP" AfterTargets="CopyToGameData" Condition="'$(DeployToKSP)' == 'true'">
     <ItemGroup>
-      <!-- Not deployed: the player's own settings and the old model archives -->
-      <_ModFiles Include="$(ModGameData)\**\*" Exclude="$(ModGameData)\PluginData\**;$(ModGameData)\**\*.zip" />
+      <!-- Not deployed: the player's own settings -->
+      <_ModFiles Include="$(ModGameData)\**\*" Exclude="$(ModGameData)\PluginData\**" />
     </ItemGroup>
     <Copy SourceFiles="@(_ModFiles)" DestinationFiles="@(_ModFiles->'$(KSPDIR)\GameData\LTech\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     <Message Importance="high" Text="L-Tech $(Version) deployed to $(KSPDIR)\GameData\LTech" />

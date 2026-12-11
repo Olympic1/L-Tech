@@ -176,12 +176,23 @@ namespace LtScience.Modules
                 GetClosestAnomaly(anomalies, out double nearest, out PQSSurfaceObject anomaly);
 
                 if (anomaly != null)
-                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_002", anomaly.SurfaceObjectName, nearest.ToString("N0")));
+                {
+                    // The internal name is logged: photo experiments are defined as photo-<body>-<internal name>
+                    Log.Info("Nearest anomaly: " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName);
+                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_002", DisplayName(anomaly), nearest.ToString("N0")));
+                }
             }
             else
             {
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_003"));
             }
+        }
+
+        // The anomaly's localized name ("Island Airfield"), or its internal name when it has none
+        private static string DisplayName(PQSSurfaceObject anomaly)
+        {
+            string name = anomaly.DisplaySurfaceObjectName;
+            return string.IsNullOrEmpty(name) ? anomaly.SurfaceObjectName : Localizer.Format(name);
         }
 
         private void GetClosestAnomaly(PQSSurfaceObject[] anomalies, out double nearest, out PQSSurfaceObject anomaly)
@@ -225,7 +236,11 @@ namespace LtScience.Modules
                 {
                     expId = $"{vessel.mainBody.name}-{anomaly.SurfaceObjectName}";
                     expValue = (float)(Math.Abs(2500.0 - nearest) * (targetAngleTo - 1.0) / 100.0) * picScienceVal;
-                    expName = anomaly.SurfaceObjectName;
+                    expName = DisplayName(anomaly);
+
+                    // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
+                    if (ResearchAndDevelopment.GetExperiment(specialExperimentName + expId) == null)
+                        Log.Warning("No photo experiment defined for anomaly " + expId + " (" + specialExperimentName + expId + ")");
                     expData = 20f * picDataVal;
                 }
             }

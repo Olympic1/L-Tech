@@ -56,6 +56,8 @@ Changelog
 		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed
 		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable
 	Content:
+		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Eeloo)
+		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
 		Kerbal Habitation and Plant Growth now need 20 ClipBoards / Seeds (was 100 / 200), what a full Skylab holds
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)

@@ -61,6 +61,8 @@ Changelog
 	Content:
 		Radios have their own module: the antenna must be extended, and listening takes time (longer when farther away) and uses ElectricCharge
 		(radio results still aboard a vessel when you update are lost: transmit or recover them first)
+		Radio-Spyatron: radio astronomy. Target a planet or moon and listen to it from afar (in space, or landed on an airless body),
+		if no other body is in the way; each body has its own results
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Eeloo)
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays

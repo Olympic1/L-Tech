@@ -752,23 +752,8 @@ namespace LtScience.Modules
         private void ShowResultDialog(ScienceData data)
         {
             Log.Info("ShowResultDialog");
-            ScienceLabSearch labSearch = new ScienceLabSearch(vessel, data);
-
-            _expDialog = ExperimentsResultDialog.DisplayResult(new ExperimentResultDialogPage(
-                part,
-                data,
-                data.baseTransmitValue,
-                data.transmitBonus,
-                false,
-                string.Empty,
-                false,
-                labSearch,
-                OnDiscardData,
-                OnKeepData,
-                OnTransmitData,
-                OnSendToLab));
+            _expDialog = ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab);
         }
-
         public void ReviewData()
         {
             if (_storedData.Count == 0)
@@ -799,41 +784,17 @@ namespace LtScience.Modules
         private void OnTransmitData(ScienceData data)
         {
             _expDialog = null;
-            IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(vessel);
-
-            if (transmitter != null)
-            {
-                transmitter.TransmitData(new List<ScienceData> { data });
+            if (ScienceResults.Transmit(vessel, data))
                 DumpData(data);
-            }
-            else if (CommNet.CommNetScenario.CommNetEnabled)
-            {
-                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_237738"));
-            }
-            else
-            {
-                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_237740"));
-            }
-
         }
 
         // Hands the data to a Mobile Processing Lab on the vessel, if there is one that accepts it
         private void OnSendToLab(ScienceData data)
         {
             _expDialog = null;
-            ScienceLabSearch labSearch = new ScienceLabSearch(vessel, data);
-
-            if (labSearch.NextLabForDataFound)
-            {
-                StartCoroutine(labSearch.NextLabForData.ProcessData(data));
+            if (ScienceResults.SendToLab(this, vessel, data))
                 DumpData(data);
-            }
-            else
-            {
-                labSearch.PostErrorToScreen();
-            }
         }
-
         #endregion
 
         #region IScienceDataContainer

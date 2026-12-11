@@ -7,11 +7,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LtScience", "LtScience\LtSc
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{B9A8F01D-BCA2-4A4F-9D43-0DA03634DA01}"
 	ProjectSection(SolutionItems) = preProject
-		buildRelease.bat = buildRelease.bat
+		build.ps1 = build.ps1
 		ChangeLog.txt = ChangeLog.txt
-		deploy.bat = deploy.bat
 		GameData\LTech\Localization\en-us.cfg = GameData\LTech\Localization\en-us.cfg
-		jenkins.txt = jenkins.txt
 		LICENSE.txt = LICENSE.txt
 		GameData\LTech\Localization\Localization_Configs.cfg = GameData\LTech\Localization\Localization_Configs.cfg
 		GameData\LTech\Localization\Localization_Plugin.cfg = GameData\LTech\Localization\Localization_Plugin.cfg

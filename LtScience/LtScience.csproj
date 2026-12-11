@@ -1,120 +1,99 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Build:   dotnet build -c Release -p:KSPDIR="D:\KSP\KSP 1.12"
+             (or set the KSPDIR environment variable once)
+    KSPDIR must point to a KSP 1.12.x install that also has the dependencies below in GameData.
+    After the build, LtScience.dll (+ .pdb) is copied to GameData/LTech/Plugins in this repo.
+    Add -p:DeployToKSP=true to also copy GameData/LTech into $(KSPDIR)/GameData/LTech.
+  -->
+
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{5EE7955D-25F4-4B59-B913-F743B6936207}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <TargetFramework>net481</TargetFramework>
+    <LangVersion>latest</LangVersion>
     <RootNamespace>LtScience</RootNamespace>
     <AssemblyName>LtScience</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <TargetFrameworkProfile />
+    <OutputType>Library</OutputType>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AssemblyTitle>LtScience</AssemblyTitle>
+    <Product>L-Tech Scientific Industries Continued</Product>
+    <Description>Generate science in new ways</Description>
+    <Copyright>Copyright © 2015-2026 Olympic1, linuxgurugamer. MIT License.</Copyright>
+    <Company />
+    <NeutralLanguage />
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DebugType>portable</DebugType>
+    <Deterministic>true</Deterministic>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..'))</RepoRoot>
+    <ModGameData>$(RepoRoot)\GameData\LTech</ModGameData>
+    <VersionFile>$(RepoRoot)\LTech.version</VersionFile>
+    <DeployToKSP Condition="'$(DeployToKSP)' == ''">false</DeployToKSP>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <Prefer32Bit>false</Prefer32Bit>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <Prefer32Bit>false</Prefer32Bit>
-  </PropertyGroup>
-  <ItemGroup>
-    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\Assembly*.dll">
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine*.dll">
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="ClickThroughBlocker">
-      <HintPath>$(KSPDIR)\GameData\000_ClickThroughBlocker\Plugins\ClickThroughBlocker.dll</HintPath>
-    </Reference>
-    <Reference Include="KerbalConstructionTime">
-      <HintPath>$(KSPDIR)\GameData\KerbalConstructionTime\Plugins\KerbalConstructionTime.dll</HintPath>
-    </Reference>
-    <Reference Include="KSP_Log">
-      <HintPath>$(KSPDIR)\GameData\SpaceTuxLibrary\Plugins\KSP_Log.dll</HintPath>
-    </Reference>
-    <Reference Include="SpaceTuxUtility">
-      <HintPath>$(KSPDIR)\GameData\SpaceTuxLibrary\Plugins\SpaceTuxUtility.dll</HintPath>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="ToolbarControl">
-      <HintPath>$(KSPDIR)\GameData\001_ToolbarControl\Plugins\ToolbarControl.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="Addon.cs" />
-    <Compile Include="AssemblyVersion.cs">
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-      <DependentUpon>AssemblyVersion.tt</DependentUpon>
-    </Compile>
-    <Compile Include="InstallChecker.cs" />
-    <Compile Include="KCT_Interface.cs" />
-    <Compile Include="Modules\HullCamera.cs" />
-    <Compile Include="Modules\Radio.cs" />
-    <Compile Include="Modules\SkylabCore.cs" />
-    <Compile Include="Modules\SkylabExperiment.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="RegisterToolbar.cs" />
-    <Compile Include="Utilities\Settings.cs" />
-    <Compile Include="Utilities\StockSettings.cs" />
-    <Compile Include="Utilities\Style.cs" />
-    <Compile Include="Utilities\Utils.cs" />
-    <Compile Include="Windows\WindowSettings.cs" />
-    <Compile Include="Windows\WindowSkylab.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="AssemblyVersion.tt">
-      <Generator>TextTemplatingFileGenerator</Generator>
-      <LastGenOutput>AssemblyVersion.cs</LastGenOutput>
-    </Content>
-  </ItemGroup>
-  <ItemGroup>
-    <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
+  <!-- Single source of truth for the version: the VERSION block of LTech.version (KSP-AVC). -->
   <PropertyGroup>
-    <PostBuildEvent>
-set KSPDIR=$(KSPDIR)
-
-IF "%25KSPDIR%25"=="" (
-
-	ECHO Configuration error - KSPDIR not specified in project.
-
-	ECHO Either set KSPDIR environment variable or edit BetterLoadSaveGame.Common.props
-
-	PAUSE
-
-	GOTO DONE
-
-)
-
-start /D $(SolutionDir) /WAIT deploy.bat  $(TargetDir) $(TargetFileName) $(TargetName)
-
-if $(ConfigurationName) == Release (	
-
-	start /D $(SolutionDir) /WAIT buildRelease.bat $(TargetDir) $(TargetFileName) $(TargetName)
-
-)
-</PostBuildEvent>
+    <_VersionJson>$([System.IO.File]::ReadAllText('$(VersionFile)'))</_VersionJson>
+    <_VersionBlock>$([System.Text.RegularExpressions.Regex]::Match('$(_VersionJson)', '"VERSION"\s*:\s*\{[^}]*\}').Value)</_VersionBlock>
+    <ModMajor>$([System.Text.RegularExpressions.Regex]::Match('$(_VersionBlock)', '"MAJOR"\s*:\s*(\d+)').Groups[1].Value)</ModMajor>
+    <ModMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_VersionBlock)', '"MINOR"\s*:\s*(\d+)').Groups[1].Value)</ModMinor>
+    <ModPatch>$([System.Text.RegularExpressions.Regex]::Match('$(_VersionBlock)', '"PATCH"\s*:\s*(\d+)').Groups[1].Value)</ModPatch>
+    <ModBuild>$([System.Text.RegularExpressions.Regex]::Match('$(_VersionBlock)', '"BUILD"\s*:\s*(\d+)').Groups[1].Value)</ModBuild>
+    <ModBuild Condition="'$(ModBuild)' == ''">0</ModBuild>
+    <Version>$(ModMajor).$(ModMinor).$(ModPatch).$(ModBuild)</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
   </PropertyGroup>
-  <PropertyGroup>
-    <PreBuildEvent>"$(DevEnvDir)\texttransform.exe" "$(ProjectDir)AssemblyVersion.tt"
-</PreBuildEvent>
-  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- KSP and Unity -->
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine*.dll" Private="false" />
+
+    <!-- Mod dependencies (install them in $(KSPDIR)\GameData, e.g. with CKAN) -->
+    <Reference Include="$(KSPDIR)\GameData\000_ClickThroughBlocker\Plugins\ClickThroughBlocker.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\GameData\001_ToolbarControl\Plugins\ToolbarControl.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\GameData\SpaceTuxLibrary\Plugins\KSP_Log.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\GameData\SpaceTuxLibrary\Plugins\SpaceTuxUtility.dll" Private="false" />
+    <!-- Optional at runtime (guarded by KCT_Interface.HasKCT), required to compile -->
+    <Reference Include="$(KSPDIR)\GameData\KerbalConstructionTime\Plugins\KerbalConstructionTime.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckKSPDIR" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(KSPDIR)' == ''" Text="KSPDIR is not set. Use -p:KSPDIR=&quot;path to KSP 1.12&quot; or set the KSPDIR environment variable." />
+    <Error Condition="!Exists('$(KSPDIR)\KSP_x64_Data\Managed\Assembly-CSharp.dll')" Text="No KSP install found in KSPDIR='$(KSPDIR)'." />
+    <Error Condition="'$(ModMajor)' == '' Or '$(ModMinor)' == '' Or '$(ModPatch)' == ''" Text="Could not read the version from $(VersionFile)." />
+  </Target>
+
+  <!-- Generates the KSPAssembly attribute from the same version, so it can't drift. -->
+  <Target Name="GenerateKSPAssemblyVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_KSPAssemblyFile>$(IntermediateOutputPath)KSPAssemblyVersion.g.cs</_KSPAssemblyFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_KSPAssemblyFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="// Generated from LTech.version - do not edit;[assembly: KSPAssembly(&quot;LtScience&quot;, $(ModMajor), $(ModMinor), $(ModPatch))]" />
+    <ItemGroup>
+      <Compile Include="$(_KSPAssemblyFile)" />
+      <FileWrites Include="$(_KSPAssemblyFile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyToGameData" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ModGameData)\Plugins" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(VersionFile)" DestinationFolder="$(ModGameData)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="DeployToKSP" AfterTargets="CopyToGameData" Condition="'$(DeployToKSP)' == 'true'">
+    <ItemGroup>
+      <_ModFiles Include="$(ModGameData)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ModFiles)" DestinationFiles="@(_ModFiles->'$(KSPDIR)\GameData\LTech\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="L-Tech $(Version) deployed to $(KSPDIR)\GameData\LTech" />
+  </Target>
+
 </Project>

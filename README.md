@@ -1,13 +1,7 @@
 # L-Tech Scientific Industries Continued
 **This is a continuation of [L-Tech Scientific Industries](https://forum.kerbalspaceprogram.com/index.php?/topic/49319-ltech/).**
 
-L-Tech Sciencific Industries is a mod designed to add to the career mode of Kerbal Space Program by providing new ways to generate science, aswell as experimenting with new device types.
-
-Thanks to the following for answering my request for some new models:
-	SuicidalInsanity for a new Skylab, science container & sample return bin.
-	Angel-125 made new models for the tanks to hold the resources
-	CoboltWolf for several science parts
-
+L-Tech Scientific Industries adds new ways to generate science in Kerbal Space Program's career and science modes, and experiments with new kinds of devices.
 
 [![][shield:ksp]][site:ksp]
 [![][shield:ckan]][thread:ckan]
@@ -15,37 +9,49 @@ Thanks to the following for answering my request for some new models:
 
 [![][logo:ltech]][thread:ltech]
 
+### Parts
+* **L-Tech Skylab**: an orbital laboratory where a crew of scientists runs long experiments (micro gravity, model rockets, habitation, fire combustion, plant growth). Open it from the part menu; experiments use ClipBoards, Model Rockets or Seeds over time, also while the vessel is out of physics range.
+* **Kerb-I External Camera** (film) and **I-C External Camera** (digital): look through the camera and take pictures for science. Pictures of anomalies are worth more, and each anomaly has its own results.
+* **NUK-0 Radiation Sensor**: radiation scans around the Kerbol system.
+* **Radio-Spyatron** and **Handy Radio Receiver**: listen to radio signals.
+* **Science Container** and **S-125 Sample Return Bin**: store your results.
+* **Resource tanks** (inline and radial) for ClipBoards, Model Rockets and Seeds.
+
+The small parts fit in the stock inventory. The settings (toolbar button) and Skylab windows are stock KSP dialogs, and the mod is fully localizable.
+
 ### Creators
 * [ludsoe](https://forum.kerbalspaceprogram.com/index.php?/profile/6624-ludsoe/) (Code)
 * [Dungchunker](https://forum.kerbalspaceprogram.com/index.php?/profile/67255-dungchunker/) (Models)
 
+Thanks to SuicidalInsanity for the Skylab, science container and sample return bin, Angel-125 for the resource tanks and CoboltWolf for several science parts.
+
 ### Maintainers
 * [Olympic1](https://forum.kerbalspaceprogram.com/index.php?/profile/79730-olympic1/)
-* [linuxgurugamer](https://forum.kerbalspaceprogram.com/index.php?/profile/129964-linuxgurugamer/)
+* [linuxgurugamer](https://forum.kerbalspaceprogram.com/index.php?/profile/129964-linuxgurugamer/) (0.5.x)
 
-### Required Mods
+### Requirements
+* KSP 1.12.x
 * [Module Manager](https://forum.kerbalspaceprogram.com/index.php?/topic/50533-mm/)
 
-### Supported Mods
-* [Alternate Resource Panel](https://forum.kerbalspaceprogram.com/index.php?/topic/54876-arp/)
-* [Connected Living Space](https://forum.kerbalspaceprogram.com/index.php?/topic/109972-cls/)
-* [HullCam VDS](https://forum.kerbalspaceprogram.com/index.php?/topic/145633-vds/)
+### Supported Mods (optional)
+* [Alternate Resource Panel](https://forum.kerbalspaceprogram.com/index.php?/topic/54876-arp/): resource icons
+* [Connected Living Space](https://forum.kerbalspaceprogram.com/index.php?/topic/109972-cls/): the Skylab is passable
+* [HullCam VDS](https://forum.kerbalspaceprogram.com/index.php?/topic/145633-vds/) and [RasterPropMonitor](https://forum.kerbalspaceprogram.com/index.php?/topic/105821-rpm/): camera views
 * [Kerbal Inventory System](https://forum.kerbalspaceprogram.com/index.php?/topic/101928-kis/)
-* [RasterPropMonitor](https://forum.kerbalspaceprogram.com/index.php?/topic/105821-rpm/)
+* Kerbal Construction Time: experiments run faster with more research points (see the L-Tech difficulty settings)
+* Modular Fuel Tanks / Real Fuels: the L-Tech resources in their tanks
+* TweakScale: science container and sample bin
 
 ### Incompatible Mods
-* [[x] Science!](https://forum.kerbalspaceprogram.com/index.php?/topic/107661-science)
-* [KEI](https://forum.kerbalspaceprogram.com/index.php?/topic/143433-kei)
-
-### New in v0.5.0
-* Updated for KSP 1.3
-* Added localization
-* Fixed some camera issues
-* Rewrote Skylab code
+* [[x] Science!](https://forum.kerbalspaceprogram.com/index.php?/topic/107661-science) and [KEI](https://forum.kerbalspaceprogram.com/index.php?/topic/143433-kei) list or run the L-Tech experiments as if they were stock experiments.
 
 ### Downloads
-* [![][image:github]][release:github]
-* [![][image:spacedock]][release:spacedock]
+* [GitHub][release:github]
+* [SpaceDock][release:spacedock]
+* [CKAN][thread:ckan]
+
+### Building
+`build.ps1` builds the plugin against your KSP install (`-KSPDIR` or the `KSPDIR` environment variable). Use `-Deploy` to copy the mod into that install and `-Package` to make a release zip in `Releases/`.
 
 ### License
 This work is licensed under the MIT License.
@@ -56,23 +62,12 @@ This work is licensed under the MIT License.
 [thread:ckan]: https://forum.kerbalspaceprogram.com/index.php?/topic/154922-ckan/
 [file:license]: https://github.com/Olympic1/L-Tech/blob/master/LICENSE.txt
 
-[shield:ksp]: https://img.shields.io/badge/KSP-v1.3.x-green.svg
+[shield:ksp]: https://img.shields.io/badge/KSP-v1.12.x-green.svg
 [shield:ckan]: https://img.shields.io/badge/CKAN-Indexed-brightgreen.svg
 [shield:mit]: https://img.shields.io/badge/License-MIT-blue.svg
 
 [logo:ltech]: https://github.com/Olympic1/L-Tech/blob/master/GameData/LTech/Flags/LTechScience.png
 [thread:ltech]: https://forum.kerbalspaceprogram.com/index.php?/topic/49319-ltech/
 
-[release:dropbox]:
-[release:onedrive]:
-[release:box]:
 [release:github]: https://github.com/Olympic1/L-Tech/releases/latest
 [release:spacedock]: https://spacedock.info/mod/227
-[release:ckan]: https://forum.kerbalspaceprogram.com/index.php?/topic/154922-ckan/
-
-[image:dropbox]: http://i60.tinypic.com/70jj43.jpg
-[image:onedrive]: http://i67.tinypic.com/169lvds.png
-[image:box]: http://i68.tinypic.com/2zxur92.png
-[image:github]: http://i59.tinypic.com/2i11u2d.jpg
-[image:spacedock]: http://i65.tinypic.com/ot0ks9.jpg
-[image:ckan]: http://i59.tinypic.com/jidcvk.jpg

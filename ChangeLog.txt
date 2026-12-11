@@ -29,6 +29,8 @@ Changelog
 		The Skylab window shows the situation of its own vessel, for every situation
 		With both KCT options off, the KCT efficiency multiplier is no longer applied, as its tooltip says
 	Hull camera and settings fixes:
+		Take picture has its own part menu button and action (the stock Deploy one was registered twice, log: "Action 'DeployExperiment' already defined",
+		and could skip the film check and the screenshot); re-assign camera action groups on existing craft
 		The screenshot resolution setting now works (it was ignored); it is now 100% to 400% in whole steps
 		Settings are saved and read with a decimal point on every system language
 		Cancel in the settings window now reverts the changes, as its tooltip says

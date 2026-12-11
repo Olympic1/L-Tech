@@ -224,6 +224,8 @@ namespace LtScience
         // running, so their Skylab experiments are advanced here on the saved snapshot. Loaded vessels,
         // packed or not, are handled by SkylabExperiment itself; touching their snapshot would count twice.
         private readonly List<Vessel> vesselsWithSkylab = [];
+        // Logged only when it changes, not every cycle
+        private int _lastSkylabVesselCount = -1;
 
         private void FindVesselsWithSkylab()
         {
@@ -255,7 +257,11 @@ namespace LtScience
             {
                 // Rebuilt every cycle: vessels load, unload, dock, undock and get destroyed all the time
                 FindVesselsWithSkylab();
-                Log.Info("SlowUpdate, unloaded vessels with Skylab: " + vesselsWithSkylab.Count);
+                if (vesselsWithSkylab.Count != _lastSkylabVesselCount)
+                {
+                    _lastSkylabVesselCount = vesselsWithSkylab.Count;
+                    Log.Info("SlowUpdate, unloaded vessels with Skylab: " + vesselsWithSkylab.Count);
+                }
 
                 for (int vesselIdx = 0; vesselIdx < vesselsWithSkylab.Count; vesselIdx++)
                 {

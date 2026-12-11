@@ -16,8 +16,6 @@
 
 using System;
 using KSP.Localization;
-using KSP.UI.Dialogs;
-using LtScience.Windows;
 using UnityEngine;
 
 using static LtScience.Addon;
@@ -39,26 +37,6 @@ namespace LtScience.Utilities
 
 #region Condition methods
 
-
-        // Pause menu in flight, or the Space Center's pause menu (PauseMenu throws outside flight)
-        internal static bool IsPauseMenuOpen()
-        {
-            try
-            {
-                return PauseMenu.isOpen;
-            }
-            catch
-            {
-                try
-                {
-                    return KSCPauseMenu.Instance.isActiveAndEnabled;
-                }
-                catch
-                {
-                    return false;
-                }
-            }
-        }
 
         // True when the vessel is on Kerbin or still inside its atmosphere: too "boring" for the Skylab
         internal static bool CheckBoring(Vessel vessel, bool msg = false)

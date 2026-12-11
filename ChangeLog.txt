@@ -55,6 +55,9 @@ Changelog
 		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)
 		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed
 		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable
+	User interface:
+		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2)
+		The 'Use alternate skin' setting is removed; the settings window now opens centered
 	Content:
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Eeloo)
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles

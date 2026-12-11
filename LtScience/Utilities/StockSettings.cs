@@ -23,8 +23,6 @@ namespace LtScience
         [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_001", toolTip = "#autoLOC_LTech_Stock_tt_001")]
         public bool useEfficiencyMultiplier = true;
 
-        [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_002", toolTip = "#autoLOC_LTech_Stock_tt_002")]
-        public bool useAltSkin = true;
 
         [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_003", toolTip = "#autoLOC_LTech_Stock_tt_003")]
         public bool exitWarpWhenDone = true;

@@ -2,204 +2,158 @@
  * L-Tech Scientific Industries Continued
  * Copyright © 2015-2018, Arne Peirs (Olympic1)
  * Copyright © 2016-2018, Jonathan Bayer (linuxgurugamer)
- * 
+ *
  * Kerbal Space Program is Copyright © 2011-2018 Squad. See https://kerbalspaceprogram.com/.
  * This project is in no way associated with nor endorsed by Squad.
- * 
+ *
  * This file is part of Olympic1's L-Tech (Continued). Original author of L-Tech is 'ludsoe' on the KSP Forums.
  * This file was not part of the original L-Tech but was written by Arne Peirs.
  * Copyright © 2015-2018, Arne Peirs (Olympic1)
- * 
+ *
  * Continues to be licensed under the MIT License.
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
-using System;
 using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
 
-using static LtScience.Addon;
-
 namespace LtScience.Windows
 {
     /// <summary>
-    /// Settings window, opened with the L-Tech toolbar button: hull camera screenshot options,
-    /// with save, cancel and reset buttons. Drawn by Addon.Display.
+    /// Settings window (stock PopupDialog), opened with the L-Tech toolbar button: hull camera
+    /// screenshot options, with save, cancel and reset buttons. Closing without Save drops the changes.
     /// </summary>
     internal static class WindowSettings
     {
-        internal static Rect position = new Rect(20, 60, 0, 0);
-        internal static bool showWindow;
+        private const string DialogName = "LTechSettings";
+        private const float Width = 300f;
+        private const float SliderHeight = 20f;
 
-        // GUI tooltip and label support
-        private static string _label = string.Empty;
-        private static string _tooltip = string.Empty;
-        private static GUIContent _guiLabel;
+        private static PopupDialog _dialog;
 
-        private const int height = 25;
-        private const int width = 250;
+        // Where the window was last, so it opens there again (screen position, for this game session)
+        private static Vector3? _position;
 
-        internal static void Display(int windowId)
+        // Destroyed dialogs (scene change) compare equal to null in Unity
+        internal static bool IsOpen { get { return _dialog != null; } }
+
+        // Lets Addon switch the toolbar button off when Save or Cancel closes the window
+        internal static Callback OnClosedByWindow;
+
+        /// <summary>Opens the window; the current values are kept for Cancel.</summary>
+        internal static void Open()
         {
-            try
-            {
-                Rect rect = new Rect(position.width - 20, 4, 18, 18);
-                _label = "x";
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_001");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                if (GUI.Button(rect, _guiLabel))
-                {
-                    if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight)
-                        Addon.OnToolbarButtonToggle();
-                    else
-                        showWindow = false;
-                }
+            if (IsOpen)
+                return;
 
-                GUILayout.BeginVertical();
-
-                DisplaySettings();
-
-                DisplayActions();
-
-                GUILayout.EndVertical();
-
-                GUI.DragWindow(new Rect(0, 0, Screen.width, 30));
-                Addon.RepositionWindow(ref position);
-            }
-            catch (Exception ex)
-            {
-                if (!Addon.FrameErrTripped)
-                {
-                    Log.Error($"WindowSettings.Display. Error: {ex.Message}\r\n\r\n{ex.StackTrace}");
-                    Addon.FrameErrTripped = true;
-                }
-            }
+            Settings.TakeSnapshot();
+            Spawn();
         }
 
-        private static void DisplaySettings()
+        /// <summary>Closes the window. Unless <paramref name="keepChanges"/>, unsaved changes are reverted.</summary>
+        internal static void Close(bool keepChanges = false)
         {
-            try
-            {
-                GUI.enabled = true;
+            if (!IsOpen)
+                return;
 
-                GUILayout.Space(10);
-                GUILayout.Label(Localizer.Format("#autoLOC_LTech_Settings_004"), Style.LabelStyleBold);
-
-                // Hide UI on screenshot
-                _label = Localizer.Format("#autoLOC_LTech_Settings_005");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_005");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                Settings.hideUiOnScreenshot = GUILayout.Toggle(Settings.hideUiOnScreenshot, _guiLabel, GUILayout.Width(width));
-
-                GUILayout.Space(10);
-                GUILayout.Label(Localizer.Format("#autoLOC_LTech_Settings_006"), Style.LabelStyleBold);
-
-                // Camera resolution
-                _label = Localizer.Format("#autoLOC_LTech_Settings_007", (100 * Settings.resolution).ToString("0"), (Settings.resolution * Screen.width).ToString("0"), (Settings.resolution * Screen.height).ToString("0"));
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_007a");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                GUILayout.Label(_guiLabel, GUILayout.Width(width));
-
-                // Resolution slider control
-                GUILayout.BeginHorizontal();
-                _label = (100 * Settings.minResolution).ToString("0");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_007b");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                GUILayout.Label(_guiLabel, GUILayout.Width(20), GUILayout.Height(20));
-                // Snaps to whole steps (100%, 200%...), the only sizes a screenshot can be taken at
-                Settings.resolution = Mathf.Round(GUILayout.HorizontalSlider(Settings.resolution, Settings.minResolution, Settings.maxResolution, GUILayout.Width(width - 45), GUILayout.Height(20)));
-                _label = (100 * Settings.maxResolution).ToString("0");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_007b");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                GUILayout.Label(_guiLabel, GUILayout.Width(25), GUILayout.Height(20));
-                GUILayout.EndHorizontal();
-
-                // Camera shuttertime
-                _label = Localizer.Format("#autoLOC_LTech_Settings_008", Settings.shuttertime.ToString("0.#"));
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_008a");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                GUILayout.Label(_guiLabel, GUILayout.Width(width));
-
-                // Shuttertime slider control
-                GUILayout.BeginHorizontal();
-                _label = Settings.minShuttertime.ToString("0.#");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_008b");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                GUILayout.Label(_guiLabel, GUILayout.Width(20), GUILayout.Height(20));
-                Settings.shuttertime = GUILayout.HorizontalSlider(Settings.shuttertime, Settings.minShuttertime, Settings.maxShuttertime, GUILayout.Width(width - 45), GUILayout.Height(20));
-                _label = Settings.maxShuttertime.ToString("0");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_008b");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                GUILayout.Label(_guiLabel, GUILayout.Width(25), GUILayout.Height(20));
-                GUILayout.EndHorizontal();
-            }
-            catch (Exception ex)
-            {
-                if (!Addon.FrameErrTripped)
-                {
-                    Log.Error($"WindowSettings.DisplaySettings. Error: {ex.Message}\r\n\r\n{ex.StackTrace}");
-                    Addon.FrameErrTripped = true;
-                }
-            }
+            if (!keepChanges)
+                Settings.RestoreSnapshot();
+            Dismiss();
         }
 
-        private static void DisplayActions()
+        // Hidden with the rest of the UI (F2)
+        internal static void SetVisible(bool visible)
         {
-            try
-            {
-                GUILayout.BeginHorizontal();
+            if (IsOpen)
+                _dialog.gameObject.SetActive(visible);
+        }
 
-                // Save button
-                _label = Localizer.Format("#autoLOC_LTech_Settings_009");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_009");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
-                {
-                    // Saved values become the new "before", so closing does not revert them
-                    Settings.SaveSettings();
-                    Settings.TakeSnapshot();
+        private static void Dismiss()
+        {
+            _position = _dialog.RTrf.position;
+            PopupDialog dialog = _dialog;
+            _dialog = null;
+            dialog.Dismiss();
+        }
 
-                    if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight)
-                        Addon.OnToolbarButtonToggle();
-                    else
-                        showWindow = false;
-                }
+        private static void Spawn()
+        {
+            var dialog = new MultiOptionDialog(DialogName, "", Localizer.Format("#autoLOC_LTech_Settings_001"), HighLogic.UISkin, Width,
+                new DialogGUIVerticalLayout(
+                    // Screenshot
+                    new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_004") + "</b>", true),
+                    new DialogGUIToggle(() => Settings.hideUiOnScreenshot, Localizer.Format("#autoLOC_LTech_Settings_005"), b => Settings.hideUiOnScreenshot = b)
+                    {
+                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005")
+                    },
+                    new DialogGUISpace(6),
 
-                // Cancel button: puts back the values from when the window was opened (closing does that too)
-                _label = Localizer.Format("#autoLOC_LTech_Settings_010");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_010");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
-                {
-                    Settings.RestoreSnapshot();
-                    if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight)
-                        Addon.OnToolbarButtonToggle();
-                    else
-                        showWindow = false;
-                }
+                    // Camera: resolution in whole steps (the only sizes a screenshot can be taken at) and shutter time
+                    new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_006") + "</b>", true),
+                    new DialogGUILabel(ResolutionText, true) { tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_007a") },
+                    new DialogGUISlider(() => Settings.resolution, Settings.minResolution, Settings.maxResolution, true, Width - 20, SliderHeight,
+                        v => Settings.resolution = v)
+                    {
+                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_007b")
+                    },
+                    new DialogGUILabel(() => Localizer.Format("#autoLOC_LTech_Settings_008", Settings.shuttertime.ToString("0.#")), true)
+                    {
+                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_008a")
+                    },
+                    new DialogGUISlider(() => Settings.shuttertime, Settings.minShuttertime, Settings.maxShuttertime, false, Width - 20, SliderHeight,
+                        v => Settings.shuttertime = Mathf.Round(v * 10f) / 10f)
+                    {
+                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_008b")
+                    },
+                    new DialogGUISpace(6),
 
-                GUILayout.EndHorizontal();
+                    new DialogGUIHorizontalLayout(
+                        new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_009"), OnSave, false)
+                        {
+                            tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_009")
+                        },
+                        new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_010"), OnCancel, false)
+                        {
+                            tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_010")
+                        },
+                        new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_011"), OnReset, false)
+                        {
+                            tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_011")
+                        })));
 
-                GUILayout.BeginHorizontal();
+            _dialog = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
+            if (_position.HasValue)
+                _dialog.RTrf.position = _position.Value;
+        }
 
-                // Reset button
-                _label = Localizer.Format("#autoLOC_LTech_Settings_011");
-                _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_011");
-                _guiLabel = new GUIContent(_label, _tooltip);
-                if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
-                    Settings.ResetSettings();
+        private static string ResolutionText()
+        {
+            return Localizer.Format("#autoLOC_LTech_Settings_007", (100 * Settings.resolution).ToString("0"),
+                (Settings.resolution * Screen.width).ToString("0"), (Settings.resolution * Screen.height).ToString("0"));
+        }
 
-                GUILayout.EndHorizontal();
-            }
-            catch (Exception ex)
-            {
-                if (!Addon.FrameErrTripped)
-                {
-                    Log.Error($"WindowSettings.DisplayActions. Error: {ex.Message}\r\n\r\n{ex.StackTrace}");
-                    Addon.FrameErrTripped = true;
-                }
-            }
+        // Save: write the file and close; the saved values stay
+        private static void OnSave()
+        {
+            Settings.SaveSettings();
+            Close(true);
+            OnClosedByWindow?.Invoke();
+        }
+
+        // Cancel: back to the values from when the window was opened
+        private static void OnCancel()
+        {
+            Close();
+            OnClosedByWindow?.Invoke();
+        }
+
+        // Reset: defaults, still undone by Cancel. The sliders only read their value when created, so the window is rebuilt.
+        private static void OnReset()
+        {
+            Settings.ResetSettings();
+            Dismiss();
+            Spawn();
         }
     }
 }

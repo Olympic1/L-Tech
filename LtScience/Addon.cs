@@ -42,28 +42,16 @@ namespace LtScience
         private const string IconOffPath = "LTech/Icons/LT_stock_off";
         private const string IconOnPath = "LTech/Icons/LT_stock_on";
 
-        // Click-through lock for the settings window
-        private const string SettingsLockId = "LTech_SettingsWindow";
-
-        // Repeating error latch: GUI errors are logged once instead of every frame
-        internal static bool FrameErrTripped;
-
-        // False while the UI is hidden (F2, or the hull camera taking a screenshot)
-        internal static bool ShowUi = true;
-
-        int settingsID;
         #endregion
 
         #region Event Handlers
 
-        // Loads the settings and reserves the window id
+        // Loads the settings
         internal void Awake()
         {
             try
             {
                 Settings.LoadSettings();
-
-                settingsID = WindowHelper.NextWindowId("SkylabSettings");
             }
             catch (Exception ex)
             {
@@ -76,9 +64,8 @@ namespace LtScience
         {
             try
             {
-                // Reset frame error latch, so errors in this scene get logged again
-                FrameErrTripped = false;
                 Log.Info("Addon.Start");
+                WindowSettings.OnClosedByWindow = OnSettingsClosedByWindow;
                 GameEvents.onGameSceneSwitchRequested.Add(OnGameSceneSwitchRequested);
 
                 // Handle toolbar: add the button now if the launcher is ready, and again whenever it is rebuilt
@@ -139,7 +126,7 @@ namespace LtScience
             }
         }
 
-        // Leaving the scene: save settings, unhook everything, remove the button and input locks
+        // Leaving the scene: save settings, unhook everything, remove the button
         internal void OnDestroy()
         {
             try
@@ -158,8 +145,7 @@ namespace LtScience
                 GameEvents.onGUIApplicationLauncherReady.Remove(CreateToolbar);
                 GameEvents.onGUIApplicationLauncherUnreadifying.Remove(OnAppLauncherUnreadifying);
                 DestroyAppIcon();
-
-                ClickThroughLock.ReleaseAll();
+                WindowSettings.OnClosedByWindow = null;
             }
             catch (Exception ex)
             {
@@ -182,9 +168,9 @@ namespace LtScience
                 OnAppButtonTrue, OnAppButtonFalse,
                 null, null, null, null,
                 ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT,
-                WindowSettings.showWindow ? _iconOn : _iconOff);
+                WindowSettings.IsOpen ? _iconOn : _iconOff);
 
-            if (WindowSettings.showWindow)
+            if (WindowSettings.IsOpen)
                 _appButton.SetTrue(false);
         }
 
@@ -210,44 +196,29 @@ namespace LtScience
             SetSettingsWindow(false);
         }
 
-        // Shows or hides the settings window and swaps the button icon. Closing without Save
-        // (x, toolbar button) reverts the changes, as the close button's tooltip says.
+        // Shows or hides the settings window and swaps the button icon. Closing with the button
+        // reverts unsaved changes, as the window's Cancel does.
         private static void SetSettingsWindow(bool show)
         {
-            if (show && !WindowSettings.showWindow)
-                Settings.TakeSnapshot();
-            else if (!show && WindowSettings.showWindow)
-                Settings.RestoreSnapshot();
-            WindowSettings.showWindow = show;
-            if (_appButton != null)
-                _appButton.SetTexture(show ? _iconOn : _iconOff);
-            if (!show)
-                ClickThroughLock.Release(SettingsLockId);
+            if (show)
+                WindowSettings.Open();
+            else
+                WindowSettings.Close();
+            SetIcon(show);
         }
 
-        // Draws the settings window (IMGUI), with the stock KSP skin unless the alternative skin is chosen
-        internal void OnGUI()
+        private static void SetIcon(bool on)
         {
-            if (ShowUi)
-            {
-                try
-                {
-                    if (!HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().useAltSkin)
-                        GUI.skin = HighLogic.Skin;
+            if (_appButton != null)
+                _appButton.SetTexture(on ? _iconOn : _iconOff);
+        }
 
-                    Style.SetupGuiStyles();
-                    Display();
-                }
-                catch (Exception ex)
-                {
-                    // OnGUI runs several times per frame: log once
-                    if (!FrameErrTripped)
-                    {
-                        Log.Error($"Addon.OnGUI. Error: {ex}");
-                        FrameErrTripped = true;
-                    }
-                }
-            }
+        // Save or Cancel closed the window: switch the button off without calling back
+        private static void OnSettingsClosedByWindow()
+        {
+            if (_appButton != null)
+                _appButton.SetFalse(false);
+            SetIcon(false);
         }
         #region Background processing
 
@@ -381,112 +352,24 @@ namespace LtScience
             Settings.SaveSettings();
         }
 
-        // Closes all L-Tech windows before the scene changes
+        // Closes the settings window before the scene changes; unsaved changes are dropped.
+        // Skylab windows belong to their part and close with it.
         private void OnGameSceneSwitchRequested(GameEvents.FromToAction<GameScenes, GameScenes> sceneData)
         {
-            // Skylab windows belong to their part and close with it; unsaved settings changes are dropped
-            if (WindowSettings.showWindow)
-                Settings.RestoreSnapshot();
-            WindowSettings.showWindow = false;
-            ClickThroughLock.ReleaseAll();
+            WindowSettings.Close();
             DestroyAppIcon();
         }
 
-        // Camera UI toggle handlers
+        // F2 hides the settings window with the rest of the UI
         private void OnShowUi()
         {
-            ShowUi = true;
+            WindowSettings.SetVisible(true);
         }
 
         private void OnHideUi()
         {
-            ShowUi = false;
-            // The window is no longer drawn, so its lock would never be released by Display
-            ClickThroughLock.Release(SettingsLockId);
+            WindowSettings.SetVisible(false);
         }
-
-        // Opens/closes the settings window from code (the window's close, save and cancel buttons)
-        internal static void OnToolbarButtonToggle()
-        {
-            try
-            {
-                // Go through the button so its state stays in sync; it calls SetSettingsWindow back
-                if (_appButton == null)
-                    SetSettingsWindow(!WindowSettings.showWindow);
-                else if (WindowSettings.showWindow)
-                    _appButton.SetFalse(true);
-                else
-                    _appButton.SetTrue(true);
-            }
-            catch (Exception ex)
-            {
-                Log.Error($"Addon.OnToolbarButtonToggle. Error: {ex}");
-            }
-        }
-
-        #endregion
-
-        #region GUI Methods
-
-        // Shows the settings window when it is open and the UI is visible; "step" says where an error happened
-        private void Display()
-        {
-            string step = string.Empty;
-            try
-            {
-                step = "0 - Start";
-                if (ShowUi && !Utils.IsPauseMenuOpen())
-                {
-                    step = "2 - Can show settings window - true";
-                    if (WindowSettings.showWindow)
-                    {
-                        step = "3 - Show settings window";
-                        WindowSettings.position = ClickThroughLock.Window(SettingsLockId, settingsID, WindowSettings.position, WindowSettings.Display, KSP.Localization.Localizer.Format("#autoLOC_LTech_Settings_001"), GUILayout.MinHeight(20));
-                    }
-                    else
-                    {
-                        step = "3 - Hide settings window";
-                        WindowSettings.showWindow = false;
-                        ClickThroughLock.Release(SettingsLockId);
-                    }
-                }
-                else
-                {
-                    step = "2 - Can show settings window - false";
-                    ClickThroughLock.Release(SettingsLockId);
-                }
-            }
-            catch (Exception ex)
-            {
-                if (!FrameErrTripped)
-                {
-                    Log.Error($"Addon.Display at or near step: {step}. Error: {ex.Message}\r\n\r\n{ex.StackTrace}");
-                    FrameErrTripped = true;
-                }
-            }
-        }
-
-        internal static void RepositionWindows()
-        {
-            RepositionWindow(ref WindowSettings.position);
-        }
-
-        // Keeps a window fully on screen
-        internal static void RepositionWindow(ref Rect position)
-        {
-            if (position.x < 0)
-                position.x = 0;
-
-            if (position.y < 0)
-                position.y = 0;
-
-            if (position.xMax > Screen.width)
-                position.x = Screen.width - position.width;
-
-            if (position.yMax > Screen.height)
-                position.y = Screen.height - position.height;
-        }
-
         #endregion
 
     }

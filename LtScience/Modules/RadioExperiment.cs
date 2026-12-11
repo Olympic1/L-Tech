@@ -48,6 +48,16 @@ namespace LtScience.Modules
         [KSPField]
         public bool astronomyFromAtmosphere = false;
 
+        // Signal search: points to the nearest anomaly within signalRange metres, for signalSearchCost ElectricCharge
+        [KSPField]
+        public bool signalFinder = false;
+
+        [KSPField]
+        public double signalRange = 100000;
+
+        [KSPField]
+        public float signalSearchCost = 5f;
+
         // ElectricCharge per second while listening
         [KSPField]
         public float ecPerSecond = 1f;
@@ -137,6 +147,8 @@ namespace LtScience.Modules
             string info = Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
             if (!string.IsNullOrEmpty(astronomyExperimentID))
                 info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoAstronomy");
+            if (signalFinder)
+                info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoSignal", (signalRange / 1000).ToString("0"));
             return info;
         }
 
@@ -146,6 +158,7 @@ namespace LtScience.Modules
             bool idle = _scan == ScanKind.None;
             Events["ScanRadioWavesEvent"].guiActive = idle;
             Events["RadioAstronomyEvent"].guiActive = idle && !string.IsNullOrEmpty(astronomyExperimentID);
+            Events["SearchSignalsEvent"].guiActive = signalFinder;
             Events["StopListeningEvent"].guiActive = !idle;
             Events["ReviewDataEvent"].active = _storedData.Count > 0;
             Events["EvaCollect"].active = _storedData.Count > 0;
@@ -227,6 +240,19 @@ namespace LtScience.Modules
         {
             if (!string.IsNullOrEmpty(astronomyExperimentID))
                 StartAstronomy();
+        }
+
+        [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Signal")]
+        public void SearchSignalsEvent()
+        {
+            SearchSignals();
+        }
+
+        [KSPAction("#autoLOC_LTech_Radio_Signal")]
+        public void SearchSignalsAction(KSPActionParam param)
+        {
+            if (signalFinder)
+                SearchSignals();
         }
 
         [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Stop")]
@@ -470,6 +496,95 @@ namespace LtScience.Modules
 
             double distance = (target.position - vessel.GetWorldPos3D()).magnitude - target.Radius;
             BeginScan(ScanKind.Astronomy, target, ExperimentSituations.InSpaceHigh, string.Empty, Duration(distance), target.displayName);
+        }
+
+        #endregion
+
+        #region Signal search
+
+        private static readonly string[] CompassKeys =
+        {
+            "#autoLOC_LTech_Radio_N", "#autoLOC_LTech_Radio_NE", "#autoLOC_LTech_Radio_E", "#autoLOC_LTech_Radio_SE",
+            "#autoLOC_LTech_Radio_S", "#autoLOC_LTech_Radio_SW", "#autoLOC_LTech_Radio_W", "#autoLOC_LTech_Radio_NW"
+        };
+
+        /// <summary>
+        /// Points to the nearest anomaly on this body within range: signal strength, compass bearing and a
+        /// rough distance (rough on purpose: finding it is still up to the player). No science by itself.
+        /// </summary>
+        private void SearchSignals()
+        {
+            if (!IsDeployed())
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
+                return;
+            }
+            if (part.RequestResource(EC, (double)signalSearchCost) < signalSearchCost * 0.99)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NoPower"));
+                return;
+            }
+
+            Vector3d here = vessel.GetWorldPos3D();
+            PQSSurfaceObject nearest = null;
+            double distance = double.PositiveInfinity;
+            PQSSurfaceObject[] anomalies = vessel.mainBody.pqsSurfaceObjects;
+            if (anomalies != null)
+            {
+                foreach (PQSSurfaceObject anomaly in anomalies)
+                {
+                    if (anomaly == null)
+                        continue;
+                    double d = Vector3d.Distance(anomaly.transform.position, here);
+                    if (d < distance)
+                    {
+                        distance = d;
+                        nearest = anomaly;
+                    }
+                }
+            }
+
+            if (nearest == null || distance > signalRange)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Noise", (signalRange / 1000).ToString("0")));
+                return;
+            }
+
+            // The internal name, for photo experiments (photo-<body>-<name>)
+            Log.Info("Signal from anomaly: " + vessel.mainBody.name + "-" + nearest.SurfaceObjectName);
+
+            double bearing = Bearing(vessel.mainBody, vessel.latitude, vessel.longitude, nearest.transform.position);
+            string strength = Localizer.Format(distance < signalRange * 0.1 ? "#autoLOC_LTech_Radio_Strong"
+                : distance < signalRange * 0.5 ? "#autoLOC_LTech_Radio_Weak" : "#autoLOC_LTech_Radio_Faint");
+            string compass = Localizer.Format(CompassKeys[(int)Math.Round(bearing / 45.0) % 8]);
+
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_SignalFound", strength, bearing.ToString("0"), compass, RoughDistance(distance)));
+        }
+
+        // Initial great-circle bearing from (lat, lon) to a position on the body, in degrees from north
+        private static double Bearing(CelestialBody body, double latitude, double longitude, Vector3d target)
+        {
+            double lat1 = latitude * Math.PI / 180;
+            double lat2 = body.GetLatitude(target, false) * Math.PI / 180;
+            double dLon = (body.GetLongitude(target, false) - longitude) * Math.PI / 180;
+
+            double y = Math.Sin(dLon) * Math.Cos(lat2);
+            double x = Math.Cos(lat1) * Math.Sin(lat2) - Math.Sin(lat1) * Math.Cos(lat2) * Math.Cos(dLon);
+            return (Math.Atan2(y, x) * 180 / Math.PI + 360) % 360;
+        }
+
+        // "about 350 m", "7.8 km", "42 km", "120 km": two significant digits at most
+        private static string RoughDistance(double metres)
+        {
+            if (metres < 1000)
+                return Localizer.Format("#autoLOC_LTech_Radio_M", (Math.Round(metres / 50) * 50).ToString("0"));
+
+            double km = metres / 1000;
+            if (km < 10)
+                return Localizer.Format("#autoLOC_LTech_Radio_Km", km.ToString("0.#"));
+
+            double step = Math.Pow(10, Math.Floor(Math.Log10(km)) - 1);
+            return Localizer.Format("#autoLOC_LTech_Radio_Km", (Math.Round(km / step) * step).ToString("0"));
         }
 
         #endregion

@@ -63,6 +63,8 @@ Changelog
 		(radio results still aboard a vessel when you update are lost: transmit or recover them first)
 		Radio-Spyatron: radio astronomy. Target a planet or moon and listen to it from afar (in space, or landed on an airless body),
 		if no other body is in the way; each body has its own results
+		Handy Radio Receiver: search for signals. Points to the nearest anomaly within 100 km (strength, bearing, rough distance),
+		to find it and take its picture
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Eeloo)
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays

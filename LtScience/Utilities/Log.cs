@@ -14,43 +14,45 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
-using UnityEngine;
+using System.Diagnostics;
 
 namespace LtScience.Utilities;
 
 /// <summary>
 /// Minimal logger writing to KSP.log / Player.log with an [L-Tech] prefix.
-/// Info messages only appear in Debug builds or when KSP's "Verbose Logging" setting is on.
+/// Release builds only log warnings and errors (and the few Info lines worth having in a player's log);
+/// Debug lines are compiled into Debug builds only, so they can be as detailed as testing needs.
 /// </summary>
 internal static class Log
 {
     private const string Prefix = "[L-Tech] ";
 
-    internal static bool Verbose
+    /// <summary>
+    /// Detail for testing and debugging; the calls are removed from Release builds
+    /// </summary>
+    /// <param name="message"></param>
+    [Conditional("DEBUG")]
+    internal static void Debug(string message)
     {
-        get
-        {
-#if DEBUG
-            return true;
-#else
-            return GameSettings.VERBOSE_DEBUG_LOG;
-#endif
-        }
+        UnityEngine.Debug.Log(Prefix + message);
     }
 
+    /// <summary>
+    /// Always logged, also in Release builds: keep it to rare, useful lines
+    /// </summary>
+    /// <param name="message"></param>
     internal static void Info(string message)
     {
-        if (Verbose)
-            Debug.Log(Prefix + message);
+        UnityEngine.Debug.Log(Prefix + message);
     }
 
     internal static void Warning(string message)
     {
-        Debug.LogWarning(Prefix + message);
+        UnityEngine.Debug.LogWarning(Prefix + message);
     }
 
     internal static void Error(string message)
     {
-        Debug.LogError(Prefix + message);
+        UnityEngine.Debug.LogError(Prefix + message);
     }
 }

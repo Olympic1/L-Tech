@@ -45,6 +45,13 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     private ScanKind _scan = ScanKind.None;
     private ExperimentSituations _situation;
 
+    // Like a stock antenna transmitting: a button pressed while retracted extends the antenna, runs its action once
+    // it is out, and retracts it again when listening ends (only when it was extended this way)
+    private Action _pendingAction;
+    private float _pendingSince;
+    private bool _toggleRequested;
+    private bool _autoDeployed;
+
     [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Radio_Status")]
     public string status = string.Empty;
 
@@ -137,6 +144,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
             scan.AddValue("body", _bodyName);
             scan.AddValue("situation", _situation.ToString());
             scan.AddValue("biome", _biome);
+            scan.AddValue("autoDeployed", _autoDeployed);
         }
     }
 
@@ -158,6 +166,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
             scan.TryGetValue("body", ref _bodyName);
             scan.TryGetEnum("situation", ref _situation, ExperimentSituations.InSpaceHigh);
             scan.TryGetValue("biome", ref _biome);
+            scan.TryGetValue("autoDeployed", ref _autoDeployed);
         }
     }
 
@@ -182,7 +191,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     /// </summary>
     private void UpdateEvents()
     {
-        bool idle = _scan == ScanKind.None;
+        bool idle = _scan == ScanKind.None && _pendingAction == null;
         Events["ScanRadioWavesEvent"].guiActive = idle;
         Events["RadioAstronomyEvent"].guiActive = idle && !string.IsNullOrEmpty(astronomyExperimentID);
         Events["SearchSignalsEvent"].guiActive = signalFinder;
@@ -197,12 +206,92 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         if (!HighLogic.LoadedSceneIsFlight)
             return;
 
+        ProcessPending();
         UpdateEvents();
 
         if (_scan == ScanKind.None)
             status = Localizer.Format(IsDeployed() ? "#autoLOC_LTech_Radio_Ready" : "#autoLOC_LTech_Radio_Retracted");
         else
             status = Localizer.Format("#autoLOC_LTech_Radio_Listening", (_duration > 0 ? 100 * _progress / _duration : 100).ToString("0"));
+    }
+
+    /// <summary>
+    /// Runs <paramref name="action"/> now if the antenna is out, else extends it first (see ProcessPending)
+    /// </summary>
+    /// <param name="action"></param>
+    private void WithAntenna(Action action)
+    {
+        if (_scan != ScanKind.None)
+        {
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Busy"));
+            return;
+        }
+
+        if (IsDeployed())
+        {
+            action();
+            return;
+        }
+
+        if (_pendingAction != null)
+            return;
+
+        _pendingAction = action;
+        _toggleRequested = false;
+        _pendingSince = UnityEngine.Time.realtimeSinceStartup;
+    }
+
+    /// <summary>
+    /// Extends the antenna for a waiting action and runs it once the antenna is out. Gives up (with a message) when the antenna
+    /// does not move, for example when it is shielded. Without a scan afterwards (a signal search, or a check that failed) it retracts again at once.
+    /// </summary>
+    private void ProcessPending()
+    {
+        if (_pendingAction == null)
+            return;
+
+        if (IsDeployed())
+        {
+            Action action = _pendingAction;
+            _pendingAction = null;
+            action();
+
+            if (_scan == ScanKind.None)
+                RetractIfAutoDeployed();
+
+            return;
+        }
+
+        // Still moving (also when it was retracting): wait for it to stop
+        if (_antenna.IsMoving())
+            return;
+
+        if (!_toggleRequested)
+        {
+            _antenna.Toggle();
+            _toggleRequested = true;
+            _autoDeployed = true;
+            _pendingSince = UnityEngine.Time.realtimeSinceStartup;
+            return;
+        }
+
+        if (UnityEngine.Time.realtimeSinceStartup - _pendingSince > 2f)
+        {
+            _pendingAction = null;
+            _autoDeployed = false;
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
+        }
+    }
+
+    /// <summary>
+    /// Retracts the antenna when a scan button extended it
+    /// </summary>
+    private void RetractIfAutoDeployed()
+    {
+        if (_autoDeployed && _antenna != null && IsDeployed())
+            _antenna.Toggle();
+
+        _autoDeployed = false;
     }
 
     /// <summary>
@@ -255,52 +344,52 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     [KSPEvent(guiActive = true, guiName = "#autoLOC_LTech_Radio_Experiment")]
     public void ScanRadioWavesEvent()
     {
-        StartLocalScan();
+        WithAntenna(StartLocalScan);
     }
 
     [KSPAction("#autoLOC_LTech_Radio_Experiment")]
     public void ScanRadioWavesAction(KSPActionParam param)
     {
-        StartLocalScan();
+        WithAntenna(StartLocalScan);
     }
 
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Astronomy")]
     public void RadioAstronomyEvent()
     {
-        StartAstronomy();
+        WithAntenna(StartAstronomy);
     }
 
     [KSPAction("#autoLOC_LTech_Radio_Astronomy")]
     public void RadioAstronomyAction(KSPActionParam param)
     {
         if (!string.IsNullOrEmpty(astronomyExperimentID))
-            StartAstronomy();
+            WithAntenna(StartAstronomy);
     }
 
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Traffic")]
     public void RadioTrafficEvent()
     {
-        StartTraffic();
+        WithAntenna(StartTraffic);
     }
 
     [KSPAction("#autoLOC_LTech_Radio_Traffic")]
     public void RadioTrafficAction(KSPActionParam param)
     {
         if (!string.IsNullOrEmpty(trafficExperimentID))
-            StartTraffic();
+            WithAntenna(StartTraffic);
     }
 
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Signal")]
     public void SearchSignalsEvent()
     {
-        SearchSignals();
+        WithAntenna(SearchSignals);
     }
 
     [KSPAction("#autoLOC_LTech_Radio_Signal")]
     public void SearchSignalsAction(KSPActionParam param)
     {
         if (signalFinder)
-            SearchSignals();
+            WithAntenna(SearchSignals);
     }
 
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Stop")]
@@ -470,6 +559,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     {
         _scan = ScanKind.None;
         _progress = 0;
+        RetractIfAutoDeployed();
 
         if (message != null)
             Utils.DisplayScreenMsg(message);
@@ -480,6 +570,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         ScanKind kind = _scan;
         _scan = ScanKind.None;
         _progress = 0;
+        RetractIfAutoDeployed();
 
         CelestialBody body = FlightGlobals.GetBodyByName(_bodyName);
 

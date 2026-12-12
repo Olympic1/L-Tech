@@ -229,7 +229,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     {
         if (_scan != ScanKind.None)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Busy"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_Busy"));
             return;
         }
 
@@ -258,6 +258,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         if (IsDeployed())
         {
+            Log.Debug("Radio " + part.partInfo.title + ": antenna extended, running the waiting action");
             Action action = _pendingAction;
             _pendingAction = null;
             action();
@@ -274,6 +275,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         if (!_toggleRequested)
         {
+            Log.Debug("Radio " + part.partInfo.title + ": extending the antenna for a scan");
             _antenna.Toggle();
             _toggleRequested = true;
             _autoDeployed = true;
@@ -285,7 +287,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         {
             _pendingAction = null;
             _autoDeployed = false;
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
         }
     }
 
@@ -295,7 +297,10 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     private void RetractIfAutoDeployed()
     {
         if (_autoDeployed && _antenna != null && IsDeployed())
+        {
+            Log.Debug("Radio " + part.partInfo.title + ": retracting the antenna it extended itself");
             _antenna.Toggle();
+        }
 
         _autoDeployed = false;
     }
@@ -428,6 +433,16 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     #region Listening
 
     /// <summary>
+    /// A screen message that also goes to the log, so a refused or stopped scan can be traced
+    /// </summary>
+    /// <param name="text"></param>
+    private static void Message(string text)
+    {
+        Utils.DisplayScreenMsg(text);
+        Log.Debug("Radio: " + text);
+    }
+
+    /// <summary>
     /// Fully extended and not moving (parts without an animation are always ready)
     /// </summary>
     /// <returns></returns>
@@ -472,19 +487,19 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     {
         if (_scan != ScanKind.None)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Busy"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_Busy"));
             return false;
         }
 
         if (!IsDeployed())
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
             return false;
         }
 
         if (part.ResourceAvailable(EC) < ecPerSecond)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NoPower"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_NoPower"));
             return false;
         }
 
@@ -493,6 +508,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
     private void BeginScan(ScanKind kind, CelestialBody body, ExperimentSituations situation, string biome, double duration, string sourceName)
     {
+        Log.Debug("Radio " + part.partInfo.title + ": " + kind + " scan of " + body.bodyName + ", " + situation + (string.IsNullOrEmpty(biome) ? "" : ", " + biome) + ", " + duration.ToString("0") + " s");
         _scan = kind;
         _bodyName = body.bodyName;
         _situation = situation;
@@ -501,7 +517,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         _duration = duration;
         _lastUT = Planetarium.GetUniversalTime();
 
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Started", sourceName, FormatDuration(duration), (ecPerSecond * duration).ToString("0")));
+        Message(Localizer.Format("#autoLOC_LTech_Radio_Started", sourceName, FormatDuration(duration), (ecPerSecond * duration).ToString("0")));
     }
 
     /// <summary>
@@ -524,7 +540,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         if (!exp.IsAvailableWhile(situation, vessel.mainBody))
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_007", situation.displayDescription()));
+            Message(Localizer.Format("#autoLOC_LTech_Experiment_007", situation.displayDescription()));
             return;
         }
 
@@ -568,7 +584,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         RetractIfAutoDeployed();
 
         if (message != null)
-            Utils.DisplayScreenMsg(message);
+            Message(message);
     }
 
     private void CompleteScan()
@@ -594,11 +610,11 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
                 if (voices == 0)
                 {
-                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_OwnEcho", body.displayName));
+                    Message(Localizer.Format("#autoLOC_LTech_Radio_OwnEcho", body.displayName));
                     break;
                 }
 
-                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Voices", voices, body.displayName));
+                Message(Localizer.Format("#autoLOC_LTech_Radio_Voices", voices, body.displayName));
                 StoreResult(trafficExperimentID, body, _situation, string.Empty, Math.Min(voices, Math.Max(1, trafficCap)) / (float)Math.Max(1, trafficCap), null);
                 break;
 
@@ -679,19 +695,19 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         if (target == null)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NoTarget"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_NoTarget"));
             return;
         }
 
         if (target == vessel.mainBody)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_TargetIsHere", target.displayName));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_TargetIsHere", target.displayName));
             return;
         }
 
         if (!AstronomySituationAllowed())
         {
-            Utils.DisplayScreenMsg(Localizer.Format(astronomyFromAtmosphere ? "#autoLOC_LTech_Radio_AstronomyWhere2" : "#autoLOC_LTech_Radio_AstronomyWhere"));
+            Message(Localizer.Format(astronomyFromAtmosphere ? "#autoLOC_LTech_Radio_AstronomyWhere2" : "#autoLOC_LTech_Radio_AstronomyWhere"));
             return;
         }
 
@@ -699,7 +715,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         if (blocker != null)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Blocked", target.displayName, blocker.displayName));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_Blocked", target.displayName, blocker.displayName));
             return;
         }
 
@@ -728,7 +744,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         if (!exp.IsAvailableWhile(situation, vessel.mainBody))
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_007", situation.displayDescription()));
+            Message(Localizer.Format("#autoLOC_LTech_Experiment_007", situation.displayDescription()));
             return;
         }
 
@@ -790,13 +806,13 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     {
         if (!IsDeployed())
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
             return;
         }
 
         if (part.TakeResource(EC, signalSearchCost) < signalSearchCost * 0.99)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NoPower"));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_NoPower"));
             return;
         }
 
@@ -824,18 +840,18 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         if (nearest == null || distance > signalRange)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Noise", (signalRange / 1000).ToString("0")));
+            Message(Localizer.Format("#autoLOC_LTech_Radio_Noise", (signalRange / 1000).ToString("0")));
             return;
         }
 
         // The internal name, for photo experiments (photo-<body>-<name>)
-        Log.Info("Signal from anomaly: " + vessel.mainBody.name + "-" + nearest.SurfaceObjectName);
+        Log.Debug("Signal from anomaly: " + vessel.mainBody.name + "-" + nearest.SurfaceObjectName);
 
         double bearing = Bearing(vessel.mainBody, vessel.latitude, vessel.longitude, nearest.transform.position);
         string strength = Localizer.Format(distance < signalRange * 0.1 ? "#autoLOC_LTech_Radio_Strong" : distance < signalRange * 0.5 ? "#autoLOC_LTech_Radio_Weak" : "#autoLOC_LTech_Radio_Faint");
         string compass = Localizer.Format(CompassKeys[(int)Math.Round(bearing / 45.0) % 8]);
 
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_SignalFound", strength, bearing.ToString("0"), compass, RoughDistance(distance)));
+        Message(Localizer.Format("#autoLOC_LTech_Radio_SignalFound", strength, bearing.ToString("0"), compass, RoughDistance(distance)));
     }
 
     /// <summary>
@@ -902,7 +918,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         var data = new ScienceData(exp.baseValue * exp.dataScale * dataFactor, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
         _storedData.Add(data);
 
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", part.partInfo.title, data.dataAmount.ToString("0.#"), subject.title));
+        Message(Localizer.Format("#autoLOC_238419", part.partInfo.title, data.dataAmount.ToString("0.#"), subject.title));
         ShowResult(data);
     }
 

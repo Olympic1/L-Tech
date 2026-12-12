@@ -71,6 +71,8 @@ Changelog
 		The old changelog in GameData/LTech is merged into this one
 	Cleanup:
 		Removed unused and disabled code; the install checker no longer logs the version (KSP already does)
+		Logging: Release builds only log warnings, errors, the Skylab experiments loaded and whether KCT is used. Debug builds log what happens for testing: experiments starting, refused (with the reason),
+		pausing, cancelled and finalized, background progress, radio scans and antenna, camera pictures and anomalies in view
 
 0.5.4
 	Bug fix release

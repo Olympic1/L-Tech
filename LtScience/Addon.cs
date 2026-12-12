@@ -64,7 +64,6 @@ internal class Addon : MonoBehaviour
     {
         try
         {
-            Log.Info("Addon.Start");
             WindowSettings.OnClosedByWindow = OnSettingsClosedByWindow;
             GameEvents.onGameSceneSwitchRequested.Add(OnGameSceneSwitchRequested);
 
@@ -116,7 +115,6 @@ internal class Addon : MonoBehaviour
                     n.TryGetValue("id", ref id);
                     n.TryGetValue("biomeMask", ref biomeMask);
                     n.TryGetValue("situationMask", ref situationMask);
-                    Log.Info("EXPERIMENT_DEFINITION, id: " + id);
 
                     ConfigNode node = n.GetNode("LTECH");
                     Experiment data = new Experiment().Load(id, node);
@@ -127,7 +125,7 @@ internal class Addon : MonoBehaviour
                 }
             }
 
-            Log.Info("Addon.InitExperiments, count: " + experiments.Count);
+            Log.Info("Skylab experiments: " + string.Join(", ", experiments.Keys));
         }
     }
 
@@ -272,8 +270,6 @@ internal class Addon : MonoBehaviour
 
     private IEnumerator SlowUpdate()
     {
-        Log.Info("Addon.SlowUpdate started");
-
         while (true)
         {
             // Rebuilt every cycle: vessels load, unload, dock, undock and get destroyed all the time
@@ -282,7 +278,7 @@ internal class Addon : MonoBehaviour
             if (vesselsWithSkylab.Count != _lastSkylabVesselCount)
             {
                 _lastSkylabVesselCount = vesselsWithSkylab.Count;
-                Log.Info("SlowUpdate, unloaded vessels with Skylab: " + vesselsWithSkylab.Count);
+                Log.Debug("SlowUpdate, unloaded vessels with Skylab: " + vesselsWithSkylab.Count);
             }
 
             foreach (Vessel v in vesselsWithSkylab)
@@ -353,7 +349,7 @@ internal class Addon : MonoBehaviour
                     }
 
                     data.processedResource += amtNeeded - remaining;
-                    Log.Info("processedResource: " + data.processedResource);
+                    Log.Debug("Background " + v.vesselName + ", " + data.expId + ": " + data.processedResource.ToString("0.###") + " of " + experiment.resourceAmtRequired + " " + experiment.neededResourceName);
                 }
 
                 // Also while paused (situation changed), so the paused time is never counted later

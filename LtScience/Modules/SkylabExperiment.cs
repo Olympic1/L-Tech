@@ -84,7 +84,6 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// <param name="node"></param>
     public override void OnLoad(ConfigNode node)
     {
-        Log.Info("OnLoad");
         _storedData.Clear();
         expStatuses.Clear();
 
@@ -101,18 +100,18 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
                 ExpStatus data = ExpStatus.Load(dataNode, this);
 
                 if (!string.IsNullOrEmpty(data.Key) && !expStatuses.ContainsKey(data.Key))
+                {
                     expStatuses.Add(data.Key, data);
+                    Log.Debug("Loaded " + data.Key + (data.active ? " (running)" : "") + ": " + data.processedResource.ToString("0.###") + " used");
+                }
             }
         }
-
-        Log.Info("SkylabExperiments, found: " + experiments.Count);
     }
 
     public void Start()
     {
         if (HighLogic.LoadedSceneIsFlight)
         {
-            Log.Info("SkylabExperiment.OnStart");
             skylabcoreModule = part.FindModuleImplementing<SkylabCore>();
             StartCoroutine("SlowUpdate");
             StartCoroutine(ExperimentUpdate());
@@ -149,7 +148,6 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
     public void OnDestroy()
     {
-        Log.Info("SkylabExperiment.OnDestroy");
         StopAllCoroutines();
         GameEvents.onGamePause.Remove(OnPause);
         GameEvents.onGameUnpause.Remove(OnUnpause);
@@ -306,7 +304,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         {
             if (!_pausedMsgShown)
             {
-                Log.Info("Situation changed");
+                Log.Debug(activeExperiment.activeExpid + " paused: the vessel left the situation it started in (" + key + ")");
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_009"));
                 _pausedMsgShown = true;
             }
@@ -343,9 +341,10 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         TimeWarp w = TimeWarp.fetch;
         TimeWarp.fetch.CancelAutoWarp();
 
+        Log.Debug("Experiment completed: stopping time warp");
+
         while (w.current_rate_index > 0)
         {
-            Log.Info("Reducing Warp");
             TimeWarp.SetRate(w.current_rate_index - 1, true);
             yield return new WaitForSecondsRealtime(0.25f);
         }
@@ -372,13 +371,16 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         {
             var msg = string.Empty;
             Part prt = part;
-            Log.Info("DoScience, expId: " + expId);
 
-            // Checks
+            // Checks; each refusal is logged with its reason (the player sees it as a screen message)
             step = "Check Boring";
 
             if (Utils.CheckBoring(vessel, true))
+            {
+                Log.Debug(expId + " not started: too close to Kerbin");
+
                 return;
+            }
 
             // The window can still be open after the crew left; SkylabCore's status says what is missing
             step = "Check Crew";
@@ -386,6 +388,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             if (!LabReady())
             {
                 Utils.DisplayScreenMsg(skylabcoreModule != null ? skylabcoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001"));
+                Log.Debug(expId + " not started: crew requirements not met (" + (skylabcoreModule != null ? skylabcoreModule.status : "no SkylabCore") + ")");
 
                 return;
             }
@@ -395,6 +398,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             if (!Utils.CanRunExperiment(vessel, expId, ref msg))
             {
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_002", msg));
+                Log.Debug(expId + " not started: " + msg);
 
                 return;
             }
@@ -409,6 +413,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
                 // Rounded up and with the resource's display name ("You need 1 more Clipboards!")
                 string resourceName = PartResourceLibrary.Instance.GetDefinition(reqResource)?.displayName ?? reqResource;
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", Math.Ceiling(needed).ToString("0"), resourceName));
+                Log.Debug(expId + " not started: not enough " + reqResource + " (" + current.ToString("0.##") + " available)");
 
                 return;
             }
@@ -433,7 +438,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
                 step = "Get Biome";
                 string biome = GetCurrentBiome();
 
-                Log.Info("DoScience, expId: " + expId + ", body: " + vessel.mainBody.bodyName + ", ScienceUtil.GetExperimentSituation: " + ScienceUtil.GetExperimentSituation(vessel) + ", biome: " + biome);
+                Log.Debug(expId + " started at " + vessel.mainBody.bodyName + ", " + vesselSit + (ActiveExperiment.IsBiomeRelevant(expId, vesselSit) ? ", " + biome : ""));
 
                 SetUpActiveExperiment(expId, biome, reqResource);
             }
@@ -441,6 +446,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             {
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238424", labExp.experimentTitle));
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_007", vesselSit.displayDescription()));
+                Log.Debug(expId + " not started: not possible " + vesselSit + " at " + vessel.mainBody.bodyName);
             }
 
             step = "End";
@@ -511,6 +517,9 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
         string key = activeExperiment.Key;
 
+        if (key != null && expStatuses.TryGetValue(key, out ExpStatus status) && experiments.TryGetValue(activeExperiment.activeExpid, out Experiment experiment))
+            Log.Debug(activeExperiment.activeExpid + " cancelled at " + (experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100).ToString("0") + "%");
+
         if (key != null)
             expStatuses.Remove(key);
 
@@ -522,8 +531,6 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// </summary>
     internal void FinalizeExperiment()
     {
-        Log.Info("FinalizeExperiment");
-
         if (activeExperiment == null)
             return;
 
@@ -572,6 +579,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         activeExperiment = null;
 
         _storedData.Add(labData);
+        Log.Debug("Finalized: " + labSub.id + ", " + labData.dataAmount.ToString("0.##") + " data");
 
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", part.partInfo.title, labData.dataAmount, labSub.title));
         ReviewDataItem(labData);
@@ -587,7 +595,6 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// <param name="data"></param>
     private void ShowResultDialog(ScienceData data)
     {
-        Log.Info("ShowResultDialog");
         _expDialog = ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab);
     }
 
@@ -596,15 +603,12 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         if (_storedData.Count == 0)
             return;
 
-        Log.Info("ReviewData");
-
         foreach (ScienceData data in _storedData)
             ReviewDataItem(data);
     }
 
     public void ReviewDataItem(ScienceData data)
     {
-        Log.Info("ReviewDataItem");
         ShowResultDialog(data);
     }
 

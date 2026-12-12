@@ -105,7 +105,6 @@ internal class HullCamera : ModuleScienceExperiment
     private void Start()
     {
         folder = KSPUtil.ApplicationRootPath + "Screenshots/LTech/";
-        Log.Info("folder: " + folder);
     }
 
     private static void SaveMainCamera()
@@ -221,6 +220,7 @@ internal class HullCamera : ModuleScienceExperiment
             return;
 
         _anomalyShown = anomaly;
+        Log.Debug("Anomaly in view: " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName);
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_013"));
     }
 
@@ -283,6 +283,7 @@ internal class HullCamera : ModuleScienceExperiment
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName, expValue.ToString("0.##")));
 
         // Reuse the stock experiment flow with a subject made for this picture
+        Log.Debug("Picture: " + specialExperimentName + expId + ", value " + expValue.ToString("0.##") + ", data scale " + expData.ToString("0.##"));
         experiment.id = specialExperimentName + expId;
         experiment.experimentTitle = expName;
         experiment.baseValue = expValue;
@@ -343,6 +344,7 @@ internal class HullCamera : ModuleScienceExperiment
 
         _tookPic = true;
         _screenshotFile = pngName;
+        Log.Debug("Screenshot: " + pngName);
         ScreenCapture.CaptureScreenshot(pngName, resolution);
     }
 

@@ -43,7 +43,7 @@ Changelog
 		A picture by action group, without looking through the camera, no longer breaks the flight camera
 		Reset in the settings window can now be undone with Cancel
 		Closing the settings window without Save now drops the changes, as its tooltip says
-		Anomaly distance and picture value are shown rounded
+		The picture value is shown rounded
 		A picture taken by action group no longer throws you out of another camera's view
 		Switching directly from one hull camera to another no longer leaves both fighting over the view
 		Fixed typos in the L-Tech difficulty settings
@@ -84,6 +84,8 @@ Changelog
 		other anomaly: the Randolith on every body, the CommNet ground stations, the Kerbin launch sites and the seven anniversary monuments, each with its own results
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
+		Hull cameras no longer have "Detect anomalies": finding anomalies is the Handy Radio Receiver's job.
+		Instead, a message tells you when an anomaly comes into view while looking through the camera
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)

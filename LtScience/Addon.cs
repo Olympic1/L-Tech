@@ -340,7 +340,8 @@ internal class Addon : MonoBehaviour
                     double amtNeeded = SkylabExperiment.ResourceNeeded(experiment, data.processedResource, delta);
 
                     // Take from the Skylab part first, then from the rest of the vessel
-                    double remaining = DrainResource(ppsSkylab, experiment.neededResourceName, amtNeeded);
+                    // With the Infinite Electricity cheat, electric charge is free
+                    double remaining = Utils.IsFreeResource(experiment.neededResourceName) ? 0 : DrainResource(ppsSkylab, experiment.neededResourceName, amtNeeded);
 
                     foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
                     {

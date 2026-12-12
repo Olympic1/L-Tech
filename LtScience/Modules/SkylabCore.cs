@@ -37,14 +37,20 @@ public class SkylabCore : PartModule
     [KSPField]
     public float minCrewScienceExp = 0;
 
-    // In a game the stock settings decide (L-Tech tab, Skylab column); the part cfg values are their defaults
+    // The part's own values, unless the stock settings (L-Tech tab, Skylab column) turn the requirements off or override them
     internal int RequiredCrew
     {
         get
         {
             LTech_1 settings = LTech_1.Current;
 
-            return settings == null ? minimumCrew : settings.crewRequirements ? settings.minimumCrew : 0;
+            if (settings == null)
+                return minimumCrew;
+
+            if (!settings.crewRequirements)
+                return 0;
+
+            return settings.overrideRequirements ? settings.minimumCrew : minimumCrew;
         }
     }
 
@@ -54,7 +60,13 @@ public class SkylabCore : PartModule
         {
             LTech_1 settings = LTech_1.Current;
 
-            return settings == null ? minCrewScienceExp : settings.crewRequirements ? settings.minimumScientistLevels : 0;
+            if (settings == null)
+                return minCrewScienceExp;
+
+            if (!settings.crewRequirements)
+                return 0;
+
+            return settings.overrideRequirements ? settings.minimumScientistLevels : minCrewScienceExp;
         }
     }
 
@@ -121,7 +133,7 @@ public class SkylabCore : PartModule
             }
         }
 
-        // Log.Info("GetCrewTraitTotals, trait: " + kerbalTrait + ",  experience: " + experienceTotals);
+        // Log.Debug("GetCrewTraitTotals, trait: " + kerbalTrait + ",  experience: " + experienceTotals);
 
         return experienceTotals;
     }
@@ -151,7 +163,8 @@ public class SkylabCore : PartModule
 
     public override string GetInfo()
     {
-        return Localizer.Format("#autoLOC_LTech_LabCore_011", RequiredCrew);
+        // Made once when the parts load: the part's own values; the settings can turn them off or override them per game
+        return Localizer.Format("#autoLOC_LTech_LabCore_011", minimumCrew) + "\n" + Localizer.Format("#autoLOC_LTech_LabCore_014", minCrewScienceExp.ToString("0.#"));
     }
 
     #endregion

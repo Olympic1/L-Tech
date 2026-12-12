@@ -46,9 +46,13 @@ public class LTech_1 : GameParameters.CustomParameterNode
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_008", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_008")]
     public int experimentSpeed = 100;
 
-    // Off: any crew can run the experiments. On: the two values below (the Skylab part's defaults: 3 and 2)
+    // Off: any crew can run the experiments. On: the Skylab part's own requirements (its cfg: 3 Kerbals, 2 scientist levels),
+    // or the two values below when overrideRequirements is on
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_009", toolTip = "#autoLOC_LTech_Stock_tt_009")]
     public bool crewRequirements = true;
+
+    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_013", toolTip = "#autoLOC_LTech_Stock_tt_013")]
+    public bool overrideRequirements = false;
 
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_010", minValue = 0, maxValue = 6, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_010")]
     public int minimumCrew = 3;
@@ -66,7 +70,7 @@ public class LTech_1 : GameParameters.CustomParameterNode
     }
 
     /// <summary>
-    /// The speed does not matter with instant experiments; the crew values only while requirements are on
+    /// The speed does not matter with instant experiments; the override only while requirements are on, and the crew values only while both are on
     /// </summary>
     /// <param name="member"></param>
     /// <param name="parameters"></param>
@@ -77,9 +81,11 @@ public class LTech_1 : GameParameters.CustomParameterNode
         {
             case nameof(experimentSpeed):
                 return !instantExperiments;
+            case nameof(overrideRequirements):
+                return crewRequirements;
             case nameof(minimumCrew):
             case nameof(minimumScientistLevels):
-                return crewRequirements;
+                return crewRequirements && overrideRequirements;
             default:
                 return true;
         }

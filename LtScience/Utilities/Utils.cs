@@ -44,6 +44,9 @@ internal static class Utils
     /// <returns></returns>
     internal static double ResourceAvailable(this Part part, string resourceName)
     {
+        if (IsFreeResource(resourceName))
+            return double.PositiveInfinity;
+
         PartResourceDefinition resource = PartResourceLibrary.Instance.GetDefinition(resourceName);
 
         if (resource == null)
@@ -52,6 +55,28 @@ internal static class Utils
         part.GetConnectedResourceTotals(resource.id, out double amount, out double maxAmount);
 
         return amount;
+    }
+
+    /// <summary>
+    /// True when the Infinite Electricity cheat (Alt+F12) makes this resource free
+    /// </summary>
+    /// <param name="resourceName"></param>
+    /// <returns></returns>
+    internal static bool IsFreeResource(string resourceName)
+    {
+        return CheatOptions.InfiniteElectricity && resourceName == "ElectricCharge";
+    }
+
+    /// <summary>
+    /// RequestResource that honours the Infinite Electricity cheat: free electric charge is handed out without draining anything
+    /// </summary>
+    /// <param name="part"></param>
+    /// <param name="resourceName"></param>
+    /// <param name="amount"></param>
+    /// <returns>The amount received</returns>
+    internal static double TakeResource(this Part part, string resourceName, double amount)
+    {
+        return IsFreeResource(resourceName) ? amount : part.RequestResource(resourceName, amount);
     }
 
     #endregion

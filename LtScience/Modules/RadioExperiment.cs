@@ -236,7 +236,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         double needed = ecPerSecond * dt;
 
-        if (needed > 0 && part.RequestResource(EC, needed) < needed * 0.99)
+        if (needed > 0 && part.TakeResource(EC, needed) < needed * 0.99)
         {
             StopScan(Localizer.Format("#autoLOC_LTech_Radio_StopPower"));
             return;
@@ -697,7 +697,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
             return;
         }
 
-        if (part.RequestResource(EC, (double)signalSearchCost) < signalSearchCost * 0.99)
+        if (part.TakeResource(EC, signalSearchCost) < signalSearchCost * 0.99)
         {
             Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NoPower"));
             return;

@@ -297,7 +297,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             double amtNeeded = ResourceNeeded(experiment, status.processedResource, delta);
 
             if (amtNeeded > 0)
-                status.processedResource += part.RequestResource(experiment.neededResourceName, amtNeeded);
+                status.processedResource += part.TakeResource(experiment.neededResourceName, amtNeeded);
 
             if (status.processedResource >= experiment.resourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
                 StartCoroutine(CancelWarp());

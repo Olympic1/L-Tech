@@ -28,6 +28,7 @@ Changelog
 		An open Skylab window can no longer start an experiment after the crew left (the reason is shown)
 		The Skylab window shows the situation of its own vessel, for every situation
 		With both KCT options off, the KCT efficiency multiplier is no longer applied, as its tooltip says
+		The Infinite Electricity cheat now also covers the Skylab experiments that use ElectricCharge (also in the background) and the radios
 	Hull camera and settings fixes:
 		Take picture has its own part menu button and action (the stock Deploy one was registered twice, log: "Action 'DeployExperiment' already defined",
 		and could skip the film check and the screenshot); re-assign camera action groups on existing craft

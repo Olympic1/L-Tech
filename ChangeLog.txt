@@ -76,7 +76,8 @@ Changelog
 		Handy Radio Receiver: search for signals. Points to the nearest anomaly within 100 km (strength, bearing, rough distance),
 		to find it and take its picture
 		Radio-Spyatron: radio traffic. Listen to the other vessels and ground stations around you; more transmitters give more data
-		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Eeloo)
+		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Vall), and photo experiments for every
+		other anomaly: the Randolith on every body, the CommNet ground stations, the Kerbin launch sites and the seven anniversary monuments, each with its own results
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)

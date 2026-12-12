@@ -58,6 +58,8 @@ Changelog
 		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed
 		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable
 	User interface:
+		Stock difficulty settings: the L-Tech tab has a General and a Kerbal Construction Time column with headings;
+		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)
 		Closing the settings or Skylab window with Escape switches the toolbar button / part menu back (Escape on settings = Cancel)
 		Leaving the camera view keeps the zoom and angle the flight camera had before
 		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2)

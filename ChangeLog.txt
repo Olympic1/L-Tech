@@ -70,6 +70,7 @@ Changelog
 		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2)
 		The 'Use alternate skin' setting is removed; the settings window now opens centered
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
+		The Skylab window shows what each experiment uses, for example "Grow crystals (600 Electric Charge)"
 	Content:
 		Radios have their own module: listening takes time (longer when farther away) and uses ElectricCharge
 		Like a stock antenna transmitting, a radio extends its antenna by itself to listen and retracts it again when done

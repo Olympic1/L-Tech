@@ -195,7 +195,8 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         Events["ScanRadioWavesEvent"].guiActive = idle;
         Events["RadioAstronomyEvent"].guiActive = idle && !string.IsNullOrEmpty(astronomyExperimentID);
         Events["SearchSignalsEvent"].guiActive = signalFinder;
-        Events["RadioTrafficEvent"].guiActive = idle && !string.IsNullOrEmpty(trafficExperimentID);
+        // Radio traffic listens to the CommNet network: hidden when CommNet is off in the difficulty settings
+        Events["RadioTrafficEvent"].guiActive = idle && !string.IsNullOrEmpty(trafficExperimentID) && CommNetScenario.CommNetEnabled;
         Events["StopListeningEvent"].guiActive = !idle;
         Events["ReviewDataEvent"].active = _storedData.Count > 0;
         Events["EvaCollect"].active = _storedData.Count > 0;
@@ -380,7 +381,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     [KSPAction("#autoLOC_LTech_Radio_Traffic")]
     public void RadioTrafficAction(KSPActionParam param)
     {
-        if (!string.IsNullOrEmpty(trafficExperimentID))
+        if (!string.IsNullOrEmpty(trafficExperimentID) && CommNetScenario.CommNetEnabled)
             WithAntenna(StartTraffic);
     }
 

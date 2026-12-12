@@ -33,11 +33,6 @@ internal class WindowSkylab : MonoBehaviour
     private const float ButtonHeight = 30f;
 
     /// <summary>
-    /// Shared by all Skylab windows; null until the first window takes the game setting
-    /// </summary>
-    internal static bool? exitWarpWhenDone;
-
-    /// <summary>
     /// Cancel takes two clicks: the first arms it for 5 seconds (real time, so warp does not skip it)
     /// </summary>
     private bool _clickToCancel;
@@ -49,8 +44,6 @@ internal class WindowSkylab : MonoBehaviour
 
     private void Start()
     {
-        exitWarpWhenDone ??= HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone;
-
         GameEvents.onHideUI.Add(OnHideUI);
         GameEvents.onShowUI.Add(OnShowUI);
         Spawn();
@@ -83,7 +76,9 @@ internal class WindowSkylab : MonoBehaviour
         var rows = new List<DialogGUIBase>
         {
             new DialogGUILabel(SituationText, true),
-            new DialogGUIToggle(() => exitWarpWhenDone ?? true, Localizer.Format("#autoLOC_LTech_Skylab_009"), b => exitWarpWhenDone = b),
+
+            // Same setting as in the L-Tech settings window; saved at once
+            new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Skylab_009"), Settings.SetExitWarpWhenDone),
             new DialogGUISpace(6)
         };
 

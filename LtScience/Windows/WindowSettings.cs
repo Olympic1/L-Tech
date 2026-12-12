@@ -125,6 +125,14 @@ internal static class WindowSettings
                 },
                 new DialogGUISpace(6),
 
+                // Skylab
+                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_013") + "</b>", true),
+                new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_012"), b => Settings.exitWarpWhenDone = b)
+                {
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_012")
+                },
+                new DialogGUISpace(6),
+
                 // Buttons
                 new DialogGUIHorizontalLayout(
                     new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_009"), OnSave, false)

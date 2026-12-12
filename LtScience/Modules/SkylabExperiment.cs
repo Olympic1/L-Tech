@@ -319,7 +319,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// <summary>
     /// The toggle in the Skylab window wins; until it is opened, the game setting is used
     /// </summary>
-    private static bool ExitWarpWhenDone => WindowSkylab.exitWarpWhenDone ?? HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone;
+    private static bool ExitWarpWhenDone => Settings.exitWarpWhenDone;
 
     /// <summary>
     /// Landed at a named place (launch pad, runway...) or the biome below the vessel

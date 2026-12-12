@@ -38,10 +38,6 @@ public class LTech_1 : GameParameters.CustomParameterNode
     public override int SectionOrder => 1;
     public override bool HasPresets => false;
 
-    // Titles and tooltips are localization keys; the settings screen translates them
-    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_003", toolTip = "#autoLOC_LTech_Stock_tt_003")]
-    public bool exitWarpWhenDone = true;
-
     // Done as soon as the resource is there: the whole amount is used at once
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_007", toolTip = "#autoLOC_LTech_Stock_tt_007")]
     public bool instantExperiments = false;

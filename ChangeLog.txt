@@ -45,6 +45,7 @@ Changelog
 		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2)
 		The 'Use alternate skin' setting is removed; the settings window now opens centered
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
+		The Skylab window shows what each experiment uses, for example "Grow crystals (600 Electric Charge)"
 		Closing the settings or Skylab window with Escape switches the toolbar button / part menu back (Escape on settings = Cancel)
 		Stock difficulty settings: the L-Tech tab has Skylab, Radio and Kerbal Construction Time columns with headings;
 		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)

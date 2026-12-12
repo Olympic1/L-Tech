@@ -188,8 +188,13 @@ internal class WindowSkylab : MonoBehaviour
 
         ExpStatus status = RunningStatus(e);
 
+        // Not running: what it will use, e.g. "Grow crystals (600 Electric Charge)"
         if (status == null)
-            return e.label;
+        {
+            string resourceName = PartResourceLibrary.Instance.GetDefinition(e.neededResourceName)?.displayName ?? e.neededResourceName;
+
+            return Localizer.Format("#autoLOC_LTech_Skylab_017", e.label, e.resourceAmtRequired.ToString("0.##"), resourceName);
+        }
 
         double percent = Percent(e, status);
 

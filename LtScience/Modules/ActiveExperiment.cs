@@ -53,12 +53,12 @@ internal class ActiveExperiment
     /// Identifies where an experiment runs: experiment, body, situation and (only when the experiment's biomeMask makes the biome relevant in this situation) biome.
     /// Returns null when the experiment cannot run in this situation at all.
     /// </summary>
-    /// <param name="expid"></param>
-    public string KeyUnpacked(string expid)
+    /// <param name="expId"></param>
+    public string KeyUnpacked(string expId)
     {
         InitExperiments();
 
-        if (!experiments.TryGetValue(expid, out Experiment e))
+        if (!experiments.TryGetValue(expId, out Experiment e))
             return null;
 
         var sit = "";
@@ -71,13 +71,13 @@ internal class ActiveExperiment
             sit = expSit.ToString();
         }
 
-        string biome = IsBiomeRelevant(expid, expSit) ? biomeSit ?? "" : "";
+        string biome = IsBiomeRelevant(expId, expSit) ? biomeSit ?? "" : "";
 
-        return expid + ":" + bodyName + ":" + sit + ":" + biome;
+        return expId + ":" + bodyName + ":" + sit + ":" + biome;
     }
 
-    internal static bool IsBiomeRelevant(string expid, ExperimentSituations sit)
+    internal static bool IsBiomeRelevant(string expId, ExperimentSituations sit)
     {
-        return experiments.TryGetValue(expid, out Experiment e) && (e.biomeMask & (uint)sit) != 0;
+        return experiments.TryGetValue(expId, out Experiment e) && (e.biomeMask & (uint)sit) != 0;
     }
 }

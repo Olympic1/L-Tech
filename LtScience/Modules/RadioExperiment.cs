@@ -209,10 +209,15 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         ProcessPending();
         UpdateEvents();
 
-        if (_scan == ScanKind.None)
-            status = Localizer.Format(IsDeployed() ? "#autoLOC_LTech_Radio_Ready" : "#autoLOC_LTech_Radio_Retracted");
-        else
+        // Our own antenna status; the animation module's "Status: Locked" is hidden in the part cfg (showStatus = false)
+        if (_scan != ScanKind.None)
             status = Localizer.Format("#autoLOC_LTech_Radio_Listening", (_duration > 0 ? 100 * _progress / _duration : 100).ToString("0"));
+        else if (_pendingAction != null)
+            status = Localizer.Format("#autoLOC_LTech_Radio_Extending");
+        else if (_antenna != null && _antenna.IsMoving())
+            status = Localizer.Format("#autoLOC_LTech_Radio_Moving");
+        else
+            status = Localizer.Format(IsDeployed() ? "#autoLOC_LTech_Radio_Ready" : "#autoLOC_LTech_Radio_Retracted");
     }
 
     /// <summary>

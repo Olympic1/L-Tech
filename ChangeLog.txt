@@ -62,7 +62,7 @@ Changelog
 		Stock difficulty settings: the L-Tech tab has Skylab, Radio and Kerbal Construction Time columns with headings;
 		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)
 		New settings: instant Skylab experiments (the resource is still used), Skylab experiment speed, crew requirements
-		(on/off, minimum crew and scientist levels) and radio listening time
+		(on/off; the Skylab's own 3 Kerbals and 2 scientist levels, or your own values with "Override Skylab requirements") and radio listening time
 		"Stop warp when completed" moved from the difficulty settings to the L-Tech settings window (for all saves, saved in Settings.cfg);
 		the toggle in the Skylab window is the same setting and is now remembered
 		Closing the settings or Skylab window with Escape switches the toolbar button / part menu back (Escape on settings = Cancel)

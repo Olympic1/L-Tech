@@ -37,6 +37,27 @@ public class SkylabCore : PartModule
     [KSPField]
     public float minCrewScienceExp = 0;
 
+    // In a game the stock settings decide (L-Tech tab, Skylab column); the part cfg values are their defaults
+    internal int RequiredCrew
+    {
+        get
+        {
+            LTech_1 settings = LTech_1.Current;
+
+            return settings == null ? minimumCrew : settings.crewRequirements ? settings.minimumCrew : 0;
+        }
+    }
+
+    internal float RequiredScientistLevels
+    {
+        get
+        {
+            LTech_1 settings = LTech_1.Current;
+
+            return settings == null ? minCrewScienceExp : settings.crewRequirements ? settings.minimumScientistLevels : 0;
+        }
+    }
+
     [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_LTech_LabCore_001")]
     public string status = string.Empty;
 
@@ -49,17 +70,20 @@ public class SkylabCore : PartModule
     /// </summary>
     private void UpdateUI()
     {
-        if (minimumCrew > 0 && part.protoModuleCrew.Count < minimumCrew)
+        int requiredCrew = RequiredCrew;
+
+        if (requiredCrew > 0 && part.protoModuleCrew.Count < requiredCrew)
         {
-            status = Localizer.Format("#autoLOC_LTech_LabCore_005", part.protoModuleCrew.Count, minimumCrew);
+            status = Localizer.Format("#autoLOC_LTech_LabCore_005", part.protoModuleCrew.Count, requiredCrew);
             return;
         }
 
         float total = GetCrewScientistTotals();
+        float requiredLevels = RequiredScientistLevels;
 
-        if (total < minCrewScienceExp)
+        if (total < requiredLevels)
         {
-            status = Localizer.Format("#autoLOC_LTech_LabCore_013", total, minCrewScienceExp);
+            status = Localizer.Format("#autoLOC_LTech_LabCore_013", total, requiredLevels);
             return;
         }
 
@@ -127,7 +151,7 @@ public class SkylabCore : PartModule
 
     public override string GetInfo()
     {
-        return Localizer.Format("#autoLOC_LTech_LabCore_011", minimumCrew);
+        return Localizer.Format("#autoLOC_LTech_LabCore_011", RequiredCrew);
     }
 
     #endregion

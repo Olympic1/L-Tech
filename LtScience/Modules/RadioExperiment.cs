@@ -349,8 +349,12 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     private double Duration(double distance)
     {
         double seconds = durationFactor * Math.Sqrt(Math.Max(0, distance) / 1000.0);
+        seconds = Math.Min(maxDuration, Math.Max(minDuration, seconds));
 
-        return Math.Min(maxDuration, Math.Max(minDuration, seconds));
+        // Listening time setting (L-Tech tab, Radio column), after the part's bounds
+        LTech_3 settings = LTech_3.Current;
+
+        return settings != null ? seconds * settings.listeningTime / 100.0 : seconds;
     }
 
     /// <summary>

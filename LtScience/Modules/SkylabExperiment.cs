@@ -170,7 +170,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// <returns></returns>
     private bool LabReady()
     {
-        return skylabcoreModule != null && part.protoModuleCrew.Count >= skylabcoreModule.minimumCrew && !Utils.CheckBoring(vessel) && skylabcoreModule.GetCrewScientistTotals() >= skylabcoreModule.minCrewScienceExp;
+        return skylabcoreModule != null && part.protoModuleCrew.Count >= skylabcoreModule.RequiredCrew && !Utils.CheckBoring(vessel) && skylabcoreModule.GetCrewScientistTotals() >= skylabcoreModule.RequiredScientistLevels;
     }
 
     /// <summary>
@@ -248,14 +248,22 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
     /// <summary>
     /// Resource use for a time span, shared with the background processing in Addon.
-    /// The KCT adjustment speeds up (or slows down) the use, capped at what is still needed.
+    /// The speed setting and the KCT adjustment speed up (or slow down) the use, capped at what is still needed.
+    /// With instant experiments everything still needed is asked for at once.
     /// </summary>
     internal static double ResourceNeeded(Experiment experiment, double processedResource, double deltaTime)
     {
-        double resourceRequest = deltaTime / Planetarium.fetch.fixedDeltaTime;
-        double amount = experiment.resourceUsageRate * resourceRequest * KCT_Interface.ResearchTimeAdjustment();
+        double stillNeeded = experiment.resourceAmtRequired - processedResource;
+        LTech_1 settings = LTech_1.Current;
 
-        return Math.Max(0, Math.Min(amount, experiment.resourceAmtRequired - processedResource));
+        if (settings != null && settings.instantExperiments)
+            return Math.Max(0, stillNeeded);
+
+        double speed = settings != null ? settings.experimentSpeed / 100.0 : 1.0;
+        double resourceRequest = deltaTime / Planetarium.fetch.fixedDeltaTime;
+        double amount = experiment.resourceUsageRate * resourceRequest * speed * KCT_Interface.ResearchTimeAdjustment();
+
+        return Math.Max(0, Math.Min(amount, stillNeeded));
     }
 
     /// <summary>

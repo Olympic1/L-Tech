@@ -24,7 +24,7 @@ using UnityEngine;
 namespace LtScience.Modules;
 
 /// <summary>
-/// External camera part: switches the flight camera to the part's view, takes a screenshot as a science experiment (more science when an anomaly is in view), and can detect anomalies.
+/// External camera part: switches the flight camera to the part's view, takes a screenshot as a science experiment (more science when an anomaly is in view), and tells you when an anomaly is in view.
 /// </summary>
 internal class HullCamera : ModuleScienceExperiment
 {
@@ -85,6 +85,10 @@ internal class HullCamera : ModuleScienceExperiment
     private bool _takingPic;
     private bool _tookPic;
     private float _timer;
+
+    // Anomaly hint while looking through the camera: checked once a second, shown once per anomaly that comes into view
+    private float _nextViewCheck;
+    private PQSSurfaceObject _anomalyShown;
 
     /// <summary>
     /// The vessel whose destroy event we listen to (a part can change vessel by docking or decoupling)
@@ -178,31 +182,46 @@ internal class HullCamera : ModuleScienceExperiment
 
         _currentCamera = this;
         ltCamActive = true;
+        _anomalyShown = null;
     }
 
     /// <summary>
-    /// Shows the nearest anomaly on the current body and its distance
+    /// The nearest anomaly when it is within photo range (2.5 km) and in front of the camera; also its distance and how well it is aimed at (above 1)
     /// </summary>
-    private void DetectAnomalies()
+    private bool AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double targetAngleTo)
     {
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_001"));
-        var anomalies = vessel.mainBody.pqsSurfaceObjects;
+        targetAngleTo = 0;
+        GetClosestAnomaly(vessel.mainBody.pqsSurfaceObjects, out nearest, out anomaly);
 
-        if (anomalies != null)
-        {
-            GetClosestAnomaly(anomalies, out double nearest, out PQSSurfaceObject anomaly);
+        if (anomaly == null || nearest >= 2500)
+            return false;
 
-            if (anomaly != null)
-            {
-                // The internal name is logged: photo experiments are defined as photo-<body>-<internal name>
-                Log.Info("Nearest anomaly: " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName);
-                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_002", DisplayName(anomaly), nearest.ToString("N0")));
-            }
-        }
-        else
+        targetAngleTo = Vector3d.Dot(part.transform.up + cameraForward, (anomaly.transform.position - FlightGlobals.ship_position).normalized);
+
+        return targetAngleTo > 1;
+    }
+
+    /// <summary>
+    /// While looking through the camera: a message when an anomaly comes into view, without saying what or where it is (finding it is the radio's job)
+    /// </summary>
+    private void CheckAnomalyInView()
+    {
+        if (UnityEngine.Time.realtimeSinceStartup < _nextViewCheck)
+            return;
+
+        _nextViewCheck = UnityEngine.Time.realtimeSinceStartup + 1f;
+
+        if (!AnomalyInView(out PQSSurfaceObject anomaly, out _, out _))
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_003"));
+            _anomalyShown = null;
+            return;
         }
+
+        if (anomaly == _anomalyShown)
+            return;
+
+        _anomalyShown = anomaly;
+        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_013"));
     }
 
     /// <summary>
@@ -248,25 +267,17 @@ internal class HullCamera : ModuleScienceExperiment
         float expValue = picScienceVal;
         float expData = picDataVal;
 
-        var anomalies = vessel.mainBody.pqsSurfaceObjects;
-        GetClosestAnomaly(anomalies, out double nearest, out PQSSurfaceObject anomaly);
-
-        if (anomaly != null && nearest < 2500)
+        if (AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double targetAngleTo))
         {
-            double targetAngleTo = Vector3d.Dot(part.transform.up + cameraForward, (anomaly.transform.position - FlightGlobals.ship_position).normalized);
+            expId = $"{vessel.mainBody.name}-{anomaly.SurfaceObjectName}";
+            expValue = (float)(Math.Abs(2500.0 - nearest) * (targetAngleTo - 1.0) / 100.0) * picScienceVal;
+            expName = DisplayName(anomaly);
 
-            if (targetAngleTo > 1)
-            {
-                expId = $"{vessel.mainBody.name}-{anomaly.SurfaceObjectName}";
-                expValue = (float)(Math.Abs(2500.0 - nearest) * (targetAngleTo - 1.0) / 100.0) * picScienceVal;
-                expName = DisplayName(anomaly);
+            // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
+            if (ResearchAndDevelopment.GetExperiment(specialExperimentName + expId) == null)
+                Log.Warning("No photo experiment defined for anomaly " + expId + " (" + specialExperimentName + expId + ")");
 
-                // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
-                if (ResearchAndDevelopment.GetExperiment(specialExperimentName + expId) == null)
-                    Log.Warning("No photo experiment defined for anomaly " + expId + " (" + specialExperimentName + expId + ")");
-                
-                expData = 20f * picDataVal;
-            }
+            expData = 20f * picDataVal;
         }
 
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName, expValue.ToString("0.##")));
@@ -352,12 +363,6 @@ internal class HullCamera : ModuleScienceExperiment
         BeginPic();
     }
 
-    [KSPEvent(guiActive = true, guiName = "#autoLOC_LTech_Hullcam_008")]
-    public void DetectAnomaliesEvent()
-    {
-        DetectAnomalies();
-    }
-
     #endregion
 
     #region KSP Actions
@@ -372,12 +377,6 @@ internal class HullCamera : ModuleScienceExperiment
     public void TakePictureAction(KSPActionParam param)
     {
         BeginPic();
-    }
-
-    [KSPAction("#autoLOC_LTech_Hullcam_008")]
-    public void DetectAnomaliesAction(KSPActionParam param)
-    {
-        DetectAnomalies();
     }
 
     #endregion
@@ -444,7 +443,6 @@ internal class HullCamera : ModuleScienceExperiment
 
             Events["ActivateCameraEvent"].guiActive = false;
             Events["TakePictureEvent"].guiActive = false;
-            Events["DetectAnomaliesEvent"].guiActive = false;
             ltCamActive = false;
             CleanUp();
 
@@ -482,6 +480,7 @@ internal class HullCamera : ModuleScienceExperiment
         _cam.SetFoV(cameraFoV);
         Camera.main.nearClipPlane = cameraClip;
 
+        CheckAnomalyInView();
         OnFixedUpdate();
     }
 
@@ -509,7 +508,6 @@ internal class HullCamera : ModuleScienceExperiment
         {
             Events["ActivateCameraEvent"].guiActive = false;
             Events["TakePictureEvent"].guiActive = false;
-            Events["DetectAnomaliesEvent"].guiActive = false;
         }
 
         base.OnStart(state);

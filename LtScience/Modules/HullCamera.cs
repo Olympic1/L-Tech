@@ -185,19 +185,29 @@ internal class HullCamera : ModuleScienceExperiment
     }
 
     /// <summary>
-    /// The nearest anomaly when it is within photo range (2.5 km) and in front of the camera; also its distance and how well it is aimed at (above 1)
+    /// The nearest anomaly when it is within photo range (2.5 km) and inside the camera's view; also its distance and how well it is aimed at
+    /// (0 at the edge of the view, 1 dead centre)
     /// </summary>
-    private bool AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double targetAngleTo)
+    private bool AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double aim)
     {
-        targetAngleTo = 0;
+        aim = 0;
         GetClosestAnomaly(vessel.mainBody.pqsSurfaceObjects, out nearest, out anomaly);
 
         if (anomaly == null || nearest >= 2500)
             return false;
 
-        targetAngleTo = Vector3d.Dot(part.transform.up + cameraForward, (anomaly.transform.position - FlightGlobals.ship_position).normalized);
+        // Where the camera looks, as set up in FixedUpdate: cameraPosition and cameraForward are local to the camera transform
+        Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) ?? part.transform : part.transform;
+        Vector3d eye = mount.TransformPoint(cameraPosition);
+        Vector3d look = mount.TransformDirection(cameraForward).normalized;
+        Vector3d toAnomaly = ((Vector3d)anomaly.transform.position - eye).normalized;
 
-        return targetAngleTo > 1;
+        // Inside the field of view (half of it to each side, at least 15 degrees for very narrow lenses)
+        double halfView = Math.Max(15.0, cameraFoV / 2.0);
+        double angle = Vector3d.Angle(look, toAnomaly);
+        aim = 1.0 - angle / halfView;
+
+        return angle < halfView;
     }
 
     /// <summary>
@@ -267,10 +277,11 @@ internal class HullCamera : ModuleScienceExperiment
         float expValue = picScienceVal;
         float expData = picDataVal;
 
-        if (AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double targetAngleTo))
+        if (AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double aim))
         {
             expId = $"{vessel.mainBody.name}-{anomaly.SurfaceObjectName}";
-            expValue = (float)(Math.Abs(2500.0 - nearest) * (targetAngleTo - 1.0) / 100.0) * picScienceVal;
+            // Up to 10 times a plain picture: close by and well aimed (at least a plain picture's worth)
+            expValue = Math.Max(1f, (float)((2500.0 - nearest) / 2500.0 * aim * 10.0)) * picScienceVal;
             expName = DisplayName(anomaly);
 
             // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
@@ -278,7 +289,10 @@ internal class HullCamera : ModuleScienceExperiment
                 Log.Warning("No photo experiment defined for anomaly " + expId + " (" + specialExperimentName + expId + ")");
 
             expData = 20f * picDataVal;
+            Log.Debug("Anomaly in the picture: " + expId + ", " + nearest.ToString("0") + " m, aim " + aim.ToString("0.00"));
         }
+        else if (anomaly != null && nearest < 2500)
+            Log.Debug("Anomaly " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName + " is " + nearest.ToString("0") + " m away but not in view (aim " + aim.ToString("0.00") + ")");
 
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName, expValue.ToString("0.##")));
 

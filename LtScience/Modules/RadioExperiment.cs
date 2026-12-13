@@ -1,0 +1,458 @@
+/*
+ * L-Tech Scientific Industries Continued
+ * Copyright © 2015-2018, Arne Peirs (Olympic1)
+ * Copyright © 2016-2018, Jonathan Bayer (linuxgurugamer)
+ *
+ * Kerbal Space Program is Copyright © 2011-2018 Squad. See https://kerbalspaceprogram.com/.
+ * This project is in no way associated with nor endorsed by Squad.
+ *
+ * This file is part of Olympic1's L-Tech (Continued). Original author of L-Tech is 'ludsoe' on the KSP Forums.
+ * This file was not part of the original L-Tech but was written by Arne Peirs.
+ * Copyright © 2015-2018, Arne Peirs (Olympic1)
+ *
+ * Continues to be licensed under the MIT License.
+ * See <https://opensource.org/licenses/MIT> for full details.
+ */
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using KSP.Localization;
+using LtScience.Utilities;
+using UnityEngine;
+
+namespace LtScience.Modules
+{
+    /// <summary>
+    /// Radio antenna / receiver. Listening only works with the antenna extended, takes time (longer
+    /// for farther sources) and uses ElectricCharge while it runs. Results are stored in the part,
+    /// like a science container.
+    /// </summary>
+    public class RadioExperiment : PartModule, IScienceDataContainer
+    {
+        private const string SCIENCE_DATA = "ScienceData";
+        private const string SCAN = "RadioScan";
+        private const string EC = "ElectricCharge";
+
+        #region Config
+
+        // Listening to the body the vessel is at
+        [KSPField]
+        public string experimentID = "radioWaves";
+
+        // ElectricCharge per second while listening
+        [KSPField]
+        public float ecPerSecond = 1f;
+
+        // Listening time: durationFactor * sqrt(distance in km), between minDuration and maxDuration seconds.
+        // The square root keeps far sources slower than near ones without making them take hours.
+        [KSPField]
+        public float durationFactor = 0.0457f;
+
+        [KSPField]
+        public float minDuration = 5f;
+
+        [KSPField]
+        public float maxDuration = 600f;
+
+        // Share of the science value a transmission gives
+        [KSPField]
+        public float xmitDataScalar = 1f;
+
+        #endregion
+
+        [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Radio_Status")]
+        public string status = string.Empty;
+
+        // What is being listened to; persisted, so a scan continues after a save or vessel switch
+        private enum ScanKind { None, Local }
+
+        private ScanKind _scan = ScanKind.None;
+        private double _progress;
+        private double _duration;
+        private string _bodyName = string.Empty;
+        private ExperimentSituations _situation;
+        private string _biome = string.Empty;
+        private double _lastUT;
+
+        private readonly List<ScienceData> _storedData = new List<ScienceData>();
+        private ModuleAnimateGeneric _antenna;
+
+        #region Part module
+
+        public override void OnStart(StartState state)
+        {
+            _antenna = part.FindModuleImplementing<ModuleAnimateGeneric>();
+            // Time while the vessel was not loaded does not count: no power was used then
+            _lastUT = Planetarium.GetUniversalTime();
+            UpdateEvents();
+        }
+
+        public override void OnSave(ConfigNode node)
+        {
+            foreach (ScienceData data in _storedData)
+                data.Save(node.AddNode(SCIENCE_DATA));
+
+            if (_scan != ScanKind.None)
+            {
+                ConfigNode scan = node.AddNode(SCAN);
+                scan.AddValue("kind", _scan.ToString());
+                scan.AddValue("progress", _progress);
+                scan.AddValue("duration", _duration);
+                scan.AddValue("body", _bodyName);
+                scan.AddValue("situation", _situation.ToString());
+                scan.AddValue("biome", _biome);
+            }
+        }
+
+        public override void OnLoad(ConfigNode node)
+        {
+            _storedData.Clear();
+            foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
+                _storedData.Add(new ScienceData(dataNode));
+
+            _scan = ScanKind.None;
+            ConfigNode scan = node.GetNode(SCAN);
+            if (scan != null)
+            {
+                scan.TryGetEnum("kind", ref _scan, ScanKind.None);
+                scan.TryGetValue("progress", ref _progress);
+                scan.TryGetValue("duration", ref _duration);
+                scan.TryGetValue("body", ref _bodyName);
+                scan.TryGetEnum("situation", ref _situation, ExperimentSituations.InSpaceHigh);
+                scan.TryGetValue("biome", ref _biome);
+            }
+        }
+
+        public override string GetInfo()
+        {
+            return Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
+        }
+
+        // Part menu: only the actions that make sense right now
+        private void UpdateEvents()
+        {
+            bool idle = _scan == ScanKind.None;
+            Events["ScanRadioWavesEvent"].guiActive = idle;
+            Events["StopListeningEvent"].guiActive = !idle;
+            Events["ReviewDataEvent"].active = _storedData.Count > 0;
+            Events["EvaCollect"].active = _storedData.Count > 0;
+        }
+
+        public void Update()
+        {
+            if (!HighLogic.LoadedSceneIsFlight)
+                return;
+
+            UpdateEvents();
+            if (_scan == ScanKind.None)
+                status = Localizer.Format(IsDeployed() ? "#autoLOC_LTech_Radio_Ready" : "#autoLOC_LTech_Radio_Retracted");
+            else
+                status = Localizer.Format("#autoLOC_LTech_Radio_Listening", (_duration > 0 ? 100 * _progress / _duration : 100).ToString("0"));
+        }
+
+        // Advances the scan by the game time since the last update, using power for it
+        public void FixedUpdate()
+        {
+            if (!HighLogic.LoadedSceneIsFlight || vessel == null)
+                return;
+
+            double now = Planetarium.GetUniversalTime();
+            double dt = now - _lastUT;
+            _lastUT = now;
+            if (_scan == ScanKind.None || dt <= 0)
+                return;
+
+            if (!IsDeployed())
+            {
+                StopScan("#autoLOC_LTech_Radio_StopRetracted");
+                return;
+            }
+
+            string reason = ScanStillValid();
+            if (reason != null)
+            {
+                StopScan(reason);
+                return;
+            }
+
+            double needed = ecPerSecond * dt;
+            if (needed > 0 && part.RequestResource(EC, needed) < needed * 0.99)
+            {
+                StopScan("#autoLOC_LTech_Radio_StopPower");
+                return;
+            }
+
+            _progress += dt;
+            if (_progress >= _duration)
+                CompleteScan();
+        }
+
+        #endregion
+
+        #region Part menu and actions
+
+        [KSPEvent(guiActive = true, guiName = "#autoLOC_LTech_Radio_Experiment")]
+        public void ScanRadioWavesEvent()
+        {
+            StartLocalScan();
+        }
+
+        [KSPAction("#autoLOC_LTech_Radio_Experiment")]
+        public void ScanRadioWavesAction(KSPActionParam param)
+        {
+            StartLocalScan();
+        }
+
+        [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Stop")]
+        public void StopListeningEvent()
+        {
+            StopScan(null);
+        }
+
+        [KSPEvent(active = true, guiActive = true, guiName = "#autoLOC_502204")]
+        public void ReviewDataEvent()
+        {
+            ReviewData();
+        }
+
+        // A kerbal on EVA takes all results into its own science container
+        [KSPEvent(active = true, externalToEVAOnly = true, guiActive = false, guiActiveUnfocused = true, guiName = "#autoLOC_6004057", unfocusedRange = 2f)]
+        public void EvaCollect()
+        {
+            ModuleScienceContainer evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>().FirstOrDefault();
+            // StoreData calls our DumpData for each result it takes; what it refuses (a repeat) stays here
+            if (evaCont != null && _storedData.Count > 0)
+                evaCont.StoreData(new List<IScienceDataContainer> { this }, false);
+        }
+
+        #endregion
+
+        #region Listening
+
+        // Fully extended and not moving (parts without an animation are always ready)
+        private bool IsDeployed()
+        {
+            return _antenna == null || (_antenna.animTime >= 0.99f && !_antenna.IsMoving());
+        }
+
+        // Longer for farther sources: durationFactor * sqrt(km), within the configured bounds
+        private double Duration(double distance)
+        {
+            double seconds = durationFactor * Math.Sqrt(Math.Max(0, distance) / 1000.0);
+            return Math.Min(maxDuration, Math.Max(minDuration, seconds));
+        }
+
+        // Landed at a named place (launch pad, runway...) or the biome below the vessel
+        private string CurrentBiome()
+        {
+            if (!string.IsNullOrEmpty(vessel.landedAt))
+                return Vessel.GetLandedAtString(vessel.landedAt);
+            return ScienceUtil.GetExperimentBiome(vessel.mainBody, vessel.latitude, vessel.longitude);
+        }
+
+        // The common checks before listening: idle, antenna out, some power
+        private bool CanStart()
+        {
+            if (_scan != ScanKind.None)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Busy"));
+                return false;
+            }
+            if (!IsDeployed())
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NotDeployed"));
+                return false;
+            }
+            if (Utils.ResourceAvailable(part, EC) < ecPerSecond)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NoPower"));
+                return false;
+            }
+            return true;
+        }
+
+        private void BeginScan(ScanKind kind, CelestialBody body, ExperimentSituations situation, string biome, double duration, string sourceName)
+        {
+            _scan = kind;
+            _bodyName = body.bodyName;
+            _situation = situation;
+            _biome = biome ?? string.Empty;
+            _progress = 0;
+            _duration = duration;
+            _lastUT = Planetarium.GetUniversalTime();
+
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Started", sourceName, FormatDuration(duration), (ecPerSecond * duration).ToString("0")));
+        }
+
+        // Radio waves of the body the vessel is at; the closer to the surface, the shorter
+        private void StartLocalScan()
+        {
+            if (!CanStart())
+                return;
+
+            ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(experimentID);
+            if (exp == null)
+            {
+                Log.Error("RadioExperiment: experiment " + experimentID + " is not defined.");
+                return;
+            }
+
+            ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
+            if (!exp.IsAvailableWhile(situation, vessel.mainBody))
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_007", situation.displayDescription()));
+                return;
+            }
+
+            string biome = exp.BiomeIsRelevantWhile(situation) ? CurrentBiome() : string.Empty;
+            BeginScan(ScanKind.Local, vessel.mainBody, situation, biome, Duration(vessel.altitude), vessel.mainBody.displayName);
+        }
+
+        // Null while the scan can go on, else the message key of why it stops
+        private string ScanStillValid()
+        {
+            switch (_scan)
+            {
+                case ScanKind.Local:
+                    bool sameBiome = string.IsNullOrEmpty(_biome) || CurrentBiome() == _biome;
+                    return vessel.mainBody.bodyName == _bodyName && ScienceUtil.GetExperimentSituation(vessel) == _situation && sameBiome
+                        ? null : "#autoLOC_LTech_Radio_StopSituation";
+                default:
+                    return null;
+            }
+        }
+
+        private void StopScan(string messageKey)
+        {
+            _scan = ScanKind.None;
+            _progress = 0;
+            if (messageKey != null)
+                Utils.DisplayScreenMsg(Localizer.Format(messageKey));
+        }
+
+        private void CompleteScan()
+        {
+            ScanKind kind = _scan;
+            _scan = ScanKind.None;
+            _progress = 0;
+
+            CelestialBody body = FlightGlobals.GetBodyByName(_bodyName);
+            if (body == null)
+                return;
+
+            switch (kind)
+            {
+                case ScanKind.Local:
+                    StoreResult(experimentID, body, _situation, _biome, 1f, null);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Turns a finished scan into science data for the subject (experiment, body, situation, biome),
+        /// with <paramref name="dataFactor"/> of the experiment's full data amount, and shows the result dialog.
+        /// </summary>
+        private void StoreResult(string expId, CelestialBody body, ExperimentSituations situation, string biome, float dataFactor, string title)
+        {
+            ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(expId);
+            if (exp == null)
+            {
+                Log.Error("RadioExperiment: experiment " + expId + " is not defined.");
+                return;
+            }
+
+            string displayBiome = string.IsNullOrEmpty(biome) ? string.Empty : ScienceUtil.GetBiomedisplayName(body, biome);
+            ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(exp, situation, body, biome ?? string.Empty, displayBiome);
+            if (title != null)
+                subject.title = title;
+
+            var data = new ScienceData(exp.baseValue * exp.dataScale * dataFactor, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
+            _storedData.Add(data);
+
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", part.partInfo.title, data.dataAmount.ToString("0.#"), subject.title));
+            ShowResult(data);
+        }
+
+        // "2 min 30 s" / "45 s"
+        private static string FormatDuration(double seconds)
+        {
+            int total = (int)Math.Ceiling(seconds);
+            return total >= 60
+                ? Localizer.Format("#autoLOC_LTech_Radio_MinSec", total / 60, total % 60)
+                : Localizer.Format("#autoLOC_LTech_Radio_Sec", total);
+        }
+
+        #endregion
+
+        #region Results
+
+        private void ShowResult(ScienceData data)
+        {
+            ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab);
+        }
+
+        public void ReviewData()
+        {
+            foreach (ScienceData data in _storedData.ToArray())
+                ShowResult(data);
+        }
+        public void ReviewDataItem(ScienceData data)
+        {
+            ShowResult(data);
+        }
+
+        private void OnDiscardData(ScienceData data)
+        {
+            DumpData(data);
+        }
+
+        private void OnKeepData(ScienceData data)
+        {
+        }
+
+        private void OnTransmitData(ScienceData data)
+        {
+            if (ScienceResults.Transmit(vessel, data))
+                DumpData(data);
+        }
+
+        private void OnSendToLab(ScienceData data)
+        {
+            if (ScienceResults.SendToLab(this, vessel, data))
+                DumpData(data);
+        }
+
+        #endregion
+
+        #region IScienceDataContainer
+
+        public ScienceData[] GetData()
+        {
+            return _storedData.ToArray();
+        }
+
+        public int GetScienceCount()
+        {
+            return _storedData.Count;
+        }
+
+        public bool IsRerunnable()
+        {
+            return true;
+        }
+
+        public void ReturnData(ScienceData data)
+        {
+            if (data != null)
+                _storedData.Add(data);
+        }
+
+        public void DumpData(ScienceData data)
+        {
+            _storedData.Remove(data);
+        }
+
+        #endregion
+    }
+}

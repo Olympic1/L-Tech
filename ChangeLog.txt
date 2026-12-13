@@ -12,7 +12,25 @@ Changelog
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Eeloo)
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
+		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)
+	Balance (compared with the stock and DLC parts):
+		Resources: 5 litres a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)
+		and lower unit costs; CameraFilm is one picture (100 g); old tanks and Skylabs keep their saved amounts
+		Skylab experiments need less: Micro Gravity 5, Kerbal Habitation 10, Fire Combustion 20 ClipBoards,
+		Model Rockets 10 ModelRockets, Plant Growth 10 Seeds; a full Skylab can now run every experiment at least once
+		(Fire Combustion stalled at 40 %); they use the same amount per second, so they finish sooner
+		Science values closer to stock (cap at most 1.3 x the base value): Micro Gravity 25/32, Model Rockets 20/25,
+		Kerbal Habitation 30/40, Fire Combustion and Plant Growth 40/50
+		Kerbal Habitation is biome dependent on the surface
+		Radiation scan: biomes count only landed, splashed and flying low (no more every biome in every situation)
+		Skylab: 3.5 t (like the Mobile Processing Lab), holds 40 ClipBoards and 1000 ElectricCharge (was 20 and 5000)
+		Inline tanks: 200 units, 0.125 t empty, Advanced Exploration; radial tanks: 25 units, 0.02 t empty, Space Exploration,
+		other parts can attach to them; all tanks have a stock maximum temperature (2000 K)
+		Cameras: the film camera costs 900 and holds 20 pictures (full), the digital camera costs 2200; film camera max. temperature 1200 K
+		Radiation sensor and Radio-Spyatron weigh 5 kg like the stock sensors
+		Sample bin: Space Exploration, 1500; science container: Advanced Exploration, 2500;
+		the science container has a stock inventory (12 slots) when KIS is not installed
 	Localization:
 		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)
 		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed

@@ -179,7 +179,11 @@ namespace LtScience
             try
             {
                 if (Settings.loaded)
+                {
+                    if (WindowSettings.showWindow)
+                        Settings.RestoreSnapshot();
                     Settings.SaveSettings();
+                }
 
                 GameEvents.onGameSceneSwitchRequested.Remove(OnGameSceneSwitchRequested);
                 GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
@@ -387,11 +391,16 @@ namespace LtScience
         // Save settings on scene changes
         private void OnGameSceneLoadRequested(GameScenes requestedScene)
         {
+            // Changes in a settings window that is still open were not saved
+            if (WindowSettings.showWindow)
+                Settings.RestoreSnapshot();
             Settings.SaveSettings();
         }
 
         private void OnGameSceneSwitchRequested(GameEvents.FromToAction<GameScenes, GameScenes> sceneData)
         {
+            if (WindowSettings.showWindow)
+                Settings.RestoreSnapshot();
             WindowSettings.showWindow = false;
             var windows = GetComponents<WindowSkylab>();
             foreach (var w in windows)
@@ -422,6 +431,11 @@ namespace LtScience
                 //if (HighLogic.LoadedScene != GameScenes.SPACECENTER && !HighLogic.LoadedSceneIsFlight)
                 //    return;
 
+                // Opening remembers the values; closing without Save (x, Cancel, toolbar button) puts them back
+                if (WindowSettings.showWindow)
+                    Settings.RestoreSnapshot();
+                else
+                    Settings.TakeSnapshot();
                 WindowSettings.showWindow = !WindowSettings.showWindow;
                 toolbarControl.SetTexture(WindowSettings.showWindow ? _stockOn : _stockOff,
                                           WindowSettings.showWindow ? _blizzyOn : _blizzyOff);

@@ -19,12 +19,12 @@ namespace LtScience
         public override bool HasPresets { get { return true; } }
 
         #region NO_LOCALIZATION
-        [GameParameters.CustomParameterUI("Use Efficiency multiplier calcuated from KCT",
+        [GameParameters.CustomParameterUI("Use Efficiency multiplier calculated from KCT",
                   toolTip = "If both Research & Development are false, this will be set to false")]
         public bool useEfficiencyMultiplier = true;
 
         [GameParameters.CustomParameterUI("Use alternate skin",
-          toolTip = "Use a more minimiliast skin")]
+          toolTip = "Use a more minimalist skin")]
         public bool useAltSkin = true;
 
 
@@ -68,7 +68,7 @@ namespace LtScience
 
         public float efficiencyMultiplierAdjustment = 1f;
         [GameParameters.CustomFloatParameterUI("Efficiency Multiplier Adjustment (%)", minValue = 10f, maxValue = 100.0f,
-                 toolTip = "Only used with KCT, adjusts the efficiency multipler which is based on the research and/or Development.  The lower it is, the longer experiments will take to be completed")]
+                 toolTip = "Only used with KCT, adjusts the efficiency multiplier which is based on the research and/or development. The lower it is, the longer experiments will take to be completed")]
 
         public float CostAdj
         {

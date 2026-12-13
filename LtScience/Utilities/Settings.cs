@@ -15,6 +15,7 @@
  */
 
 using KSP.Localization;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using LtScience.Windows;
@@ -36,9 +37,9 @@ namespace LtScience.Utilities
         // This value is assigned from AssemblyInfo.cs
         internal static readonly string curVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString();
 
-        // Settings
+        // Settings. The resolution is a whole multiple of the screen size (Unity's screenshot "superSize").
         internal static float resolution = 1f;
-        internal const float minResolution = 0.5f;
+        internal const float minResolution = 1f;
         internal const float maxResolution = 3f;
 
         internal static float shuttertime = 0.2f;
@@ -71,8 +72,15 @@ namespace LtScience.Utilities
                 //WindowSkylab.position = GetRectangle(windowsNode, "SkylabPosition", WindowSkylab.position);
 
                 // Load settings
-                resolution = settingsNode.HasValue("Resolution") ? float.Parse(settingsNode.GetValue("Resolution")) : resolution;
-                shuttertime = settingsNode.HasValue("Shuttertime") ? float.Parse(settingsNode.GetValue("Shuttertime")) : shuttertime;
+                // Invariant culture: the file always uses a decimal point, whatever the system language
+                if (settingsNode.HasValue("Resolution") && float.TryParse(settingsNode.GetValue("Resolution"), NumberStyles.Float, CultureInfo.InvariantCulture, out float res))
+                    resolution = res;
+                if (settingsNode.HasValue("Shuttertime") && float.TryParse(settingsNode.GetValue("Shuttertime"), NumberStyles.Float, CultureInfo.InvariantCulture, out float shutter))
+                    shuttertime = shutter;
+
+                // Older versions allowed 0.5x and fractions; keep the values within the current range
+                resolution = Mathf.Clamp(Mathf.Round(resolution), minResolution, maxResolution);
+                shuttertime = Mathf.Clamp(shuttertime, minShuttertime, maxShuttertime);
 
                 hideUiOnScreenshot = settingsNode.HasValue("HideUIOnScreenshot") ? bool.Parse(settingsNode.GetValue("HideUIOnScreenshot")) : hideUiOnScreenshot;
 
@@ -102,8 +110,8 @@ namespace LtScience.Utilities
                 //WriteRectangle(windowsNode, "SkylabPosition", WindowSkylab.position);
 
                 // Save settings
-                WriteValue(settingsNode, "Resolution", $"{resolution:0}");
-                WriteValue(settingsNode, "Shuttertime", $"{shuttertime:0.#}");
+                WriteValue(settingsNode, "Resolution", resolution.ToString("0", CultureInfo.InvariantCulture));
+                WriteValue(settingsNode, "Shuttertime", shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
 
                 WriteValue(settingsNode, "HideUIOnScreenshot", hideUiOnScreenshot);
 
@@ -114,12 +122,32 @@ namespace LtScience.Utilities
             }
         }
 
+        // The values when the settings window was opened: closing it without Save (x, Cancel,
+        // toolbar button, scene change) puts them back, as the window's tooltips say
+        private static float _snapResolution = 1f;
+        private static float _snapShuttertime = 0.2f;
+        private static bool _snapHideUi;
+
+        internal static void TakeSnapshot()
+        {
+            _snapResolution = resolution;
+            _snapShuttertime = shuttertime;
+            _snapHideUi = hideUiOnScreenshot;
+        }
+
+        internal static void RestoreSnapshot()
+        {
+            resolution = _snapResolution;
+            shuttertime = _snapShuttertime;
+            hideUiOnScreenshot = _snapHideUi;
+        }
+
+        // Back to the defaults; like the sliders, kept with Save and undone by Cancel or closing
         internal static void ResetSettings()
         {
             resolution = 1f;
             shuttertime = 0.2f;
             hideUiOnScreenshot = false;
-            SaveSettings();
         }
 
         private static Rect GetRectangle(ConfigNode node, string name, Rect value)

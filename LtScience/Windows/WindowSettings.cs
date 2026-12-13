@@ -110,7 +110,7 @@ namespace LtScience.Windows
                 _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_007b");
                 _guiLabel = new GUIContent(_label, _tooltip);
                 GUILayout.Label(_guiLabel, GUILayout.Width(20), GUILayout.Height(20));
-                Settings.resolution = GUILayout.HorizontalSlider(Settings.resolution, Settings.minResolution, Settings.maxResolution, GUILayout.Width(width - 45), GUILayout.Height(20));
+                Settings.resolution = Mathf.Round(GUILayout.HorizontalSlider(Settings.resolution, Settings.minResolution, Settings.maxResolution, GUILayout.Width(width - 45), GUILayout.Height(20)));
                 _label = (100 * Settings.maxResolution).ToString("0");
                 _tooltip = Localizer.Format("#autoLOC_LTech_Settings_tt_007b");
                 _guiLabel = new GUIContent(_label, _tooltip);
@@ -165,6 +165,8 @@ namespace LtScience.Windows
                 if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
                 {
                     Settings.SaveSettings();
+                    // Saved: closing must not put the old values back
+                    Settings.TakeSnapshot();
 
                     if (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight)
                         Addon.OnToolbarButtonToggle();

@@ -6,6 +6,8 @@ Changelog
 		(radio results still aboard a vessel when you update are lost: transmit or recover them first)
 		Radio-Spyatron: radio astronomy. Target a planet or moon and listen to it from afar (in space, or landed on an airless body),
 		if no other body is in the way; each body has its own results
+		Handy Radio Receiver: search for signals. Points to the nearest anomaly within 100 km (strength, bearing, rough distance),
+		to find it and take its picture
 		Removed the AirBrake part (disabled since KSP 1.3)
 	Localization:
 		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)

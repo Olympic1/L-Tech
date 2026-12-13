@@ -656,15 +656,20 @@ public class RadioExperiment : PartModule, IScienceDataContainer
                 break;
 
             case ScanKind.Traffic:
-                int voices = CountTransmitters(body);
+                int vessels = CountVessels(body);
+                int stations = CountGroundStations(body);
 
-                if (voices == 0)
+                if (vessels + stations == 0)
                 {
                     Message(Localizer.Format("#autoLOC_LTech_Radio_OwnEcho", body.displayName));
                     break;
                 }
 
-                Message(Localizer.Format("#autoLOC_LTech_Radio_Voices", voices, body.displayName));
+                Log.Debug("Radio traffic around " + body.bodyName + ": " + vessels + " other vessel(s), " + stations + " ground station(s)");
+                Message(Localizer.Format("#autoLOC_LTech_Radio_Voices", vessels, stations, body.displayName));
+
+                // All ground stations together count as one voice, so the home world is not always at the cap
+                int voices = vessels + (stations > 0 ? 1 : 0);
                 StoreResult(trafficExperimentID, body, _situation, string.Empty, Math.Min(voices, Math.Max(1, trafficCap)) / (float)Math.Max(1, trafficCap), null);
                 break;
 
@@ -818,9 +823,9 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     }
 
     /// <summary>
-    /// Other transmitters around <paramref name="body"/>: vessels in its sphere of influence (with CommNet: only those with a connection) plus, at the home world, the ground stations.
+    /// Other vessels in the sphere of influence of <paramref name="body"/> that transmit (with CommNet: only those with a connection). Your own vessel does not count.
     /// </summary>
-    private int CountTransmitters(CelestialBody body)
+    private int CountVessels(CelestialBody body)
     {
         bool commNet = CommNetScenario.CommNetEnabled;
         var count = 0;
@@ -848,11 +853,22 @@ public class RadioExperiment : PartModule, IScienceDataContainer
             count++;
         }
 
-        // The ground stations (KSC) are always on the air
-        if (body.isHomeWorld)
-            count++;
-
         return count;
+    }
+
+    /// <summary>
+    /// The CommNet ground stations on <paramref name="body"/> this vessel has a link with right now: in range and in sight, not behind the planet.
+    /// Which stations exist depends on the extra ground stations setting.
+    /// </summary>
+    private int CountGroundStations(CelestialBody body)
+    {
+        // A CommNode holds its links, keyed by the node at the other end
+        CommNode own = vessel.connection?.Comm;
+
+        if (own == null)
+            return 0;
+
+        return own.Keys.Count(node => node != null && node.isHome && Vector3d.Distance(node.position, body.position) < body.Radius * 1.1);
     }
 
     #endregion

@@ -12,7 +12,8 @@ Changelog
 		Handy Radio Receiver: search for signals. Points to the nearest anomaly within 100 km (strength, bearing, rough distance),
 		to find it and take its picture
 		Radio-Spyatron: radio traffic. Listen to the other vessels and ground stations around you; more transmitters give more data
-		(only with CommNet on in the difficulty settings; without it the button is hidden)
+		(only with CommNet on in the difficulty settings; without it the button is hidden). The message counts vessels and ground stations apart;
+		only ground stations your vessel has a link with count, your own vessel never counts, and all ground stations together count as one transmitter
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Vall), and photo experiments for every
 		other anomaly: the Randolith on every body, the CommNet ground stations, the Kerbin launch sites and the seven anniversary monuments, each with its own results
 		Skylab experiments have results of their own per body: habitation and model rockets on every body you can land on, plant growth around every body,

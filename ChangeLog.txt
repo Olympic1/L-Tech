@@ -1,5 +1,46 @@
 Changelog
 
+0.5.4
+	Bug fix release
+	Fixed the 0.5.3 localizer breaking the plugin: config, event and coroutine names in the code had become missing localization keys, so Skylab experiments, settings, the hull camera and KCT detection did not work
+	Fixed the tooltip of the "Study Model Rockets" experiment
+	Skylab:
+		Experiments progress on every unloaded vessel, and loaded vessels in time warp are no longer counted twice
+		The KCT efficiency multiplier also applies in the background; locked tanks are left alone
+		Restarting an experiment or pausing it (situation changed) no longer makes it run faster
+		Running experiments are restored correctly from the save
+		Finalized experiments no longer come back as running after a reload
+		Results are stored in the Skylab part itself (not the root part) and credited to the body the experiment ran at
+		An experiment can no longer be finalized twice
+		EVA collect no longer throws an error or loses a result the container refused
+		The crew is checked again when an experiment starts
+		The window uses the Skylab's own vessel, shows every situation, resets the part menu when closed with x, and cancelling works in time warp
+		The window title and experiment names and tooltips are localized
+		The "Stop Warp when completed" toggle in the window works; the paused message shows once per pause
+		The KCT options in the difficulty settings no longer throw an error
+		"You need X more" shows the resource name and rounds up
+	Hull camera:
+		Take picture has its own event and action; action groups that used the old Take picture action must be set again
+		A picture by action group no longer resets the view or leaves another camera's view; switching between cameras works
+		Leaving the camera view keeps the zoom, pitch and heading
+		Destroyed cameras unregister from the game events
+		Screenshots use the resolution setting
+		The UI shows again once after a picture, so F2 keeps working
+		No error at bodies without a surface (Jool)
+		Anomalies in the picture are found where the camera really looks; an anomaly picture is worth 1 to 10 plain pictures
+	Settings window:
+		The settings file is read and written with a decimal point on every system language
+		Cancel and closing without Save revert the changes, Reset waits for Save
+		The resolution slider steps by whole multiples of the screen size (1x to 3x)
+		Fixed typos in the L-Tech difficulty settings
+	Configs:
+		Fixed the MFT patch syntax
+		The Seeds resource name is localized
+		The six resource tanks no longer have a negative dry cost: they cost their contents plus 150 (inline) or 50 (radial)
+		Fixed a radiation scan result for Kerbin's waters that never showed (typo in the situation name)
+		Skylab experiment tooltips no longer claim to be biome dependent
+		Fixed typos in science results
+
 0.5.3.2
 	Redid all localization for cfg files
 

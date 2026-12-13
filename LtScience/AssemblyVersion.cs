@@ -10,6 +10,6 @@
   
  using System.Reflection;
 
- [assembly: AssemblyFileVersion("0.5.3.2")]
- [assembly: AssemblyVersion("0.5.3.2")]
+ [assembly: AssemblyFileVersion("0.5.4.0")]
+ [assembly: AssemblyVersion("0.5.4.0")]
  [assembly: KSPAssembly("LtScience", 0, 5, 3)]

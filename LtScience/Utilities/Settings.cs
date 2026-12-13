@@ -17,12 +17,15 @@
 using KSP.Localization;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using LtScience.Windows;
 using UnityEngine;
 
 namespace LtScience.Utilities
 {
+    /// <summary>
+    /// Player settings that are not per savegame (camera screenshot options, window position),
+    /// stored in GameData/LTech/PluginData/Settings.cfg. Per-savegame options are in StockSettings.
+    /// </summary>
     internal static class Settings
     {
         #region Properties
@@ -34,13 +37,12 @@ namespace LtScience.Utilities
         private static readonly string settingsPath = $"{KSPUtil.ApplicationRootPath}GameData/LTech/PluginData";
         private static readonly string settingsFile = $"{settingsPath}/Settings.cfg";
 
-        // This value is assigned from AssemblyInfo.cs
-        internal static readonly string curVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString();
 
-        // Settings. The resolution is a whole multiple of the screen size (Unity's screenshot "superSize").
+        // Settings: screenshot size multiplier, seconds the camera view stays after a picture, and hiding the UI for it.
+        // The resolution is a whole multiple of the screen size (Unity's screenshot "superSize").
         internal static float resolution = 1f;
         internal const float minResolution = 1f;
-        internal const float maxResolution = 3f;
+        internal const float maxResolution = 4f;
 
         internal static float shuttertime = 0.2f;
         internal const float minShuttertime = 0.2f;
@@ -52,6 +54,7 @@ namespace LtScience.Utilities
 
 #region Methods
 
+        // Reads the file once; an empty node when it does not exist yet
         private static ConfigNode LoadSettingsFile()
         {
             return settings ?? (settings = ConfigNode.Load(settingsFile) ?? new ConfigNode());
@@ -69,7 +72,6 @@ namespace LtScience.Utilities
 
                 // Load window positions
                 WindowSettings.position = GetRectangle(windowsNode, "SettingsPosition", WindowSettings.position);
-                //WindowSkylab.position = GetRectangle(windowsNode, "SkylabPosition", WindowSkylab.position);
 
                 // Load settings
                 // Invariant culture: the file always uses a decimal point, whatever the system language
@@ -82,19 +84,21 @@ namespace LtScience.Utilities
                 resolution = Mathf.Clamp(Mathf.Round(resolution), minResolution, maxResolution);
                 shuttertime = Mathf.Clamp(shuttertime, minShuttertime, maxShuttertime);
 
-                hideUiOnScreenshot = settingsNode.HasValue("HideUIOnScreenshot") ? bool.Parse(settingsNode.GetValue("HideUIOnScreenshot")) : hideUiOnScreenshot;
+                if (settingsNode.HasValue("HideUIOnScreenshot") && bool.TryParse(settingsNode.GetValue("HideUIOnScreenshot"), out bool hideUi))
+                    hideUiOnScreenshot = hideUi;
 
                 // Set the loaded flag
                 loaded = true;
             }
 
             // Force styles to refresh/load
-            Style.WindowStyle = null;
+            Style.Reset();
 
             // Lets make sure that the windows can be seen on the screen
             Addon.RepositionWindows();
         }
 
+        // Writes the settings, but only after they were loaded and from the scenes where they can change
         internal static void SaveSettings()
         {
             if (loaded && (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight))
@@ -107,7 +111,6 @@ namespace LtScience.Utilities
 
                 // Save window positions
                 WriteRectangle(windowsNode, "SettingsPosition", WindowSettings.position);
-                //WriteRectangle(windowsNode, "SkylabPosition", WindowSkylab.position);
 
                 // Save settings
                 WriteValue(settingsNode, "Resolution", resolution.ToString("0", CultureInfo.InvariantCulture));
@@ -122,8 +125,7 @@ namespace LtScience.Utilities
             }
         }
 
-        // The values when the settings window was opened: closing it without Save (x, Cancel,
-        // toolbar button, scene change) puts them back, as the window's tooltips say
+        // Values from when the settings window was opened, for its Cancel button
         private static float _snapResolution = 1f;
         private static float _snapShuttertime = 0.2f;
         private static bool _snapHideUi;
@@ -150,6 +152,7 @@ namespace LtScience.Utilities
             hideUiOnScreenshot = false;
         }
 
+        // Reads a window rectangle; missing or invalid values keep the given default
         private static Rect GetRectangle(ConfigNode node, string name, Rect value)
         {
             Rect thisRect = new Rect();

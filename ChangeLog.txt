@@ -3,6 +3,8 @@ Changelog
 0.6.0 (in development)
 	Content:
 		Removed the AirBrake part (disabled since KSP 1.3)
+	Localization:
+		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable
 	Packaging:
 		Removed all plugin dependencies except ModuleManager:
 			The toolbar button uses the stock toolbar (ToolbarController no longer needed)
@@ -14,6 +16,8 @@ Changelog
 		The release no longer contains PluginData/Settings.cfg, so updating keeps your settings
 		Old model archives (.zip), unused models and textures are removed (smaller download)
 		The old changelog in GameData/LTech is merged into this one
+	Cleanup:
+		Removed unused and disabled code; the install checker no longer logs the version (KSP already does)
 
 0.5.4
 	Bug fix release

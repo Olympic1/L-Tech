@@ -11,6 +11,7 @@ Changelog
 		Radio-Spyatron: radio traffic. Listen to the other vessels and ground stations around you; more transmitters give more data
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Eeloo)
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
+		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
 		Removed the AirBrake part (disabled since KSP 1.3)
 	Localization:
 		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)

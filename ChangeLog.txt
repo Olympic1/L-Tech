@@ -4,6 +4,7 @@ Changelog
 	Content:
 		Radios have their own module: listening takes time (longer when farther away) and uses ElectricCharge
 		Like a stock antenna transmitting, a radio extends its antenna by itself to listen and retracts it again when done
+		Radio waves: biomes only count on the surface and in the water (in orbit every biome border stopped the scan)
 		(radio results still aboard a vessel when you update are lost: transmit or recover them first)
 		Radio-Spyatron: radio astronomy. Target a planet or moon and listen to it from afar (in space or landed),
 		if no other body is in the way; each body has its own results

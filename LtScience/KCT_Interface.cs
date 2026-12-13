@@ -103,7 +103,7 @@ public static class KCT_Interface
     {
         try
         {
-            if (HasKCT && HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().useEfficiencyMultiplier)
+            if (HasKCT && HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>().useEfficiencyMultiplier)
                 return KCTAdjustment();
         }
         catch (Exception ex)

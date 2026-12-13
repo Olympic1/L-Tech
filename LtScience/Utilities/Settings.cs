@@ -21,7 +21,7 @@ using UnityEngine;
 namespace LtScience.Utilities;
 
 /// <summary>
-/// Player settings that are not per savegame (camera screenshot options), stored in GameData/LTech/PluginData/Settings.cfg.
+/// Player settings that are not per savegame (camera screenshot options, stopping warp), stored in GameData/LTech/PluginData/Settings.cfg.
 /// Per-savegame options are in StockSettings.
 /// </summary>
 internal static class Settings
@@ -47,6 +47,9 @@ internal static class Settings
     internal const float maxShuttertime = 3f;
 
     internal static bool hideUiOnScreenshot;
+
+    // Stop time warp when a Skylab experiment is completed; also switched in the Skylab window
+    internal static bool exitWarpWhenDone = true;
 
     #endregion
 
@@ -84,6 +87,9 @@ internal static class Settings
             if (settingsNode.HasValue("HideUIOnScreenshot") && bool.TryParse(settingsNode.GetValue("HideUIOnScreenshot"), out bool hideUi))
                 hideUiOnScreenshot = hideUi;
 
+            if (settingsNode.HasValue("ExitWarpWhenDone") && bool.TryParse(settingsNode.GetValue("ExitWarpWhenDone"), out bool exitWarp))
+                exitWarpWhenDone = exitWarp;
+
             loaded = true;
         }
     }
@@ -105,6 +111,7 @@ internal static class Settings
             WriteValue(settingsNode, "Shuttertime", shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
 
             WriteValue(settingsNode, "HideUIOnScreenshot", hideUiOnScreenshot);
+            WriteValue(settingsNode, "ExitWarpWhenDone", exitWarpWhenDone);
 
             if (!Directory.Exists(settingsPath))
                 Directory.CreateDirectory(settingsPath);
@@ -117,12 +124,14 @@ internal static class Settings
     private static float _snapResolution = 1f;
     private static float _snapShuttertime = 0.2f;
     private static bool _snapHideUi;
+    private static bool _snapExitWarp = true;
 
     internal static void TakeSnapshot()
     {
         _snapResolution = resolution;
         _snapShuttertime = shuttertime;
         _snapHideUi = hideUiOnScreenshot;
+        _snapExitWarp = exitWarpWhenDone;
     }
 
     internal static void RestoreSnapshot()
@@ -130,6 +139,17 @@ internal static class Settings
         resolution = _snapResolution;
         shuttertime = _snapShuttertime;
         hideUiOnScreenshot = _snapHideUi;
+        exitWarpWhenDone = _snapExitWarp;
+    }
+
+    /// <summary>
+    /// The toggle in the Skylab window: takes effect and is saved at once, also when the settings window is open (its Cancel does not undo it).
+    /// </summary>
+    internal static void SetExitWarpWhenDone(bool value)
+    {
+        exitWarpWhenDone = value;
+        _snapExitWarp = value;
+        SaveSettings();
     }
 
     /// <summary>
@@ -140,6 +160,7 @@ internal static class Settings
         resolution = 1f;
         shuttertime = 0.2f;
         hideUiOnScreenshot = false;
+        exitWarpWhenDone = true;
     }
 
     private static void WriteValue(ConfigNode node, string name, object value)

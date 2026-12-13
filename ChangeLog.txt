@@ -21,6 +21,12 @@ Changelog
 		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2)
 		The 'Use alternate skin' setting is removed; the settings window now opens centered
 		Closing the settings or Skylab window with Escape switches the toolbar button / part menu back (Escape on settings = Cancel)
+		Stock difficulty settings: the L-Tech tab has Skylab, Radio and Kerbal Construction Time columns with headings;
+		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)
+		New settings: instant Skylab experiments (the resource is still used), Skylab experiment speed, crew requirements
+		(on/off, minimum crew and scientist levels) and radio listening time
+		"Stop warp when completed" moved from the difficulty settings to the L-Tech settings window (for all saves, saved in Settings.cfg);
+		the toggle in the Skylab window is the same setting and is now remembered
 	Packaging:
 		Removed all plugin dependencies except ModuleManager:
 			The toolbar button uses the stock toolbar (ToolbarController no longer needed)

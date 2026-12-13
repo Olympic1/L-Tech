@@ -604,8 +604,8 @@ namespace LtScience.Modules
             try
             {
                 string msg = string.Empty;
-                //Vessel ves = FlightGlobals.ActiveVessel;
-                Part prt = FlightGlobals.ActiveVessel.rootPart;
+                // The resource is taken by this Skylab part, so check what it can reach
+                Part prt = part;
                 ModuleScienceExperiment exp = new ModuleScienceExperiment();
                 if (experiments[expId].xmitDataScalar > 0)
                     exp.xmitDataScalar = experiments[expId].xmitDataScalar;
@@ -759,30 +759,34 @@ namespace LtScience.Modules
         internal void FinalizeExperiment()
         {
             Log.Info("FinalizeExperiment");
+            if (activeExperiment == null)
+                return;
             // The key of the status, before anything of the experiment changes
             string key = activeExperiment.Key;
 
             ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(activeExperiment.activeExpid);
 
+            // The body the experiment ran at, not where the vessel is now (it can be finalized anywhere later)
+            CelestialBody body = FlightGlobals.GetBodyByName(activeExperiment.bodyName) ?? vessel.mainBody;
 
             // Use the biome the experiment started in, and only when its biomeMask makes the biome count
             string displayBiome = "";
             if ((experiments[activeExperiment.activeExpid].biomeMask & (uint)activeExperiment.expSit) == 0)
                 activeExperiment.biomeSit = "";
             if (activeExperiment.biomeSit != "")
-                displayBiome = ScienceUtil.GetBiomedisplayName(vessel.mainBody, activeExperiment.biomeSit);
+                displayBiome = ScienceUtil.GetBiomedisplayName(body, activeExperiment.biomeSit);
 
             ModuleScienceExperiment exp = activeExperiment.mse;
 
 #if DEBUG
             var step = "Get Subject";
 #endif
-            ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, activeExperiment.expSit, vessel.mainBody, activeExperiment.biomeSit, displayBiome);
+            ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, activeExperiment.expSit, body, activeExperiment.biomeSit, displayBiome);
             //labSub.title = $"{labExp.experimentTitle}";
             if (activeExperiment.biomeSit != "")
-                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, vessel.mainBody, activeExperiment.biomeSit, displayBiome);
+                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, body, activeExperiment.biomeSit, displayBiome);
             else
-                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, vessel.mainBody);
+                labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, body);
 
 
             //labSub.subjectValue *= labBoostScalar;
@@ -793,7 +797,12 @@ namespace LtScience.Modules
 #endif
             float sciencePoints = labExp.baseValue * labExp.dataScale;
 
-            ScienceData labData = new ScienceData(sciencePoints, exp.xmitDataScalar, 0, labSub.id, labSub.title, false, vessel.rootPart.flightID);
+            ScienceData labData = new ScienceData(sciencePoints, exp.xmitDataScalar, 0, labSub.id, labSub.title, false, part.flightID);
+
+            // The experiment is done: remove it before showing anything, so it cannot be finalized twice
+            if (key != null)
+                expStatuses.Remove(key);
+            activeExperiment = null;
 
 #if DEBUG
             step = "Add Experiment";
@@ -803,13 +812,8 @@ namespace LtScience.Modules
 #if DEBUG
             step = "Show Dialog";
 #endif
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", vessel.rootPart.partInfo.title, labData.dataAmount, labSub.title));
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", part.partInfo.title, labData.dataAmount, labSub.title));
             ReviewDataItem(labData);
-
-            if (key != null)
-                expStatuses.Remove(key);
-            activeExperiment = null;
-            labData = null;
         }
         #endregion
 
@@ -818,10 +822,10 @@ namespace LtScience.Modules
         private void ShowResultDialog(ScienceData data)
         {
             Log.Info("ShowResultDialog");
-            ScienceLabSearch labSearch = new ScienceLabSearch(FlightGlobals.ActiveVessel, data);
+            ScienceLabSearch labSearch = new ScienceLabSearch(vessel, data);
 
             _expDialog = ExperimentsResultDialog.DisplayResult(new ExperimentResultDialogPage(
-                FlightGlobals.ActiveVessel.rootPart,
+                part,
                 data,
                 data.baseTransmitValue,
                 data.transmitBonus,
@@ -872,7 +876,7 @@ namespace LtScience.Modules
         private void OnTransmitData(ScienceData data)
         {
             _expDialog = null;
-            IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(FlightGlobals.ActiveVessel);
+            IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(vessel);
 
             if (transmitter != null)
             {
@@ -894,7 +898,7 @@ namespace LtScience.Modules
         private void OnSendToLab(ScienceData data)
         {
             _expDialog = null;
-            ScienceLabSearch labSearch = new ScienceLabSearch(FlightGlobals.ActiveVessel, data);
+            ScienceLabSearch labSearch = new ScienceLabSearch(vessel, data);
 
             if (labSearch.NextLabForDataFound)
             {

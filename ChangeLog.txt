@@ -27,6 +27,7 @@ Changelog
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)
 	Balance (compared with the stock and DLC parts):
+		The Skylab needs 3 scientist levels instead of 2 (one scientist who went past the Mun, or two with a Mun landing each)
 		Resources: 5 litres a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)
 		and lower unit costs; CameraFilm is one picture (100 g); old tanks and Skylabs keep their saved amounts
 		Skylab experiments need less: Micro Gravity 5, Kerbal Habitation 10, Fire Combustion 20 ClipBoards,
@@ -64,7 +65,9 @@ Changelog
 		Stock difficulty settings: the L-Tech tab has Skylab, Radio and Kerbal Construction Time columns with headings;
 		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)
 		New settings: instant Skylab experiments (the resource is still used), Skylab experiment speed, crew requirements
-		(on/off; the Skylab's own 3 Kerbals and 2 scientist levels, or your own values with "Custom crew requirements") and radio listening time
+		(the Skylab's own 3 Kerbals and 3 scientist levels, or your own values with "Custom crew requirements"; 0 and 0 for any crew) and radio listening time
+		The Skylab and Radio settings follow the difficulty chosen for a new game (Easy: faster, 2 Kerbals and 1 level, shorter listening;
+		Normal and Moderate: the defaults; Hard: slower, 3 Kerbals and 6 levels, longer listening)
 		"Stop warp when completed" moved from the difficulty settings to the L-Tech settings window (for all saves, saved in Settings.cfg);
 		the toggle in the Skylab window is the same setting and is now remembered
 	Packaging:

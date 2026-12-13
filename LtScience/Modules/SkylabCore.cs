@@ -37,7 +37,7 @@ public class SkylabCore : PartModule
     [KSPField]
     public float minCrewScienceExp = 0;
 
-    // The part's own values, unless the stock settings (L-Tech tab, Skylab column) turn the requirements off or override them
+    // The part's own values, unless the stock settings (L-Tech tab, Skylab column) set custom crew requirements
     internal int RequiredCrew
     {
         get
@@ -46,9 +46,6 @@ public class SkylabCore : PartModule
 
             if (settings == null)
                 return minimumCrew;
-
-            if (!settings.crewRequirements)
-                return 0;
 
             return settings.overrideRequirements ? settings.minimumCrew : minimumCrew;
         }
@@ -62,9 +59,6 @@ public class SkylabCore : PartModule
 
             if (settings == null)
                 return minCrewScienceExp;
-
-            if (!settings.crewRequirements)
-                return 0;
 
             return settings.overrideRequirements ? settings.minimumScientistLevels : minCrewScienceExp;
         }

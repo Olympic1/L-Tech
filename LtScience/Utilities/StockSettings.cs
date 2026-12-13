@@ -36,7 +36,7 @@ public class LTech_1 : GameParameters.CustomParameterNode
     public override string Section => "L-Tech";
     public override string DisplaySection => Localizer.Format("#autoLOC_LTech_Stock_Section");
     public override int SectionOrder => 1;
-    public override bool HasPresets => false;
+    public override bool HasPresets => true;
 
     // Done as soon as the resource is there: the whole amount is used at once
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_007", toolTip = "#autoLOC_LTech_Stock_tt_007")]
@@ -46,11 +46,8 @@ public class LTech_1 : GameParameters.CustomParameterNode
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_008", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_008")]
     public int experimentSpeed = 100;
 
-    // Off: any crew can run the experiments. On: the Skylab part's own requirements (its cfg: 3 Kerbals, 2 scientist levels),
-    // or the two values below when overrideRequirements is on
-    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_009", toolTip = "#autoLOC_LTech_Stock_tt_009")]
-    public bool crewRequirements = true;
-
+    // Off: the Skylab part's own crew requirements (its cfg: 3 Kerbals, 3 scientist levels). On: the two values below
+    // (0 and 0 means any crew will do)
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_013", toolTip = "#autoLOC_LTech_Stock_tt_013")]
     public bool overrideRequirements = false;
 
@@ -58,10 +55,44 @@ public class LTech_1 : GameParameters.CustomParameterNode
     public int minimumCrew = 3;
 
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_011", minValue = 0, maxValue = 15, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_011")]
-    public int minimumScientistLevels = 2;
+    public int minimumScientistLevels = 3;
 
+    /// <summary>
+    /// Values for the difficulty chosen for a new game. Normal and Moderate keep the Skylab's own crew requirements;
+    /// Easy needs fewer Kerbals and levels and runs faster, Hard needs more experience and runs slower.
+    /// </summary>
+    /// <param name="preset"></param>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
     {
+        // Custom keeps whatever the player set
+        if (preset == GameParameters.Preset.Custom)
+            return;
+
+        instantExperiments = false;
+
+        switch (preset)
+        {
+            case GameParameters.Preset.Easy:
+                experimentSpeed = 200;
+                overrideRequirements = true;
+                minimumCrew = 2;
+                minimumScientistLevels = 1;
+                break;
+
+            case GameParameters.Preset.Hard:
+                experimentSpeed = 75;
+                overrideRequirements = true;
+                minimumCrew = 3;
+                minimumScientistLevels = 6;
+                break;
+
+            default:
+                experimentSpeed = 100;
+                overrideRequirements = false;
+                minimumCrew = 3;
+                minimumScientistLevels = 3;
+                break;
+        }
     }
 
     public override bool Enabled(MemberInfo member, GameParameters parameters)
@@ -70,7 +101,7 @@ public class LTech_1 : GameParameters.CustomParameterNode
     }
 
     /// <summary>
-    /// The speed does not matter with instant experiments; the override only while requirements are on, and the crew values only while both are on
+    /// The speed does not matter with instant experiments; the crew values only with custom crew requirements
     /// </summary>
     /// <param name="member"></param>
     /// <param name="parameters"></param>
@@ -81,11 +112,9 @@ public class LTech_1 : GameParameters.CustomParameterNode
         {
             case nameof(experimentSpeed):
                 return !instantExperiments;
-            case nameof(overrideRequirements):
-                return crewRequirements;
             case nameof(minimumCrew):
             case nameof(minimumScientistLevels):
-                return crewRequirements && overrideRequirements;
+                return overrideRequirements;
             default:
                 return true;
         }
@@ -178,7 +207,7 @@ public class LTech_3 : GameParameters.CustomParameterNode
     public override string Section => "L-Tech";
     public override string DisplaySection => Localizer.Format("#autoLOC_LTech_Stock_Section");
     public override int SectionOrder => 2;
-    public override bool HasPresets => false;
+    public override bool HasPresets => true;
 
     /// <summary>
     /// Percentage of the normal listening time; power use follows, as it is used per second
@@ -186,8 +215,21 @@ public class LTech_3 : GameParameters.CustomParameterNode
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_012", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_012")]
     public int listeningTime = 100;
 
+    /// <summary>
+    /// Values for the difficulty chosen for a new game: shorter listening (and less power) on Easy, longer on Hard
+    /// </summary>
+    /// <param name="preset"></param>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
     {
+        if (preset == GameParameters.Preset.Custom)
+            return;
+
+        listeningTime = preset switch
+        {
+            GameParameters.Preset.Easy => 50,
+            GameParameters.Preset.Hard => 150,
+            _ => 100
+        };
     }
 
     public override bool Enabled(MemberInfo member, GameParameters parameters)

@@ -76,6 +76,38 @@ internal class ActiveExperiment
         return expId + ":" + bodyName + ":" + sit + ":" + biome;
     }
 
+    /// <summary>
+    /// True for in space low and in space high
+    /// </summary>
+    /// <param name="sit"></param>
+    /// <returns></returns>
+    internal static bool IsSpace(ExperimentSituations sit)
+    {
+        return sit is ExperimentSituations.InSpaceLow or ExperimentSituations.InSpaceHigh;
+    }
+
+    /// <summary>
+    /// The situation to compare with the one experiment <paramref name="expId"/> started in. In space low and high count as one,
+    /// so crossing that boundary (an elliptical orbit, on the way out) does not pause it; it keeps the situation it started in.
+    /// Only when the experiment may also run in the current situation.
+    /// </summary>
+    /// <param name="expId"></param>
+    /// <param name="current"></param>
+    /// <param name="started"></param>
+    /// <returns></returns>
+    internal static ExperimentSituations SituationAsStarted(string expId, ExperimentSituations current, ExperimentSituations started)
+    {
+        if (current == started || !IsSpace(current) || !IsSpace(started))
+            return current;
+
+        InitExperiments();
+
+        if (!experiments.TryGetValue(expId, out Experiment e) || (e.situationMask > 0 && (e.situationMask & (uint)current) == 0))
+            return current;
+
+        return started;
+    }
+
     internal static bool IsBiomeRelevant(string expId, ExperimentSituations sit)
     {
         return experiments.TryGetValue(expId, out Experiment e) && (e.biomeMask & (uint)sit) != 0;

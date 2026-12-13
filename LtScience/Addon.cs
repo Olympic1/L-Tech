@@ -328,7 +328,8 @@ internal class Addon : MonoBehaviour
                     continue;
 
                 // Unloaded vessels keep the biome they had; only body and situation can change
-                var current = new ActiveExperiment(data.expId, v.mainBody.bodyName, situation, data.biome);
+                // In space low and high count as one (see SituationAsStarted)
+                var current = new ActiveExperiment(data.expId, v.mainBody.bodyName, ActiveExperiment.SituationAsStarted(data.expId, situation, data.vesselSit), data.biome);
 
                 if (current.KeyUnpacked(data.expId) == data.key && data.processedResource < experiment.resourceAmtRequired)
                 {

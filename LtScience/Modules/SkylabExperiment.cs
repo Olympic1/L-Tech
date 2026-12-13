@@ -292,7 +292,9 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         }
 
         // The experiment only progresses while the vessel stays in the situation (and biome, when relevant) it started in
-        var curExp = new ActiveExperiment(activeExperiment.activeExpid, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), GetCurrentBiome());
+        // In space low and high count as one (see SituationAsStarted)
+        ExperimentSituations curSit = ActiveExperiment.SituationAsStarted(activeExperiment.activeExpid, ScienceUtil.GetExperimentSituation(vessel), activeExperiment.expSit);
+        var curExp = new ActiveExperiment(activeExperiment.activeExpid, vessel.mainBody.bodyName, curSit, GetCurrentBiome());
 
         if (curExp.Key == key)
         {

@@ -604,13 +604,27 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
         ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
 
-        if (situation != _situation)
+        // In space low and high count as one: crossing that boundary does not stop the scan, which keeps the situation it started in
+        if (situation != _situation && !(ActiveExperiment.IsSpace(situation) && ActiveExperiment.IsSpace(_situation) && AllowedWhile(situation)))
             return Localizer.Format("#autoLOC_LTech_Radio_StopSituation", situation.displayDescription());
 
         if (checkBiome && CurrentBiome() != _biome)
             return Localizer.Format("#autoLOC_LTech_Radio_StopBiome", ScienceUtil.GetBiomedisplayName(vessel.mainBody, _biome));
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether the experiment of the running scan may also run in <paramref name="situation"/>
+    /// </summary>
+    /// <param name="situation"></param>
+    /// <returns></returns>
+    private bool AllowedWhile(ExperimentSituations situation)
+    {
+        string id = _scan == ScanKind.Traffic ? trafficExperimentID : experimentID;
+        ScienceExperiment exp = string.IsNullOrEmpty(id) ? null : ResearchAndDevelopment.GetExperiment(id);
+
+        return exp != null && exp.IsAvailableWhile(situation, vessel.mainBody);
     }
 
     private void StopScan(string message)

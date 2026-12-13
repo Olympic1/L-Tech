@@ -123,6 +123,8 @@ Changelog
 		The six resource tanks no longer have a negative dry cost: they cost their contents plus 150 (inline) or 50 (radial)
 		Fixed a radiation scan result for Kerbin's waters that never showed (typo in the situation name)
 		Skylab experiment tooltips no longer claim to be biome dependent
+		Modular Fuel Tanks / Real Fuels: each mod gets its own tank values, as they measure volume differently;
+		the amount per tank now follows the resource volumes and the extra tank mass is that of their light supplies
 		Fixed typos in science results
 
 0.5.3.2

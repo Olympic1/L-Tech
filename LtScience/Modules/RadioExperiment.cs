@@ -416,7 +416,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Stop")]
     public void StopListeningEvent()
     {
-        StopScan(null);
+        StopScan(Localizer.Format("#autoLOC_LTech_Radio_StopManual"));
     }
 
     [KSPEvent(active = true, guiActive = true, guiName = "#autoLOC_502204")]

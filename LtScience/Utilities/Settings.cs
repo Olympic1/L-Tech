@@ -17,13 +17,12 @@
 using KSP.Localization;
 using System.Globalization;
 using System.IO;
-using LtScience.Windows;
 using UnityEngine;
 
 namespace LtScience.Utilities
 {
     /// <summary>
-    /// Player settings that are not per savegame (camera screenshot options, window position),
+    /// Player settings that are not per savegame (camera screenshot options),
     /// stored in GameData/LTech/PluginData/Settings.cfg. Per-savegame options are in StockSettings.
     /// </summary>
     internal static class Settings
@@ -67,13 +66,8 @@ namespace LtScience.Utilities
 
             if (settings != null)
             {
-                ConfigNode windowsNode = settings.HasNode("LT_Windows") ? settings.GetNode("LT_Windows") : settings.AddNode("LT_Windows");
                 ConfigNode settingsNode = settings.HasNode("LT_Settings") ? settings.GetNode("LT_Settings") : settings.AddNode("LT_Settings");
 
-                // Load window positions
-                WindowSettings.position = GetRectangle(windowsNode, "SettingsPosition", WindowSettings.position);
-
-                // Load settings
                 // Invariant culture: the file always uses a decimal point, whatever the system language
                 if (settingsNode.HasValue("Resolution") && float.TryParse(settingsNode.GetValue("Resolution"), NumberStyles.Float, CultureInfo.InvariantCulture, out float res))
                     resolution = res;
@@ -87,15 +81,8 @@ namespace LtScience.Utilities
                 if (settingsNode.HasValue("HideUIOnScreenshot") && bool.TryParse(settingsNode.GetValue("HideUIOnScreenshot"), out bool hideUi))
                     hideUiOnScreenshot = hideUi;
 
-                // Set the loaded flag
                 loaded = true;
             }
-
-            // Force styles to refresh/load
-            Style.Reset();
-
-            // Lets make sure that the windows can be seen on the screen
-            Addon.RepositionWindows();
         }
 
         // Writes the settings, but only after they were loaded and from the scenes where they can change
@@ -106,13 +93,10 @@ namespace LtScience.Utilities
                 if (settings == null)
                     settings = LoadSettingsFile();
 
-                ConfigNode windowsNode = settings.HasNode("LT_Windows") ? settings.GetNode("LT_Windows") : settings.AddNode("LT_Windows");
+                // Window positions were saved by older versions; the stock dialog opens centered
+                settings.RemoveNode("LT_Windows");
                 ConfigNode settingsNode = settings.HasNode("LT_Settings") ? settings.GetNode("LT_Settings") : settings.AddNode("LT_Settings");
 
-                // Save window positions
-                WriteRectangle(windowsNode, "SettingsPosition", WindowSettings.position);
-
-                // Save settings
                 WriteValue(settingsNode, "Resolution", resolution.ToString("0", CultureInfo.InvariantCulture));
                 WriteValue(settingsNode, "Shuttertime", shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
 
@@ -150,35 +134,6 @@ namespace LtScience.Utilities
             resolution = 1f;
             shuttertime = 0.2f;
             hideUiOnScreenshot = false;
-        }
-
-        // Reads a window rectangle; missing or invalid values keep the given default
-        private static Rect GetRectangle(ConfigNode node, string name, Rect value)
-        {
-            Rect thisRect = new Rect();
-            try
-            {
-                ConfigNode rectNode = node.HasNode(name) ? node.GetNode(name) : node.AddNode(name);
-                thisRect.x = rectNode.HasValue("x") ? int.Parse(rectNode.GetValue("x")) : value.x;
-                thisRect.y = rectNode.HasValue("y") ? int.Parse(rectNode.GetValue("y")) : value.y;
-                thisRect.width = rectNode.HasValue("width") ? int.Parse(rectNode.GetValue("width")) : value.width;
-                thisRect.height = rectNode.HasValue("height") ? int.Parse(rectNode.GetValue("height")) : value.height;
-            }
-            catch
-            {
-                thisRect = value;
-            }
-
-            return thisRect;
-        }
-
-        private static void WriteRectangle(ConfigNode node, string name, Rect value)
-        {
-            ConfigNode rectNode = node.HasNode(name) ? node.GetNode(name) : node.AddNode(name);
-            WriteValue(rectNode, "x", (int)value.x);
-            WriteValue(rectNode, "y", (int)value.y);
-            WriteValue(rectNode, "width", (int)value.width);
-            WriteValue(rectNode, "height", (int)value.height);
         }
 
         private static void WriteValue(ConfigNode node, string name, object value)

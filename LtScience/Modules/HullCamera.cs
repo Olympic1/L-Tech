@@ -284,8 +284,9 @@ namespace LtScience.Modules
             ActivateCamera();
         }
 
+        // Own name: reusing the stock DeployExperiment / DeployAction names with new registers both versions (log: "already defined")
         [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Hullcam_007")]
-        public new void DeployExperiment()
+        public void TakePictureEvent()
         {
             BeginPic();
         }
@@ -309,7 +310,7 @@ namespace LtScience.Modules
         }
 
         [KSPAction("#autoLOC_LTech_Hullcam_007")]
-        public new void DeployAction(KSPActionParam param)
+        public void TakePictureAction(KSPActionParam param)
         {
             BeginPic();
         }
@@ -376,8 +377,8 @@ namespace LtScience.Modules
                     LeaveCamera();
 
                 Events["ActivateCameraEvent"].guiActive = false;
-                Events["ActivateCameraEvent"].guiActive = false;
-                Events["ActivateCameraEvent"].guiActive = false;
+                Events["TakePictureEvent"].guiActive = false;
+                Events["DetectAnomaliesEvent"].guiActive = false;
                 ltCamActive = false;
                 CleanUp();
                 return;
@@ -388,7 +389,8 @@ namespace LtScience.Modules
 
 
             Events["ActivateCameraEvent"].guiName = ltCamActive ? Localizer.Format("#autoLOC_LTech_Hullcam_009") : Localizer.Format("#autoLOC_LTech_Hullcam_006");
-            Events["DeployExperiment"].guiActive = ltCamActive;
+            Events["TakePictureEvent"].guiActive = ltCamActive;
+            HideStockDeploy();
 
             if (!ltCamActive)
                 return;
@@ -434,11 +436,29 @@ namespace LtScience.Modules
             if (part.State == PartStates.DEAD)
             {
                 Events["ActivateCameraEvent"].guiActive = false;
-                Events["ActivateCameraEvent"].guiActive = false;
-                Events["ActivateCameraEvent"].guiActive = false;
+                Events["TakePictureEvent"].guiActive = false;
+                Events["DetectAnomaliesEvent"].guiActive = false;
             }
 
             base.OnStart(state);
+
+            // The stock deploy button and action would skip the film check and the screenshot: pictures go through BeginPic
+            HideStockDeploy();
+        }
+
+        private void HideStockDeploy()
+        {
+            BaseEvent deploy = Events["DeployExperiment"];
+            if (deploy != null)
+            {
+                deploy.guiActive = false;
+                deploy.guiActiveUnfocused = false;
+                deploy.guiActiveEditor = false;
+            }
+
+            BaseAction deployAction = Actions["DeployAction"];
+            if (deployAction != null)
+                deployAction.active = false;
         }
 
         private void OnGameSceneLoadRequested(GameScenes gameScene)

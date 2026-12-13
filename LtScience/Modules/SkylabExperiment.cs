@@ -164,15 +164,19 @@ namespace LtScience.Modules
             node.TryGetValue("reqAmount", ref expStatus.reqAmount);
             node.TryGetValue("active", ref expStatus.active);
             node.TryGetValue("lastTimeUpdated", ref expStatus.lastTimeUpdated);
-            if (expStatus.active)
+            if (expStatus.active && instance != null)
             {
-                ModuleScienceExperiment exp = new ModuleScienceExperiment();
-                exp.experimentID = expStatus.expId;
-                if (experiments[expStatus.expId].xmitDataScalar > 0)
-                    exp.xmitDataScalar = experiments[expStatus.expId].xmitDataScalar;
+                if (experiments.ContainsKey(expStatus.expId))
+                {
+                    ModuleScienceExperiment exp = new ModuleScienceExperiment();
+                    exp.experimentID = expStatus.expId;
+                    if (experiments[expStatus.expId].xmitDataScalar > 0)
+                        exp.xmitDataScalar = experiments[expStatus.expId].xmitDataScalar;
 
-                if (instance != null)
-                    instance.SetUpActiveExperiment(expStatus.expId, expStatus.biome, exp, expStatus.reqResource, expStatus.processedResource);
+                    instance.RestoreActiveExperiment(expStatus, exp);
+                }
+                else
+                    Log.Warning("Saved experiment '" + expStatus.expId + "' is not defined (missing config?); it is ignored.");
             }
 #if false
             Log.Info("ExpStatus.Load, expId: " + expStatus.expId + ", key: " + expStatus.key + ", bodyName: " + expStatus.bodyName +
@@ -243,14 +247,8 @@ namespace LtScience.Modules
             else
                 expSit = "";
 
-            if (e_biome > 0)
-            {
-                if ((e_biome & (uint)this.expSit) == 0)
-                {
-                    return null;
-                }
-            }
-            else
+            // The biome only counts in the situations of the biomeMask; elsewhere the experiment runs without it
+            if ((e_biome & (uint)this.expSit) == 0 || biomeSit == null)
                 biomeSit = "";
 
 
@@ -308,7 +306,7 @@ namespace LtScience.Modules
 
         internal WindowSkylab windowSkylab = null;
         internal ActiveExperiment activeExperiment = null;
-        internal static bool experimentStarted = false;
+        internal bool experimentStarted = false;
 
         SkylabCore skylabcoreModule = null;
 
@@ -365,7 +363,7 @@ namespace LtScience.Modules
                 foreach (ConfigNode dataNode in node.GetNodes(ExpStatus.EXPERIMENT_STATUS))
                 {
                     var data = ExpStatus.Load(dataNode, this);
-                    if (!expStatuses.ContainsKey(data.Key))
+                    if (!string.IsNullOrEmpty(data.Key) && !expStatuses.ContainsKey(data.Key))
                         expStatuses.Add(data.Key, data);
                 }
             }
@@ -381,6 +379,10 @@ namespace LtScience.Modules
                 Log.Info("SkylabExperiment.OnStart");
                 skylabcoreModule = part.FindModuleImplementing<SkylabCore>();
                 StartCoroutine("SlowUpdate");
+
+                // An experiment restored from the save continues here; in OnLoad the part could not run it yet
+                if (activeExperiment != null && updateRoutine == null)
+                    updateRoutine = StartCoroutine(FixedUpdate2());
             }
         }
         IEnumerator SlowUpdate()
@@ -522,14 +524,8 @@ namespace LtScience.Modules
 
                 var curExp = new ActiveExperiment(activeExperiment.activeExpid, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome);
 
-                if ((object)curExp != null && curExp.Key == activeExperiment.Key)
+                if (curExp.Key != null && curExp.Key == activeExperiment.Key && expStatuses.ContainsKey(activeExperiment.Key))
                 {
-                    if (!expStatuses.ContainsKey(activeExperiment.Key))
-                    {
-                        Log.Error("Key missing from expStatuses, key: " + activeExperiment.Key);
-                        foreach (var e in expStatuses.Keys)
-                            Log.Error("key: " + e);
-                    }
                     double resourceRequest = delta / Planetarium.fetch.fixedDeltaTime;
 
                     double amtNeeded = Math.Min(
@@ -733,27 +729,48 @@ namespace LtScience.Modules
 
         }
 
+        // Continues a saved experiment with the body, situation and biome it was started in.
+        // Called from OnLoad, where the vessel may not exist or be in place yet, so nothing is read from it.
+        internal void RestoreActiveExperiment(ExpStatus status, ModuleScienceExperiment exp)
+        {
+            if (activeExperiment != null)
+            {
+                Log.Warning("More than one active experiment saved in this Skylab; only " + activeExperiment.activeExpid + " continues.");
+                return;
+            }
+
+            activeExperiment = new ActiveExperiment(status.expId, status.bodyName, status.vesselSit, status.biome, exp);
+            if (activeExperiment.Key == null)
+            {
+                Log.Warning("Saved experiment " + status.expId + " cannot run in situation " + status.vesselSit + "; it is ignored.");
+                activeExperiment = null;
+                return;
+            }
+
+            // Older saves could store a key that no longer matches; the status is filed under the current key
+            status.key = activeExperiment.Key;
+            experimentStarted = true;
+
+            // Catch up from the last update (in flight or in the background); never from the future
+            double now = Planetarium.GetUniversalTime();
+            lastUpdateTime = status.lastTimeUpdated > 0 && status.lastTimeUpdated <= now ? status.lastTimeUpdated : now;
+        }
+
         internal void FinalizeExperiment()
         {
             Log.Info("FinalizeExperiment");
+            // The key of the status, before anything of the experiment changes
+            string key = activeExperiment.Key;
 
             ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(activeExperiment.activeExpid);
 
 
+            // Use the biome the experiment started in, and only when its biomeMask makes the biome count
             string displayBiome = "";
-            if (vessel.landedAt != string.Empty)
-            {
-                activeExperiment.biomeSit = Vessel.GetLandedAtString(vessel.landedAt);
-                displayBiome = Localizer.Format(vessel.displaylandedAt);
-            }
-            else
-            {
-                activeExperiment.biomeSit = ScienceUtil.GetExperimentBiome(vessel.mainBody, vessel.latitude, vessel.longitude);
-                displayBiome = ScienceUtil.GetBiomedisplayName(vessel.mainBody, activeExperiment.biomeSit);
-
+            if ((experiments[activeExperiment.activeExpid].biomeMask & (uint)activeExperiment.expSit) == 0)
                 activeExperiment.biomeSit = "";
-                displayBiome = "";
-            }
+            if (activeExperiment.biomeSit != "")
+                displayBiome = ScienceUtil.GetBiomedisplayName(vessel.mainBody, activeExperiment.biomeSit);
 
             ModuleScienceExperiment exp = activeExperiment.mse;
 
@@ -789,7 +806,8 @@ namespace LtScience.Modules
             Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", vessel.rootPart.partInfo.title, labData.dataAmount, labSub.title));
             ReviewDataItem(labData);
 
-            expStatuses.Remove(activeExperiment.Key);
+            if (key != null)
+                expStatuses.Remove(key);
             activeExperiment = null;
             labData = null;
         }

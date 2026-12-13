@@ -9,7 +9,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 	ProjectSection(SolutionItems) = preProject
 		build.ps1 = build.ps1
 		ChangeLog.txt = ChangeLog.txt
-		GameData\LTech\Localization\en-us.cfg = GameData\LTech\Localization\en-us.cfg
 		LICENSE.txt = LICENSE.txt
 		GameData\LTech\Localization\Localization_Configs.cfg = GameData\LTech\Localization\Localization_Configs.cfg
 		GameData\LTech\Localization\Localization_Plugin.cfg = GameData\LTech\Localization\Localization_Plugin.cfg

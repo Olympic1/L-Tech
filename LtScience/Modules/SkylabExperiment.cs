@@ -486,6 +486,8 @@ namespace LtScience.Modules
 
         #region UnityStuff
         Double lastUpdateTime = 0;
+        // The running update loop; only one per Skylab, or a restarted experiment would run twice as fast
+        Coroutine updateRoutine = null;
         IEnumerator FixedUpdate2()
         {
             while (activeExperiment != null)
@@ -566,6 +568,10 @@ namespace LtScience.Modules
                 {
                     Log.Info("Situation changed");
                     Utils.DisplayScreenMsg("Vessel Situation Changed, Experiment Paused");
+
+                    // The paused time must not be counted later (the background processing starts from lastTimeUpdated)
+                    if (activeExperiment.Key != null && expStatuses.ContainsKey(activeExperiment.Key))
+                        expStatuses[activeExperiment.Key].lastTimeUpdated = curTime;
                 } // need to decide what to do if something changed
                 lastUpdateTime = curTime;
 
@@ -720,7 +726,10 @@ namespace LtScience.Modules
 
             lastUpdateTime = Planetarium.GetUniversalTime();
 
-            StartCoroutine(FixedUpdate2());
+            // An experiment cancelled and restarted within a second still has its old loop running
+            if (updateRoutine != null)
+                StopCoroutine(updateRoutine);
+            updateRoutine = StartCoroutine(FixedUpdate2());
 
         }
 

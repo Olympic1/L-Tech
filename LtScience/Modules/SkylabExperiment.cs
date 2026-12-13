@@ -167,14 +167,7 @@ namespace LtScience.Modules
             if (expStatus.active && instance != null)
             {
                 if (experiments.ContainsKey(expStatus.expId))
-                {
-                    ModuleScienceExperiment exp = new ModuleScienceExperiment();
-                    exp.experimentID = expStatus.expId;
-                    if (experiments[expStatus.expId].xmitDataScalar > 0)
-                        exp.xmitDataScalar = experiments[expStatus.expId].xmitDataScalar;
-
-                    instance.RestoreActiveExperiment(expStatus, exp);
-                }
+                    instance.RestoreActiveExperiment(expStatus);
                 else
                     Log.Warning("Saved experiment '" + expStatus.expId + "' is not defined (missing config?); it is ignored.");
             }
@@ -208,24 +201,21 @@ namespace LtScience.Modules
         internal string bodyName;
         internal ExperimentSituations expSit;
         internal string biomeSit;
-        internal ModuleScienceExperiment mse;
         internal bool completed;
-        internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit, ModuleScienceExperiment mse)
-        {
-            Init(expId, bodyName, sit, biomeSit, mse);
-        }
         internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit)
-        {
-            Init(expId, bodyName, sit, biomeSit, null);
-        }
-        void Init(string expId, string bodyName, ExperimentSituations sit, string biomeSit, ModuleScienceExperiment mse)
         {
             this.activeExpid = expId;
             this.bodyName = bodyName;
             this.expSit = sit;
             this.biomeSit = biomeSit;
-            this.mse = mse;
             completed = false;
+        }
+
+        // Share of the science value a transmission gives: the experiment's own, else the stock default.
+        // (A ModuleScienceExperiment made with new only to hold this is not a valid part module.)
+        internal static float XmitDataScalar(string expId)
+        {
+            return Addon.experiments.ContainsKey(expId) && Addon.experiments[expId].xmitDataScalar > 0 ? Addon.experiments[expId].xmitDataScalar : 0.5f;
         }
 
         public string KeyUnpacked(string expid)
@@ -460,16 +450,14 @@ namespace LtScience.Modules
         [KSPEvent(active = true, externalToEVAOnly = true, guiActive = false, guiActiveUnfocused = true, guiName = "#autoLOC_6004057", unfocusedRange = 2f)]
         public void EvaCollect()
         {
-            List<ModuleScienceContainer> evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>();
+            ModuleScienceContainer evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>().FirstOrDefault();
+            if (evaCont == null)
+                return;
 
+            // StoreData calls our DumpData for each result it takes; what it refuses (a repeat) stays here.
+            // Dumping them again here changed the list while it was being looped over.
             if (_storedData.Count > 0)
-            {
-                if (evaCont.First().StoreData(new List<IScienceDataContainer> { this }, false))
-                {
-                    foreach (ScienceData data in _storedData)
-                        DumpData(data);
-                }
-            }
+                evaCont.StoreData(new List<IScienceDataContainer> { this }, false);
         }
 
         [KSPEvent(active = true, guiActive = true, guiName = "#autoLOC_502204")]
@@ -606,10 +594,7 @@ namespace LtScience.Modules
                 string msg = string.Empty;
                 // The resource is taken by this Skylab part, so check what it can reach
                 Part prt = part;
-                ModuleScienceExperiment exp = new ModuleScienceExperiment();
-                if (experiments[expId].xmitDataScalar > 0)
-                    exp.xmitDataScalar = experiments[expId].xmitDataScalar;
-                Log.Info("DoScience, expId: " + expId + ", xmitDataScalar: " + exp.xmitDataScalar);
+                Log.Info("DoScience, expId: " + expId + ", xmitDataScalar: " + ActiveExperiment.XmitDataScalar(expId));
 
                 // Checks
                 step = "Check Boring";
@@ -647,11 +632,10 @@ namespace LtScience.Modules
 
                 // Experiment
                 step = "Get Experiment";
-                exp.experimentID = expId;
-                ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(exp.experimentID);
+                ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(expId);
                 if (labExp == null)
                 {
-                    Log.Warning(Localizer.Format("#autoLOC_LTech_Experiment_005", exp.experimentID));
+                    Log.Warning(Localizer.Format("#autoLOC_LTech_Experiment_005", expId));
                     Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_006"));
                     return;
                 }
@@ -678,7 +662,7 @@ namespace LtScience.Modules
                         ", ScienceUtil.GetExperimentSituation: " + ScienceUtil.GetExperimentSituation(vessel) +
                         ", biome: " + biome);
 
-                    SetUpActiveExperiment(expId, biome, exp, reqResource);
+                    SetUpActiveExperiment(expId, biome, reqResource);
 #if false
                     activeExperiment = new ActiveExperiment(expId, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome, exp);
 
@@ -708,10 +692,10 @@ namespace LtScience.Modules
         }
 
 
-        internal void SetUpActiveExperiment(string expId, string biome, ModuleScienceExperiment exp, string reqResource, double processedResource = 0)
+        internal void SetUpActiveExperiment(string expId, string biome, string reqResource, double processedResource = 0)
         {
 
-            activeExperiment = new ActiveExperiment(expId, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome, exp);
+            activeExperiment = new ActiveExperiment(expId, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome);
 
             ExpStatus es = new ExpStatus(expId, activeExperiment.Key, vessel.mainBody.bodyName, ScienceUtil.GetExperimentSituation(vessel), biome,
                 reqResource, experiments[expId].resourceAmtRequired);
@@ -731,7 +715,7 @@ namespace LtScience.Modules
 
         // Continues a saved experiment with the body, situation and biome it was started in.
         // Called from OnLoad, where the vessel may not exist or be in place yet, so nothing is read from it.
-        internal void RestoreActiveExperiment(ExpStatus status, ModuleScienceExperiment exp)
+        internal void RestoreActiveExperiment(ExpStatus status)
         {
             if (activeExperiment != null)
             {
@@ -739,7 +723,7 @@ namespace LtScience.Modules
                 return;
             }
 
-            activeExperiment = new ActiveExperiment(status.expId, status.bodyName, status.vesselSit, status.biome, exp);
+            activeExperiment = new ActiveExperiment(status.expId, status.bodyName, status.vesselSit, status.biome);
             if (activeExperiment.Key == null)
             {
                 Log.Warning("Saved experiment " + status.expId + " cannot run in situation " + status.vesselSit + "; it is ignored.");
@@ -776,7 +760,6 @@ namespace LtScience.Modules
             if (activeExperiment.biomeSit != "")
                 displayBiome = ScienceUtil.GetBiomedisplayName(body, activeExperiment.biomeSit);
 
-            ModuleScienceExperiment exp = activeExperiment.mse;
 
 #if DEBUG
             var step = "Get Subject";
@@ -797,7 +780,7 @@ namespace LtScience.Modules
 #endif
             float sciencePoints = labExp.baseValue * labExp.dataScale;
 
-            ScienceData labData = new ScienceData(sciencePoints, exp.xmitDataScalar, 0, labSub.id, labSub.title, false, part.flightID);
+            ScienceData labData = new ScienceData(sciencePoints, ActiveExperiment.XmitDataScalar(activeExperiment.activeExpid), 0, labSub.id, labSub.title, false, part.flightID);
 
             // The experiment is done: remove it before showing anything, so it cannot be finalized twice
             if (key != null)

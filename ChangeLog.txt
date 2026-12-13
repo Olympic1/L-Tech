@@ -51,6 +51,8 @@ Changelog
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
 		The Skylab window shows what each experiment uses, for example "Grow crystals (600 Electric Charge)"
 		A Skylab experiment that runs out of its resource says so and shows "paused" with the reason in the Skylab window
+		A radio that stops listening says what changed (other situation, biome or body); radio astronomy names its target on the button
+		and checks the target before the antenna extends
 		Closing the settings or Skylab window with Escape switches the toolbar button / part menu back (Escape on settings = Cancel)
 		Stock difficulty settings: the L-Tech tab has Skylab, Radio and Kerbal Construction Time columns with headings;
 		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)

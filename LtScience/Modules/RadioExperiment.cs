@@ -194,6 +194,16 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         bool idle = _scan == ScanKind.None && _pendingAction == null;
         Events["ScanRadioWavesEvent"].guiActive = idle;
         Events["RadioAstronomyEvent"].guiActive = idle && !string.IsNullOrEmpty(astronomyExperimentID);
+
+        // The button names the target, so it is clear that one has to be set first
+        if (Events["RadioAstronomyEvent"].guiActive)
+        {
+            CelestialBody target = TargetBody();
+            string name = target == null ? Localizer.Format("#autoLOC_LTech_Radio_AstronomyNoTarget") : Localizer.Format("#autoLOC_LTech_Radio_AstronomyTarget", target.displayName);
+
+            if (Events["RadioAstronomyEvent"].guiName != name)
+                Events["RadioAstronomyEvent"].guiName = name;
+        }
         Events["SearchSignalsEvent"].guiActive = signalFinder;
         // Radio traffic listens to the CommNet network: hidden when CommNet is off in the difficulty settings
         Events["RadioTrafficEvent"].guiActive = idle && !string.IsNullOrEmpty(trafficExperimentID) && CommNetScenario.CommNetEnabled;
@@ -367,14 +377,14 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Astronomy")]
     public void RadioAstronomyEvent()
     {
-        WithAntenna(StartAstronomy);
+        TryAstronomy();
     }
 
     [KSPAction("#autoLOC_LTech_Radio_Astronomy")]
     public void RadioAstronomyAction(KSPActionParam param)
     {
         if (!string.IsNullOrEmpty(astronomyExperimentID))
-            WithAntenna(StartAstronomy);
+            TryAstronomy();
     }
 
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Traffic")]
@@ -557,17 +567,22 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         switch (_scan)
         {
             case ScanKind.Traffic:
-                return vessel.mainBody.bodyName == _bodyName && ScienceUtil.GetExperimentSituation(vessel) == _situation ? null : Localizer.Format("#autoLOC_LTech_Radio_StopSituation");
+                return LeftScanPlace(false);
 
             case ScanKind.Local:
-                bool sameBiome = string.IsNullOrEmpty(_biome) || CurrentBiome() == _biome;
-                return vessel.mainBody.bodyName == _bodyName && ScienceUtil.GetExperimentSituation(vessel) == _situation && sameBiome ? null : Localizer.Format("#autoLOC_LTech_Radio_StopSituation");
+                return LeftScanPlace(!string.IsNullOrEmpty(_biome));
 
             case ScanKind.Astronomy:
                 CelestialBody target = FlightGlobals.GetBodyByName(_bodyName);
 
-                if (target == null || target == vessel.mainBody || !AstronomySituationAllowed())
-                    return Localizer.Format("#autoLOC_LTech_Radio_StopSituation");
+                if (target == null)
+                    return Localizer.Format("#autoLOC_LTech_Radio_StopSituation", "?");
+
+                if (target == vessel.mainBody)
+                    return Localizer.Format("#autoLOC_LTech_Radio_StopArrived", target.displayName);
+
+                if (!AstronomySituationAllowed())
+                    return Localizer.Format("#autoLOC_LTech_Radio_StopSituation", ScienceUtil.GetExperimentSituation(vessel).displayDescription());
 
                 CelestialBody blocker = Blocker(target);
                 return blocker == null ? null : Localizer.Format("#autoLOC_LTech_Radio_StopBlocked", target.displayName, blocker.displayName);
@@ -575,6 +590,27 @@ public class RadioExperiment : PartModule, IScienceDataContainer
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// Null while the vessel is still where a local or traffic scan started, else the message saying what changed
+    /// </summary>
+    /// <param name="checkBiome"></param>
+    /// <returns></returns>
+    private string LeftScanPlace(bool checkBiome)
+    {
+        if (vessel.mainBody.bodyName != _bodyName)
+            return Localizer.Format("#autoLOC_LTech_Radio_StopBody", FlightGlobals.GetBodyByName(_bodyName)?.displayName ?? _bodyName);
+
+        ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
+
+        if (situation != _situation)
+            return Localizer.Format("#autoLOC_LTech_Radio_StopSituation", situation.displayDescription());
+
+        if (checkBiome && CurrentBiome() != _biome)
+            return Localizer.Format("#autoLOC_LTech_Radio_StopBiome", ScienceUtil.GetBiomedisplayName(vessel.mainBody, _biome));
+
+        return null;
     }
 
     private void StopScan(string message)
@@ -686,39 +722,55 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         return (from + d * t - center).magnitude < radius;
     }
 
+    /// <summary>
+    /// Null when radio astronomy can listen to the target now, else the message saying why not. Checked before the antenna extends, so it does not move for nothing.
+    /// </summary>
+    /// <returns></returns>
+    private string AstronomyRefusal()
+    {
+        CelestialBody target = TargetBody();
+
+        if (target == null)
+            return Localizer.Format("#autoLOC_LTech_Radio_NoTarget");
+
+        if (target == vessel.mainBody)
+            return Localizer.Format("#autoLOC_LTech_Radio_TargetIsHere", target.displayName);
+
+        if (!AstronomySituationAllowed())
+            return Localizer.Format(astronomyFromAtmosphere ? "#autoLOC_LTech_Radio_AstronomyWhere2" : "#autoLOC_LTech_Radio_AstronomyWhere");
+
+        CelestialBody blocker = Blocker(target);
+
+        return blocker == null ? null : Localizer.Format("#autoLOC_LTech_Radio_Blocked", target.displayName, blocker.displayName);
+    }
+
+    /// <summary>
+    /// Extends the antenna for radio astronomy, unless the target cannot be heard anyway
+    /// </summary>
+    private void TryAstronomy()
+    {
+        string refusal = _scan == ScanKind.None ? AstronomyRefusal() : null;
+
+        if (refusal != null)
+            Message(refusal);
+        else
+            WithAntenna(StartAstronomy);
+    }
+
     private void StartAstronomy()
     {
         if (!CanStart())
             return;
 
+        string refusal = AstronomyRefusal();
+
+        if (refusal != null)
+        {
+            Message(refusal);
+            return;
+        }
+
         CelestialBody target = TargetBody();
-
-        if (target == null)
-        {
-            Message(Localizer.Format("#autoLOC_LTech_Radio_NoTarget"));
-            return;
-        }
-
-        if (target == vessel.mainBody)
-        {
-            Message(Localizer.Format("#autoLOC_LTech_Radio_TargetIsHere", target.displayName));
-            return;
-        }
-
-        if (!AstronomySituationAllowed())
-        {
-            Message(Localizer.Format(astronomyFromAtmosphere ? "#autoLOC_LTech_Radio_AstronomyWhere2" : "#autoLOC_LTech_Radio_AstronomyWhere"));
-            return;
-        }
-
-        CelestialBody blocker = Blocker(target);
-
-        if (blocker != null)
-        {
-            Message(Localizer.Format("#autoLOC_LTech_Radio_Blocked", target.displayName, blocker.displayName));
-            return;
-        }
-
         double distance = (target.position - vessel.GetWorldPos3D()).magnitude - target.Radius;
         BeginScan(ScanKind.Astronomy, target, ExperimentSituations.InSpaceHigh, string.Empty, Duration(distance), target.displayName);
     }

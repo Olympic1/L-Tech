@@ -38,6 +38,11 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
     // The "paused" message is shown once per pause, not every update
     private bool _pausedMsgShown;
+
+    /// <summary>
+    /// Why the running experiment does not progress (shown in the Skylab window), or null while it runs
+    /// </summary>
+    internal string pauseReason;
     internal ActiveExperiment activeExperiment;
 
     private SkylabCore skylabcoreModule;
@@ -102,7 +107,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
                 if (!string.IsNullOrEmpty(data.Key) && !expStatuses.ContainsKey(data.Key))
                 {
                     expStatuses.Add(data.Key, data);
-                    Log.Debug("Loaded " + data.Key + (data.active ? " (running)" : "") + ": " + data.processedResource.ToString("0.###") + " used");
+                    Log.Debug("Loaded " + data.Key + (data.active ? " (running)" : "") + ": progress " + data.processedResource.ToString("0.###") + " of " + data.reqAmount.ToString("0.###") + " " + data.reqResource);
                 }
             }
         }
@@ -295,7 +300,11 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             double amtNeeded = ResourceNeeded(experiment, status.processedResource, delta);
 
             if (amtNeeded > 0)
-                status.processedResource += part.TakeResource(experiment.neededResourceName, amtNeeded);
+            {
+                double taken = part.TakeResource(experiment.neededResourceName, amtNeeded);
+                status.processedResource += taken;
+                CheckResourcePause(experiment, taken < amtNeeded * 0.01);
+            }
 
             if (status.processedResource >= experiment.resourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
                 StartCoroutine(CancelWarp());
@@ -304,14 +313,48 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         {
             if (!_pausedMsgShown)
             {
-                Log.Debug(activeExperiment.activeExpid + " paused: the vessel left the situation it started in (" + key + ")");
+                Log.Debug(activeExperiment.activeExpid + " paused: the vessel left the situation it started in (" + key + "), now " + curExp.Key);
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_009"));
                 _pausedMsgShown = true;
+                _resourcePaused = false;
+                pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_019");
             }
         }
 
         // Also while paused, so the background processing does not count the paused time later
         status.lastTimeUpdated = curTime;
+    }
+
+    // Paused because the resource ran out; the messages are shown once per pause
+    private bool _resourcePaused;
+
+    /// <summary>
+    /// Shows (once) that the experiment waits for its resource, and that it goes on when the resource is back
+    /// </summary>
+    /// <param name="experiment"></param>
+    /// <param name="starved">Almost nothing of the requested resource was received</param>
+    private void CheckResourcePause(Experiment experiment, bool starved)
+    {
+        string resourceName = PartResourceLibrary.Instance.GetDefinition(experiment.neededResourceName)?.displayName ?? experiment.neededResourceName;
+
+        if (starved && !_resourcePaused)
+        {
+            _resourcePaused = true;
+            pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_020", resourceName);
+            Log.Debug(activeExperiment.activeExpid + " paused: no " + experiment.neededResourceName + " available");
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_010", resourceName));
+        }
+        else if (!starved && (_resourcePaused || pauseReason != null))
+        {
+            if (_resourcePaused)
+            {
+                Log.Debug(activeExperiment.activeExpid + " continues: " + experiment.neededResourceName + " available again");
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_011", resourceName));
+            }
+
+            _resourcePaused = false;
+            pauseReason = null;
+        }
     }
 
     /// <summary>
@@ -481,6 +524,8 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         expStatuses[key] = es;
 
         activeExperiment = newExperiment;
+        pauseReason = null;
+        _resourcePaused = false;
         lastUpdateTime = es.lastTimeUpdated;
     }
 
@@ -497,6 +542,8 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         }
 
         activeExperiment = new ActiveExperiment(status.expId, status.bodyName, status.vesselSit, status.biome);
+        pauseReason = null;
+        _resourcePaused = false;
 
         // Older saves could store a key that no longer matches; the status is filed under the current key
         if (status.key != activeExperiment.Key && activeExperiment.Key != null)

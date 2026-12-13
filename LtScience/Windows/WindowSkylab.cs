@@ -201,7 +201,14 @@ internal class WindowSkylab : MonoBehaviour
         if (percent >= 100)
             return Localizer.Format("#autoLOC_LTech_Skylab_012", e.label);
 
-        return Localizer.Format(_clickToCancel ? "#autoLOC_LTech_Skylab_010" : "#autoLOC_LTech_Skylab_011", e.label, percent.ToString("F2"));
+        if (_clickToCancel)
+            return Localizer.Format("#autoLOC_LTech_Skylab_010", e.label, percent.ToString("F2"));
+
+        // Paused: say why, e.g. "Grow crystals - 12.50 % - paused: no Electric Charge"
+        if (LabExp.pauseReason != null)
+            return Localizer.Format("#autoLOC_LTech_Skylab_018", e.label, percent.ToString("F2"), LabExp.pauseReason);
+
+        return Localizer.Format("#autoLOC_LTech_Skylab_011", e.label, percent.ToString("F2"));
     }
 
     /// <summary>

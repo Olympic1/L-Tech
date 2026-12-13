@@ -140,8 +140,10 @@ $RECYCLE.BIN/
 *.svg
 .vs/
 
-# L-Tech build output
+# L-Tech build output (produced by LtScience.csproj / build.ps1)
 GameData/LTech/Plugins/*.dll
+GameData/LTech/LTech.version
+Releases/
 
 # Player settings, written by the plugin at runtime
 GameData/LTech/PluginData/

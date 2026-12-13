@@ -246,166 +246,142 @@ namespace LtScience
                 }
             }
         }
+        // Vessels that are not loaded (out of physics range or in another scene) have no part modules running,
+        // so their Skylab experiments are advanced here on the saved snapshot. Loaded vessels, packed (time warp)
+        // or not, are handled by SkylabExperiment itself: touching their snapshot as well would count twice.
         List<Vessel> vesselsWithSkylab = new List<Vessel>();
         void FindVesselsWithSkylab(Vessel vesselDestroyed = null)
         {
             Log.Info("Addon.FindVesselsWithSkylab");
 
             vesselsWithSkylab.Clear();
+            if (FlightGlobals.Vessels == null)
+                return;
 
             for (int vesselIdx = 0; vesselIdx < FlightGlobals.Vessels.Count; vesselIdx++)
             {
                 Vessel v = FlightGlobals.Vessels[vesselIdx];
-                Log.Info("vesselIdx[" + vesselIdx + "]: " + v.vesselName);
+                if (v == null || v.loaded || v.protoVessel == null)
+                    continue;
                 if (vesselDestroyed != null && v.persistentId == vesselDestroyed.persistentId)
                 {
                     Log.Info("Ignoring destroyed vessel: " + vesselDestroyed.vesselName);
                     continue;
                 }
-                if (v.packed)
+                for (int i2 = 0; i2 < v.protoVessel.protoPartSnapshots.Count; i2++)
                 {
-                    for (int i2 = 0; i2 < v.protoVessel.protoPartSnapshots.Count; i2++)
+                    ProtoPartSnapshot p = v.protoVessel.protoPartSnapshots[i2];
+                    var pms = p.FindModule("SkylabExperiment");
+                    if (pms != null)
                     {
-                        ProtoPartSnapshot p = v.protoVessel.protoPartSnapshots[i2];
-                        var pms = p.FindModule("SkylabExperiment");
-                        if (pms != null)
-                        {
-                            vesselsWithSkylab.Add(v);
-                            break;
-                        }
+                        vesselsWithSkylab.Add(v);
+                        break;
                     }
-
                 }
             }
         }
         IEnumerator SlowUpdate()
         {
             Log.Info("Addon.SlowUpdate started");
-            if (vesselsWithSkylab != null)
+            while (true)
+            {
+                // Rebuilt every cycle: vessels load, unload, dock, undock and get destroyed all the time.
+                // A copy is used, as the vessel events can rebuild the list while this loop yields.
+                FindVesselsWithSkylab();
+                Vessel[] vessels = vesselsWithSkylab.ToArray();
+                Log.Info("SlowUpdate, unloaded vessels with Skylab: " + vessels.Length);
 
-                while (true)
+                foreach (var v in vessels)
                 {
-                    // Look at each vessel with one or more Skylab parts
-                    Log.Info("SlowUpdate, vesselsWithSkylab.Count(): " + vesselsWithSkylab.Count());
-
-                    foreach (var v in vesselsWithSkylab)
+                    // The vessel may have been loaded or destroyed while we yielded
+                    if (v != null && !v.loaded && v.protoVessel != null)
                     {
-                        if (v.packed) // Only packed vessels, which are on rails
+                        try
                         {
-                            // Look at all the parts in the vessel
-                            foreach (ProtoPartSnapshot ppsSkylab in v.protoVessel.protoPartSnapshots)
-                            {
-                                // Find the part(s) which have the SkylabExperiment
-                                ProtoPartModuleSnapshot pms = ppsSkylab.FindModule("SkylabExperiment");
-                                if (pms != null)
-                                {
-                                    // Check for active experiments
-                                    if (pms.moduleValues.HasNode(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS))
-                                    {
-                                        // Loop through all nodes which are active experiments
-                                        var activeExpNodes = pms.moduleValues.GetNodes(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS);
-                                        int nodeCnt = activeExpNodes.Count();
-                                        for (var i = 0; i < nodeCnt; i++)
-                                        {
-                                            ConfigNode dataNode = activeExpNodes[i];
-                                            Modules.ExpStatus data = LtScience.Modules.ExpStatus.Load(dataNode);
-                                            if (data.active)
-                                            {
-                                                var activeExperiment = new Modules.ActiveExperiment(data.expId, v.mainBody.bodyName,
-                                                    ScienceUtil.GetExperimentSituation(v), data.biome);
-                                                //Log.Info("Addon.SlowUpdate, stored key: " + data.key + ", calculated key: " + activeExperiment.KeyUnpacked(data.expId));
-
-                                                if (activeExperiment.KeyUnpacked(data.expId) == data.key)
-                                                {
-                                                    if (data.processedResource < Addon.experiments[data.expId].resourceAmtRequired)
-                                                    {
-                                                        double delta = Planetarium.GetUniversalTime() - data.lastTimeUpdated;
-                                                        //Log.Info("Addon.SlowUpdate, Active experiment is in valid situations");
-
-                                                        double resourceRequest = delta / Planetarium.fetch.fixedDeltaTime;
-
-                                                        double amtNeeded = Math.Min(
-                                                            experiments[activeExperiment.activeExpid].resourceUsageRate * resourceRequest,
-                                                             experiments[activeExperiment.activeExpid].resourceAmtRequired - data.processedResource);
-
-                                                        //Log.Info("Planetarium.fetch.fixedDeltaTime: " + Planetarium.fetch.fixedDeltaTime +
-                                                        //    ", resourceUsageRate: " + experiments[activeExperiment.activeExpid].resourceUsageRate +
-                                                        //    ", resourceRequest: " + resourceRequest + ", amtNeeded: " + amtNeeded);
-
-                                                        double totalAmtNeeded = amtNeeded;
-
-                                                        // look at skylab part first, then rest of vessel
-
-                                                        foreach (var pprs in ppsSkylab.resources)
-                                                        {
-                                                            if (pprs.resourceName == experiments[activeExperiment.activeExpid].neededResourceName)
-                                                            {
-                                                                if (pprs.amount > amtNeeded)
-                                                                {
-                                                                    pprs.amount -= amtNeeded;
-                                                                    amtNeeded = 0;
-                                                                }
-                                                                else
-                                                                {
-                                                                    amtNeeded -= pprs.amount;
-                                                                    pprs.amount = 0;
-                                                                }
-                                                                break;
-                                                            }
-                                                        }
-
-                                                        // If there wasn't enough of the resource in the Skylab part, then look at the rest of the vessel
-                                                        if (amtNeeded > 0)
-                                                        {
-                                                            foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
-                                                            {
-                                                                foreach (var pprs in pps.resources)
-                                                                {
-                                                                    if (pprs.resourceName == experiments[activeExperiment.activeExpid].neededResourceName)
-                                                                    {
-                                                                        if (pprs.amount > amtNeeded)
-                                                                        {
-                                                                            pprs.amount -= amtNeeded;
-                                                                            amtNeeded = 0;
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            amtNeeded -= pprs.amount;
-                                                                            pprs.amount = 0;
-                                                                        }
-
-                                                                        break;
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        data.processedResource += totalAmtNeeded - Math.Max(0, amtNeeded);
-
-                                                        Log.Info("processedResource: " + data.processedResource);
-
-                                                        data.lastTimeUpdated = Planetarium.GetUniversalTime();
-                                                        data.Save(dataNode);
-                                                        activeExpNodes[i] = dataNode;
-                                                    }
-                                                }
-                                            }
-
-                                        }
-                                        //var activeExpNodes = pms.moduleValues.GetNodes(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS);
-                                        pms.moduleValues.RemoveNodes(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS);
-                                        for (int i = 0; i < nodeCnt; i++)
-                                        {
-                                            pms.moduleValues.AddNode(LtScience.Modules.ExpStatus.EXPERIMENT_STATUS, activeExpNodes[i]);
-                                        }
-                                    }
-                                }
-                            }
+                            ProcessUnloadedVessel(v);
                         }
-                        // Being a nice citizen by yielding after each vessel is processed
-                        yield return null;
+                        catch (Exception ex)
+                        {
+                            Log.Error("Addon.SlowUpdate, vessel " + v.vesselName + ". Error: " + ex);
+                        }
                     }
-                    yield return new WaitForSecondsRealtime(5.0f);
+                    // Being a nice citizen by yielding after each vessel is processed
+                    yield return null;
                 }
+                yield return new WaitForSecondsRealtime(5.0f);
+            }
+        }
+
+        // Advances every active experiment in the vessel's Skylab parts, working on the saved snapshot
+        static void ProcessUnloadedVessel(Vessel v)
+        {
+            double now = Planetarium.GetUniversalTime();
+
+            // Look at all the parts in the vessel
+            foreach (ProtoPartSnapshot ppsSkylab in v.protoVessel.protoPartSnapshots)
+            {
+                // Find the part(s) which have the SkylabExperiment
+                ProtoPartModuleSnapshot pms = ppsSkylab.FindModule("SkylabExperiment");
+                if (pms == null)
+                    continue;
+
+                // Loop through all nodes which are active experiments; the nodes are changed in place
+                foreach (ConfigNode dataNode in pms.moduleValues.GetNodes(Modules.ExpStatus.EXPERIMENT_STATUS))
+                {
+                    Modules.ExpStatus data = Modules.ExpStatus.Load(dataNode);
+                    if (!data.active || !experiments.ContainsKey(data.expId))
+                        continue;
+                    Modules.Experiment experiment = experiments[data.expId];
+
+                    // Unloaded vessels keep the biome they had; only body and situation can change
+                    var activeExperiment = new Modules.ActiveExperiment(data.expId, v.mainBody.bodyName, ScienceUtil.GetExperimentSituation(v), data.biome);
+
+                    if (activeExperiment.KeyUnpacked(data.expId) == data.key && data.processedResource < experiment.resourceAmtRequired)
+                    {
+                        double delta = data.lastTimeUpdated > 0 ? now - data.lastTimeUpdated : 0;
+                        double resourceRequest = delta / Planetarium.fetch.fixedDeltaTime;
+
+                        // The same KCT efficiency multiplier as on a loaded vessel
+                        double amtNeeded = Math.Min(
+                            experiment.resourceUsageRate * resourceRequest * KCT_Interface.ResearchTimeAdjustment(),
+                            experiment.resourceAmtRequired - data.processedResource);
+                        amtNeeded = Math.Max(0, amtNeeded);
+
+                        // Look at the Skylab part first, then at the rest of the vessel
+                        double remaining = DrainResource(ppsSkylab, experiment.neededResourceName, amtNeeded);
+                        foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
+                        {
+                            if (remaining <= 0)
+                                break;
+                            if (pps != ppsSkylab)
+                                remaining = DrainResource(pps, experiment.neededResourceName, remaining);
+                        }
+
+                        data.processedResource += amtNeeded - remaining;
+                        Log.Info("processedResource: " + data.processedResource);
+                    }
+
+                    // Also while paused (situation changed), so the paused time is never counted later
+                    data.lastTimeUpdated = now;
+                    data.Save(dataNode);
+                }
+            }
+        }
+
+        // Takes up to amount of a resource from a part snapshot; returns what is still missing
+        static double DrainResource(ProtoPartSnapshot pps, string resourceName, double amount)
+        {
+            foreach (ProtoPartResourceSnapshot resource in pps.resources)
+            {
+                // A tank the player locked (flow off) is left alone, as in flight
+                if (resource.resourceName != resourceName || !resource.flowState)
+                    continue;
+
+                double taken = Math.Min(resource.amount, amount);
+                resource.amount -= taken;
+                return amount - taken;
+            }
+            return amount;
         }
 
         // Save settings on scene changes

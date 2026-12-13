@@ -15,6 +15,9 @@ Changelog
 		(only with CommNet on in the difficulty settings; without it the button is hidden)
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Vall), and photo experiments for every
 		other anomaly: the Randolith on every body, the CommNet ground stations, the Kerbin launch sites and the seven anniversary monuments, each with its own results
+		Skylab experiments have results of their own per body: habitation and model rockets on every body you can land on, plant growth around every body,
+		microgravity, fire and crystals around the Sun, Jool and Kerbin
+		Texts speak of the Sun instead of the community name Kerbol
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
 		Hull cameras no longer have "Detect anomalies": finding anomalies is the Handy Radio Receiver's job.

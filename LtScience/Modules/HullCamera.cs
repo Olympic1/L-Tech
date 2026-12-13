@@ -65,13 +65,17 @@ namespace LtScience.Modules
         private readonly float cameraFoV = 60f;
         private bool ltCamActive;
 
-        // FlightCamera properties
+        // FlightCamera properties, saved to restore the normal view afterwards (only valid while _mainSaved)
         private static FlightCamera _cam;
+        private static bool _mainSaved;
         private static Transform _origParent;
         private static Quaternion _origRotation = Quaternion.identity;
         private static Vector3 _origPosition = Vector3.zero;
         private static float _origFoV;
         private static float _origClip;
+        private static float _origDistance;
+        private static float _origPitch;
+        private static float _origHeading;
 
         // Screenshot properties
         private static  string folder;
@@ -82,6 +86,9 @@ namespace LtScience.Modules
         private float _timer;
 
         bool hasHullCameraVDS = false;
+
+        // The vessel whose destroy event we listen to (a part can change vessel by docking or decoupling)
+        private Vessel _registeredVessel;
         #endregion
 
         #region Methods
@@ -101,11 +108,18 @@ namespace LtScience.Modules
             _origFoV = Camera.main.fieldOfView;
             _origPosition = _cam.transform.localPosition;
             _origRotation = _cam.transform.localRotation;
+            // Zoom and angle around the vessel: SetTarget would otherwise reset them (zoomed far out)
+            _origDistance = _cam.Distance;
+            _origPitch = _cam.camPitch;
+            _origHeading = _cam.camHdg;
+            _mainSaved = true;
         }
 
+        // Puts the flight camera back as it was and follows the active vessel again. Only when it was
+        // taken over: a picture by action group, without looking through the camera, changes nothing.
         private static void ToMainCamera()
         {
-            if (_cam != null)
+            if (_cam != null && _mainSaved)
             {
                 _cam.transform.parent = _origParent;
                 _cam.transform.localPosition = _origPosition;
@@ -116,14 +130,21 @@ namespace LtScience.Modules
                 if (FlightGlobals.ActiveVessel != null && HighLogic.LoadedSceneIsFlight)
                     _cam.SetTarget(FlightGlobals.ActiveVessel.transform, FlightCamera.TargetMode.Vessel);
 
+                _cam.SetDistanceImmediate(_origDistance);
+                _cam.camPitch = _origPitch;
+                _cam.camHdg = _origHeading;
+
+                if (Camera.main != null)
+                    Camera.main.nearClipPlane = _origClip;
+
                 _origParent = null;
+                _mainSaved = false;
             }
 
             if (_currentCamera != null)
                 _currentCamera.ltCamActive = false;
 
             _currentCamera = null;
-            Camera.main.nearClipPlane = _origClip;
         }
 
         private static void LeaveCamera()
@@ -144,6 +165,10 @@ namespace LtScience.Modules
                 ToMainCamera();
                 return;
             }
+
+            // Switching straight from another camera: that one stops, or both would move the flight camera
+            if (_currentCamera != null && _currentCamera != this)
+                _currentCamera.ltCamActive = false;
 
             _currentCamera = this;
             ltCamActive = true;
@@ -359,7 +384,9 @@ namespace LtScience.Modules
 
                 if (_timer > Settings.shuttertime)
                 {
-                    ToMainCamera();
+                    // Back to the normal view, unless another camera is being looked through (picture by action group)
+                    if (_currentCamera == null || _currentCamera == this)
+                        ToMainCamera();
                     DoExperiment();
                     _takingPic = false;
                 }
@@ -404,7 +431,7 @@ namespace LtScience.Modules
                     return;
             }
 
-            if (_origParent == null)
+            if (!_mainSaved)
                 SaveMainCamera();
 
             _cam.SetTargetNone();
@@ -427,7 +454,8 @@ namespace LtScience.Modules
                 if (!_cameras.Contains(this))
                     _cameras.Add(this);
 
-                vessel.OnJustAboutToBeDestroyed += CleanUp;
+                _registeredVessel = vessel;
+                _registeredVessel.OnJustAboutToBeDestroyed += CleanUp;
             }
 
             part.OnJustAboutToBeDestroyed += CleanUp;
@@ -468,6 +496,9 @@ namespace LtScience.Modules
                 _cameras.Clear();
                 _currentCamera = null;
             }
+
+            // The flight camera goes away with the scene; nothing to restore next time
+            _mainSaved = false;
         }
 
         private void CleanUp()
@@ -482,7 +513,7 @@ namespace LtScience.Modules
             {
                 _cameras.Remove(this);
 
-                if (_cameras.Count < 1 && _origParent != null && !ltCamActive)
+                if (_cameras.Count < 1 && _mainSaved && !ltCamActive)
                 {
                     _currentCamera = null;
                     ToMainCamera();
@@ -501,7 +532,19 @@ namespace LtScience.Modules
 
         public new void OnDestroy()
         {
+            // Without this, destroyed cameras stay registered and are called again on later scene changes
+            GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
+            if (_registeredVessel != null)
+                _registeredVessel.OnJustAboutToBeDestroyed -= CleanUp;
+            if (part != null)
+            {
+                part.OnJustAboutToBeDestroyed -= CleanUp;
+                part.OnEditorDestroy -= CleanUp;
+            }
             CleanUp();
+
+            // Hidden with "new", so Unity only calls this one: let the stock experiment clean up too
+            base.OnDestroy();
         }
 
         public override string GetInfo()

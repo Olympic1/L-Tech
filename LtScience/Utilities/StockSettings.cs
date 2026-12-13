@@ -84,7 +84,8 @@ namespace LtScience
         {
             if (member.Name == "useKCTResearch" || member.Name == "useKCTDevelopment" || member.Name == "CostAdj")
             {
-                return LTech_1.fetch.useEfficiencyMultiplier;
+                // fetch is only set once LTech_1 was drawn
+                return LTech_1.fetch == null || LTech_1.fetch.useEfficiencyMultiplier;
             }
 
             return true;

@@ -541,13 +541,15 @@ namespace LtScience.Modules
                     //                    part.GetConnectedResourceTotals(resourceID, out double amount, out double maxAmount);
 
                     expStatuses[activeExperiment.Key].lastTimeUpdated = Planetarium.GetUniversalTime();
+                    _pausedMsgShown = false;
 
-                    if (HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone)
+                    if (ExitWarpWhenDone)
                     {
                         var percent = 0.001 + expStatuses[activeExperiment.Key].processedResource / Addon.experiments[activeExperiment.activeExpid].resourceAmtRequired * 100;
                         if (percent >= 100f)
                         {
-                            if (TimeWarp.CurrentRateIndex > 0)
+                            // One at a time: this runs every second, while slowing down takes a few
+                            if (TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
                             {
                                 StartCoroutine(CancelWarp());
                                 //TimeWarp.fetch.CancelAutoWarp();
@@ -559,8 +561,13 @@ namespace LtScience.Modules
                 }
                 else
                 {
-                    Log.Info("Situation changed");
-                    Utils.DisplayScreenMsg("Vessel Situation Changed, Experiment Paused");
+                    // Once per pause, not every second
+                    if (!_pausedMsgShown)
+                    {
+                        Log.Info("Situation changed");
+                        Utils.DisplayScreenMsg("Vessel Situation Changed, Experiment Paused");
+                        _pausedMsgShown = true;
+                    }
 
                     // The paused time must not be counted later (the background processing starts from lastTimeUpdated)
                     if (activeExperiment.Key != null && expStatuses.ContainsKey(activeExperiment.Key))
@@ -575,8 +582,18 @@ namespace LtScience.Modules
 
         }
 
+        // The toggle in the Skylab window wins; until it is opened, the game setting is used
+        private static bool ExitWarpWhenDone
+        {
+            get { return WindowSkylab.exitWarpWhenDone ?? HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().exitWarpWhenDone; }
+        }
+
+        bool _cancellingWarp = false;
+        bool _pausedMsgShown = false;
+
         IEnumerator CancelWarp()
         {
+            _cancellingWarp = true;
             TimeWarp w = TimeWarp.fetch;
             TimeWarp.fetch.CancelAutoWarp();
             while (w.current_rate_index > 0)
@@ -586,6 +603,7 @@ namespace LtScience.Modules
                 TimeWarp.SetRate(w.current_rate_index - 1, true);
                 yield return new WaitForSecondsRealtime(0.25f);
             }
+            _cancellingWarp = false;
             yield return null;
         }
         #endregion
@@ -643,7 +661,9 @@ namespace LtScience.Modules
                     double current = Utils.ResourceAvailable(prt, reqResource);
                     double needed = reqAmount - current;
 
-                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", (int)needed, reqResource));
+                    // Rounded up and with the resource's display name ("You need 1 more Clipboards!")
+                    string resourceName = PartResourceLibrary.Instance.GetDefinition(reqResource)?.displayName ?? reqResource;
+                    Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", Math.Ceiling(needed).ToString("0"), resourceName));
                     return;
                 }
 

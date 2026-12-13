@@ -8,8 +8,8 @@
     ./build.ps1 -Configuration Release -Package      # Release build + Releases/LTech-<ksp>-<version>.zip
 
 .NOTES
-    KSPDIR can also come from the KSPDIR environment variable. It must point to a KSP 1.12.x install
-    with ClickThroughBlocker, ToolbarController, SpaceTuxLibrary and KerbalConstructionTime in GameData.
+    KSPDIR can also come from the KSPDIR environment variable. It must point to a KSP 1.12.x install;
+    no other mods are needed to build.
     The version is read from LTech.version (the only place to change it).
 #>
 [CmdletBinding()]

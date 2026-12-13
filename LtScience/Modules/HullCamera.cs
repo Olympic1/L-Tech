@@ -95,7 +95,7 @@ namespace LtScience.Modules
 
         void Start()
         {
-            hasHullCameraVDS = SpaceTuxUtility.HasMod.hasMod("HullCamera");
+            hasHullCameraVDS = Mods.IsLoaded("HullCamera");
             Log.Info("hasHullCameraVDS: " + hasHullCameraVDS);
             folder = KSPUtil.ApplicationRootPath + "Screenshots/LTech/";
             Log.Info("folder: " + folder);

@@ -22,8 +22,6 @@ using KSP.Localization;
 using LtScience.Modules;
 using LtScience.Utilities;
 using UnityEngine;
-using ClickThroughFix;
-using SpaceTuxUtility;
 
 using static LtScience.Addon;
 
@@ -81,7 +79,10 @@ namespace LtScience.Windows
             GameEvents.onShowUI.Remove(OnShowUI);
             GameEvents.onGamePause.Remove(OnHideUI);
             GameEvents.onGameUnpause.Remove(OnShowUI);
+            ClickThroughLock.Release(LockId);
         }
+
+        private string LockId { get { return "LTech_SkylabWindow_" + winID; } }
 
         private void OnHideUI() { visible = false; }
 
@@ -93,7 +94,11 @@ namespace LtScience.Windows
             {
                 if (!HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().useAltSkin)
                     GUI.skin = HighLogic.Skin;
-                position = ClickThruBlocker.GUILayoutWindow(winID, this.position, Display, Localizer.Format("#autoLOC_LTech_Skylab_001"), GUILayout.MinHeight(20));
+                position = ClickThroughLock.Window(LockId, winID, this.position, Display, Localizer.Format("#autoLOC_LTech_Skylab_001"), GUILayout.MinHeight(20));
+            }
+            else
+            {
+                ClickThroughLock.Release(LockId);
             }
         }
         internal void Display(int windowId)

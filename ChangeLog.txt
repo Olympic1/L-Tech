@@ -4,6 +4,11 @@ Changelog
 	Content:
 		Removed the AirBrake part (disabled since KSP 1.3)
 	Packaging:
+		Removed all plugin dependencies except ModuleManager:
+			The toolbar button uses the stock toolbar (ToolbarController no longer needed)
+			Windows block clicks with stock input locks (ClickThroughBlocker no longer needed)
+			Own logging (SpaceTuxLibrary no longer needed); info messages only with KSP's verbose logging
+			Kerbal Construction Time is detected at runtime and remains optional
 		New build: SDK-style project on .NET Framework 4.8.1 and build.ps1 (the version comes from LTech.version only)
 		Updated for KSP 1.12.5
 		The release no longer contains PluginData/Settings.cfg, so updating keeps your settings

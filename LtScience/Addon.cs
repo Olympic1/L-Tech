@@ -21,10 +21,6 @@ using KSP.UI.Screens;
 using LtScience.Utilities;
 using LtScience.Windows;
 using UnityEngine;
-using ToolbarControl_NS;
-using ClickThroughFix;
-using KSP_Log;
-using SpaceTuxUtility;
 
 using System.Collections.Generic;
 using System.Linq;
@@ -36,17 +32,17 @@ namespace LtScience
     {
         #region Properties
 
-        // Toolbar integration
-        //private static IButton _blizzyButton;
-        //private static ApplicationLauncherButton _stockButton;
+        // Stock toolbar (ApplicationLauncher) integration
+        private static ApplicationLauncherButton _appButton;
+        private static Texture2D _iconOn;
+        private static Texture2D _iconOff;
 
-        static ToolbarControl toolbarControl;
+        // Toolbar icons, loaded by the GameDatabase
+        private const string IconOffPath = "LTech/Icons/LT_stock_off";
+        private const string IconOnPath = "LTech/Icons/LT_stock_on";
 
-        // Toolbar icons
-        private const string _blizzyOff = "LTech/PluginData/Buttons/LT_blizzy_off";
-        private const string _blizzyOn = "LTech/PluginData/Buttons/LT_blizzy_on";
-        private const string _stockOff = "LTech/PluginData/Buttons/LT_stock_off";
-        private const string _stockOn = "LTech/PluginData/Buttons/LT_stock_on";
+        // Click-through lock for the settings window
+        private const string SettingsLockId = "LTech_SettingsWindow";
 
         // Repeating error latch
         internal static bool FrameErrTripped;
@@ -56,12 +52,6 @@ namespace LtScience
 
         // Makes instance available via reflection
         public static Addon Instance;
-
-        public static KSP_Log.Log Log = new KSP_Log.Log("L-Tech"
-#if DEBUG
-                , KSP_Log.Log.LEVEL.DETAIL
-#endif
-                );
 
         int settingsID, windowSkylabID;
         #endregion
@@ -91,9 +81,6 @@ namespace LtScience
 
                 Settings.LoadSettings();
 
-                // Handle toolbars
-                CreateToolbar();
-
                 settingsID = WindowHelper.NextWindowId("SkylabSettings");
                 windowSkylabID = WindowHelper.NextWindowId("WinSkylab");
             }
@@ -113,6 +100,12 @@ namespace LtScience
                 Log.Info("Addon.Start");
                 // Instantiate event handlers
                 GameEvents.onGameSceneSwitchRequested.Add(OnGameSceneSwitchRequested);
+
+                // Handle toolbar: add the button now if the launcher is ready, and again whenever it is rebuilt
+                GameEvents.onGUIApplicationLauncherReady.Add(CreateToolbar);
+                GameEvents.onGUIApplicationLauncherUnreadifying.Add(OnAppLauncherUnreadifying);
+                if (ApplicationLauncher.Ready)
+                    CreateToolbar();
 
                 // If we are not in flight, the rest does not get done!
                 //if (!HighLogic.LoadedSceneIsFlight)
@@ -195,7 +188,11 @@ namespace LtScience
                 StopCoroutine("SlowUpdate");
 
                 // Handle toolbars
+                GameEvents.onGUIApplicationLauncherReady.Remove(CreateToolbar);
+                GameEvents.onGUIApplicationLauncherUnreadifying.Remove(OnAppLauncherUnreadifying);
                 DestroyAppIcon();
+
+                ClickThroughLock.ReleaseAll();
             }
             catch (Exception ex)
             {
@@ -208,28 +205,59 @@ namespace LtScience
 
         private void CreateToolbar()
         {
-            if (toolbarControl == null)
-            {
-                toolbarControl = this.gameObject.AddComponent<ToolbarControl>();
-                toolbarControl.AddToAllToolbars(
-                    OnToolbarButtonToggle, OnToolbarButtonToggle,
-                    ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT,
-                    MODID,
-                    "L-TechButton",
-                   _stockOn, _stockOff,
-                   _blizzyOn, _blizzyOff,
-                    MODNAME
-                    );
-            }
+            if (_appButton != null || ApplicationLauncher.Instance == null)
+                return;
+
+            if (_iconOn == null)
+                _iconOn = GameDatabase.Instance.GetTexture(IconOnPath, false);
+            if (_iconOff == null)
+                _iconOff = GameDatabase.Instance.GetTexture(IconOffPath, false);
+
+            _appButton = ApplicationLauncher.Instance.AddModApplication(
+                OnAppButtonTrue, OnAppButtonFalse,
+                null, null, null, null,
+                ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT,
+                WindowSettings.showWindow ? _iconOn : _iconOff);
+
+            if (WindowSettings.showWindow)
+                _appButton.SetTrue(false);
         }
 
-        private void DestroyAppIcon()
+        private void OnAppLauncherUnreadifying(GameScenes scene)
         {
-            if (toolbarControl != null)
-            {
-                toolbarControl.OnDestroy();
-                Destroy(toolbarControl);
-            }
+            DestroyAppIcon();
+        }
+
+        private static void DestroyAppIcon()
+        {
+            if (_appButton != null && ApplicationLauncher.Instance != null)
+                ApplicationLauncher.Instance.RemoveModApplication(_appButton);
+            _appButton = null;
+        }
+
+        private static void OnAppButtonTrue()
+        {
+            SetSettingsWindow(true);
+        }
+
+        private static void OnAppButtonFalse()
+        {
+            SetSettingsWindow(false);
+        }
+
+        // Shows or hides the settings window and swaps the button icon. Opening remembers the values;
+        // closing without Save (x, Cancel, toolbar button) puts them back, as the tooltips say.
+        private static void SetSettingsWindow(bool show)
+        {
+            if (show && !WindowSettings.showWindow)
+                Settings.TakeSnapshot();
+            else if (!show && WindowSettings.showWindow)
+                Settings.RestoreSnapshot();
+            WindowSettings.showWindow = show;
+            if (_appButton != null)
+                _appButton.SetTexture(show ? _iconOn : _iconOff);
+            if (!show)
+                ClickThroughLock.Release(SettingsLockId);
         }
 
         internal void OnGUI()
@@ -428,17 +456,13 @@ namespace LtScience
         {
             try
             {
-                //if (HighLogic.LoadedScene != GameScenes.SPACECENTER && !HighLogic.LoadedSceneIsFlight)
-                //    return;
-
-                // Opening remembers the values; closing without Save (x, Cancel, toolbar button) puts them back
-                if (WindowSettings.showWindow)
-                    Settings.RestoreSnapshot();
+                // Go through the button so its state stays in sync; it calls SetSettingsWindow back
+                if (_appButton == null)
+                    SetSettingsWindow(!WindowSettings.showWindow);
+                else if (WindowSettings.showWindow)
+                    _appButton.SetFalse(true);
                 else
-                    Settings.TakeSnapshot();
-                WindowSettings.showWindow = !WindowSettings.showWindow;
-                toolbarControl.SetTexture(WindowSettings.showWindow ? _stockOn : _stockOff,
-                                          WindowSettings.showWindow ? _blizzyOn : _blizzyOff);
+                    _appButton.SetTrue(true);
             }
             catch (Exception ex)
             {
@@ -463,17 +487,19 @@ namespace LtScience
                     if (WindowSettings.showWindow)
                     {
                         step = "3 - Show settings window";
-                        WindowSettings.position = ClickThruBlocker.GUILayoutWindow(settingsID, WindowSettings.position, WindowSettings.Display, WindowSettings.title, GUILayout.MinHeight(20));
+                        WindowSettings.position = ClickThroughLock.Window(SettingsLockId, settingsID, WindowSettings.position, WindowSettings.Display, WindowSettings.title, GUILayout.MinHeight(20));
                     }
                     else
                     {
                         step = "3 - Hide settings window";
                         WindowSettings.showWindow = false;
+                        ClickThroughLock.Release(SettingsLockId);
                     }
                 }
                 else
                 {
                     step = "2 - Can show settings window - false";
+                    ClickThroughLock.Release(SettingsLockId);
                 }
 
 #if false
@@ -484,7 +510,7 @@ namespace LtScience
                     if (WindowSkylab.showWindow)
                     {
                         step = "5 - Show Skylab window";
-                        WindowSkylab.position = ClickThruBlocker.GUILayoutWindow(windowSkylabID, WindowSkylab.position, WindowSkylab.Display, WindowSkylab.title, GUILayout.MinHeight(20));
+                        WindowSkylab.position = GUILayout.Window(windowSkylabID, WindowSkylab.position, WindowSkylab.Display, WindowSkylab.title, GUILayout.MinHeight(20));
                     }
                     else
                     {

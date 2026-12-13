@@ -139,3 +139,9 @@ $RECYCLE.BIN/
 # Other
 *.svg
 .vs/
+
+# L-Tech build output
+GameData/LTech/Plugins/*.dll
+
+# Player settings, written by the plugin at runtime
+GameData/LTech/PluginData/

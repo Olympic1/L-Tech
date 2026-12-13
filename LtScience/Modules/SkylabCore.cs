@@ -103,7 +103,7 @@ namespace LtScience.Modules
                 return;
 
             part.force_activate();
-            StartCoroutine(Localizer.Format("#LOC_lTech_79"));
+            StartCoroutine("SlowUpdate");
         }
 
         IEnumerator SlowUpdate()

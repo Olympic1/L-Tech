@@ -12,7 +12,7 @@ namespace LtScience
 {
     public class KCT_Interface
     {
-        static public bool HasKCT {  get { return SpaceTuxUtility.HasMod.hasMod(Localizer.Format("#LOC_lTech_61")); } }
+        static public bool HasKCT {  get { return SpaceTuxUtility.HasMod.hasMod("KerbalConstructionTime"); } }
 
         static double KCTAdjustment()
         {
@@ -35,7 +35,7 @@ namespace LtScience
                     return KCTAdjustment();
             } catch (Exception ex)
              {
-                Debug.Log(Localizer.Format("#LOC_lTech_62") + ex.Message);
+                Debug.Log("L-Tech: KCT Error, msg: " + ex.Message);
                 return 1f; 
             }
             return 1f;

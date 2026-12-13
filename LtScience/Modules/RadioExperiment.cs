@@ -40,6 +40,14 @@ namespace LtScience.Modules
         [KSPField]
         public string experimentID = "radioWaves";
 
+        // Radio astronomy: listening to a targeted planet or moon from afar (empty: not available)
+        [KSPField]
+        public string astronomyExperimentID = string.Empty;
+
+        // Radio astronomy from the surface of a body with an atmosphere (by default only airless bodies)
+        [KSPField]
+        public bool astronomyFromAtmosphere = false;
+
         // ElectricCharge per second while listening
         [KSPField]
         public float ecPerSecond = 1f;
@@ -65,7 +73,7 @@ namespace LtScience.Modules
         public string status = string.Empty;
 
         // What is being listened to; persisted, so a scan continues after a save or vessel switch
-        private enum ScanKind { None, Local }
+        private enum ScanKind { None, Local, Astronomy }
 
         private ScanKind _scan = ScanKind.None;
         private double _progress;
@@ -126,7 +134,10 @@ namespace LtScience.Modules
 
         public override string GetInfo()
         {
-            return Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
+            string info = Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
+            if (!string.IsNullOrEmpty(astronomyExperimentID))
+                info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoAstronomy");
+            return info;
         }
 
         // Part menu: only the actions that make sense right now
@@ -134,6 +145,7 @@ namespace LtScience.Modules
         {
             bool idle = _scan == ScanKind.None;
             Events["ScanRadioWavesEvent"].guiActive = idle;
+            Events["RadioAstronomyEvent"].guiActive = idle && !string.IsNullOrEmpty(astronomyExperimentID);
             Events["StopListeningEvent"].guiActive = !idle;
             Events["ReviewDataEvent"].active = _storedData.Count > 0;
             Events["EvaCollect"].active = _storedData.Count > 0;
@@ -165,7 +177,7 @@ namespace LtScience.Modules
 
             if (!IsDeployed())
             {
-                StopScan("#autoLOC_LTech_Radio_StopRetracted");
+                StopScan(Localizer.Format("#autoLOC_LTech_Radio_StopRetracted"));
                 return;
             }
 
@@ -179,7 +191,7 @@ namespace LtScience.Modules
             double needed = ecPerSecond * dt;
             if (needed > 0 && part.RequestResource(EC, needed) < needed * 0.99)
             {
-                StopScan("#autoLOC_LTech_Radio_StopPower");
+                StopScan(Localizer.Format("#autoLOC_LTech_Radio_StopPower"));
                 return;
             }
 
@@ -202,6 +214,19 @@ namespace LtScience.Modules
         public void ScanRadioWavesAction(KSPActionParam param)
         {
             StartLocalScan();
+        }
+
+        [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Astronomy")]
+        public void RadioAstronomyEvent()
+        {
+            StartAstronomy();
+        }
+
+        [KSPAction("#autoLOC_LTech_Radio_Astronomy")]
+        public void RadioAstronomyAction(KSPActionParam param)
+        {
+            if (!string.IsNullOrEmpty(astronomyExperimentID))
+                StartAstronomy();
         }
 
         [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Stop")]
@@ -309,7 +334,7 @@ namespace LtScience.Modules
             BeginScan(ScanKind.Local, vessel.mainBody, situation, biome, Duration(vessel.altitude), vessel.mainBody.displayName);
         }
 
-        // Null while the scan can go on, else the message key of why it stops
+        // Null while the scan can go on, else the message saying why it stops
         private string ScanStillValid()
         {
             switch (_scan)
@@ -317,18 +342,26 @@ namespace LtScience.Modules
                 case ScanKind.Local:
                     bool sameBiome = string.IsNullOrEmpty(_biome) || CurrentBiome() == _biome;
                     return vessel.mainBody.bodyName == _bodyName && ScienceUtil.GetExperimentSituation(vessel) == _situation && sameBiome
-                        ? null : "#autoLOC_LTech_Radio_StopSituation";
+                        ? null : Localizer.Format("#autoLOC_LTech_Radio_StopSituation");
+
+                case ScanKind.Astronomy:
+                    CelestialBody target = FlightGlobals.GetBodyByName(_bodyName);
+                    if (target == null || target == vessel.mainBody || !AstronomySituationAllowed())
+                        return Localizer.Format("#autoLOC_LTech_Radio_StopSituation");
+                    CelestialBody blocker = Blocker(target);
+                    return blocker == null ? null : Localizer.Format("#autoLOC_LTech_Radio_StopBlocked", target.displayName, blocker.displayName);
+
                 default:
                     return null;
             }
         }
 
-        private void StopScan(string messageKey)
+        private void StopScan(string message)
         {
             _scan = ScanKind.None;
             _progress = 0;
-            if (messageKey != null)
-                Utils.DisplayScreenMsg(Localizer.Format(messageKey));
+            if (message != null)
+                Utils.DisplayScreenMsg(message);
         }
 
         private void CompleteScan()
@@ -346,14 +379,106 @@ namespace LtScience.Modules
                 case ScanKind.Local:
                     StoreResult(experimentID, body, _situation, _biome, 1f, null);
                     break;
+
+                case ScanKind.Astronomy:
+                    // "Radio Astronomy of Jool" rather than the stock "... from space high over Jool"
+                    StoreResult(astronomyExperimentID, body, ExperimentSituations.InSpaceHigh, string.Empty, 1f, "#autoLOC_LTech_Radio_SubjectOf");
+                    break;
             }
         }
+
+        #region Radio astronomy
+
+        // The planet or moon this vessel has targeted, if any
+        private CelestialBody TargetBody()
+        {
+            ITargetable target = vessel.isActiveVessel ? FlightGlobals.fetch.VesselTarget : vessel.targetObject;
+            return target as CelestialBody;
+        }
+
+        // In space, or landed on a body without atmosphere (unless the part allows atmospheres)
+        private bool AstronomySituationAllowed()
+        {
+            switch (ScienceUtil.GetExperimentSituation(vessel))
+            {
+                case ExperimentSituations.InSpaceLow:
+                case ExperimentSituations.InSpaceHigh:
+                    return true;
+                case ExperimentSituations.SrfLanded:
+                    return !vessel.mainBody.atmosphere || astronomyFromAtmosphere;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>The body between the antenna and <paramref name="target"/>, or null when the view is clear.</summary>
+        private CelestialBody Blocker(CelestialBody target)
+        {
+            Vector3d from = vessel.GetWorldPos3D();
+            Vector3d to = target.position;
+
+            foreach (CelestialBody body in FlightGlobals.Bodies)
+            {
+                if (body == target)
+                    continue;
+
+                // Landed below the datum (a crater) the body's own radius would always block: use the antenna's height then
+                double radius = body.Radius;
+                if (body == vessel.mainBody)
+                    radius = Math.Min(radius, (from - body.position).magnitude);
+
+                if (SegmentHitsSphere(from, to, body.position, radius * 0.999))
+                    return body;
+            }
+            return null;
+        }
+
+        private static bool SegmentHitsSphere(Vector3d from, Vector3d to, Vector3d center, double radius)
+        {
+            Vector3d d = to - from;
+            double t = Math.Max(0, Math.Min(1, Vector3d.Dot(center - from, d) / Vector3d.Dot(d, d)));
+            return (from + d * t - center).magnitude < radius;
+        }
+
+        private void StartAstronomy()
+        {
+            if (!CanStart())
+                return;
+
+            CelestialBody target = TargetBody();
+            if (target == null)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_NoTarget"));
+                return;
+            }
+            if (target == vessel.mainBody)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_TargetIsHere", target.displayName));
+                return;
+            }
+            if (!AstronomySituationAllowed())
+            {
+                Utils.DisplayScreenMsg(Localizer.Format(astronomyFromAtmosphere ? "#autoLOC_LTech_Radio_AstronomyWhere2" : "#autoLOC_LTech_Radio_AstronomyWhere"));
+                return;
+            }
+            CelestialBody blocker = Blocker(target);
+            if (blocker != null)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Radio_Blocked", target.displayName, blocker.displayName));
+                return;
+            }
+
+            double distance = (target.position - vessel.GetWorldPos3D()).magnitude - target.Radius;
+            BeginScan(ScanKind.Astronomy, target, ExperimentSituations.InSpaceHigh, string.Empty, Duration(distance), target.displayName);
+        }
+
+        #endregion
 
         /// <summary>
         /// Turns a finished scan into science data for the subject (experiment, body, situation, biome),
         /// with <paramref name="dataFactor"/> of the experiment's full data amount, and shows the result dialog.
         /// </summary>
-        private void StoreResult(string expId, CelestialBody body, ExperimentSituations situation, string biome, float dataFactor, string title)
+        private void StoreResult(string expId, CelestialBody body, ExperimentSituations situation, string biome, float dataFactor, string titleKey)
         {
             ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(expId);
             if (exp == null)
@@ -364,8 +489,8 @@ namespace LtScience.Modules
 
             string displayBiome = string.IsNullOrEmpty(biome) ? string.Empty : ScienceUtil.GetBiomedisplayName(body, biome);
             ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(exp, situation, body, biome ?? string.Empty, displayBiome);
-            if (title != null)
-                subject.title = title;
+            if (titleKey != null)
+                subject.title = Localizer.Format(titleKey, exp.experimentTitle, body.displayName);
 
             var data = new ScienceData(exp.baseValue * exp.dataScale * dataFactor, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
             _storedData.Add(data);

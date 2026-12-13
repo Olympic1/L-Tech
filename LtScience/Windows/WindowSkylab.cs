@@ -93,7 +93,7 @@ namespace LtScience.Windows
             {
                 if (!HighLogic.CurrentGame.Parameters.CustomParams<LTech_1>().useAltSkin)
                     GUI.skin = HighLogic.Skin;
-                position = ClickThruBlocker.GUILayoutWindow(winID, this.position, Display, Localizer.Format("#autoLOC_LTech_Skylab_Title"), GUILayout.MinHeight(20));
+                position = ClickThruBlocker.GUILayoutWindow(winID, this.position, Display, Localizer.Format("#autoLOC_LTech_Skylab_001"), GUILayout.MinHeight(20));
             }
         }
         internal void Display(int windowId)
@@ -104,10 +104,11 @@ namespace LtScience.Windows
                 _label = "x";
                 _tooltip = Localizer.Format("#autoLOC_LTech_Skylab_tt_001");
                 _guiLabel = new GUIContent(_label, _tooltip);
+                // ToggleGUI destroys this window and resets the part menu text
                 if (GUI.Button(rect, _guiLabel))
                 {
-                    _labExp.windowSkylab = null;
-                    Destroy(this);
+                    _labExp.ToggleGUI();
+                    return;
                 }
 
                 GUILayout.BeginVertical();
@@ -131,24 +132,30 @@ namespace LtScience.Windows
             }
         }
 
+        // Cancel takes two clicks: the first arms it for 5 seconds (real time, so time warp does not skip it)
         bool clickToDel = false;
-        double clicktoDelTime = 0;
+        float clicktoDelTime = 0;
 
         private void StartExperiment()
         {
-            if (clickToDel && Planetarium.GetUniversalTime() - clicktoDelTime > 5)
+            if (clickToDel && Time.realtimeSinceStartup - clicktoDelTime > 5)
                 clickToDel = false;
             try
             {
-                ExperimentSituations vesselSit = ScienceUtil.GetExperimentSituation(FlightGlobals.ActiveVessel);
+                // Situation of the Skylab's own vessel (the active vessel can be another one nearby)
+                Vessel labVessel = _labExp.vessel;
+                ExperimentSituations vesselSit = ScienceUtil.GetExperimentSituation(labVessel);
                 string result = "";
                 switch (vesselSit)
                 {
                     case ExperimentSituations.InSpaceHigh:
-                        result = Localizer.Format("In space high over <<1>>", FlightGlobals.ActiveVessel.mainBody.displayName);
+                        result = Localizer.Format("In space high over <<1>>", labVessel.mainBody.displayName);
                         break;
                     case ExperimentSituations.InSpaceLow:
-                        result = Localizer.Format("In space near <<1>>", FlightGlobals.ActiveVessel.mainBody.displayName);
+                        result = Localizer.Format("In space near <<1>>", labVessel.mainBody.displayName);
+                        break;
+                    default:
+                        result = Localizer.Format("<<1>> at <<2>>", vesselSit.displayDescription(), labVessel.mainBody.displayName);
                         break;
                 }
                 GUILayout.Label("Situation: " + result);
@@ -189,7 +196,7 @@ namespace LtScience.Windows
                     else
                     {
                         ScienceExperiment experiment = ResearchAndDevelopment.GetExperiment(e.name);
-                        string title = ScienceUtil.GenerateScienceSubjectTitle(experiment, vesselSit, FlightGlobals.ActiveVessel.mainBody);
+                        string title = ScienceUtil.GenerateScienceSubjectTitle(experiment, vesselSit, labVessel.mainBody);
                         _guiLabel = new GUIContent(e.label, e.tooltip);
 
                         //var key1 = e.name + "@" + FlightGlobals.ActiveVessel.mainBody.name + vesselSit.ToString();
@@ -199,7 +206,7 @@ namespace LtScience.Windows
                         //Log.Info("Experiment.Key: " + key1 + ",  result: " + m);
 
                         ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(experiment, vesselSit,
-                             FlightGlobals.ActiveVessel.mainBody, null, null);
+                             labVessel.mainBody, null, null);
 #if false
 
                                     float maxScience, availScience;
@@ -221,14 +228,13 @@ namespace LtScience.Windows
                             {
                                 if (clickToDel)
                                 {
-                                    _labExp.expStatuses.Remove(_labExp.activeExperiment.Key);
-                                    _labExp.activeExperiment = null;
+                                    _labExp.CancelExperiment();
                                     clickToDel = false;
                                 }
                                 else
                                 {
                                     clickToDel = true;
-                                    clicktoDelTime = Planetarium.GetUniversalTime();
+                                    clicktoDelTime = Time.realtimeSinceStartup;
                                 }
                             }
                             else
@@ -277,12 +283,9 @@ namespace LtScience.Windows
                 _label = Localizer.Format("#autoLOC_LTech_Skylab_006");
                 _tooltip = Localizer.Format("#autoLOC_LTech_Skylab_tt_006");
                 _guiLabel = new GUIContent(_label, _tooltip);
+                // ToggleGUI destroys this window and resets the part menu text
                 if (GUILayout.Button(_guiLabel, GUILayout.Height(height)))
-                {
                     _labExp.ToggleGUI();
-                    clickToDel = false;
-                    Destroy(this);
-                }
                 GUILayout.EndHorizontal();
             }
             catch (Exception ex)

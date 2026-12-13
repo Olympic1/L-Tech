@@ -90,6 +90,10 @@ namespace LtScience.Modules
             node.TryGetValue("resourceAmtRequired", ref experiment.resourceAmtRequired);
             node.TryGetValue("xmitDataScalar", ref experiment.xmitDataScalar);
             node.TryGetValue("resourceUsageRate", ref experiment.resourceUsageRate);
+
+            // The cfg holds localization keys; KSP does not translate custom nodes by itself
+            experiment.label = Localizer.Format(experiment.label);
+            experiment.tooltip = Localizer.Format(experiment.tooltip);
 #if false
             Log.Info("Experiment.Load, id: " + experiment.name +
                 ", label: " + experiment.label +
@@ -398,11 +402,16 @@ namespace LtScience.Modules
             Events["EvaCollect"].active = _storedData.Count > 0;
             Events["EvaCollect"].active = _storedData.Count > 0;
 
-            Events["OpenGui"].guiActive =
-                (skylabcoreModule != null &&
-                 part.protoModuleCrew.Count >= skylabcoreModule.minimumCrew &&
-                 !Utils.CheckBoring(vessel) &&
-                 skylabcoreModule.GetCrewScientistTotals() >= skylabcoreModule.minCrewScienceExp);
+            Events["OpenGui"].guiActive = LabReady();
+        }
+
+        // Enough crew and scientist experience, and not on or near Kerbin (see SkylabCore)
+        private bool LabReady()
+        {
+            return skylabcoreModule != null &&
+                   part.protoModuleCrew.Count >= skylabcoreModule.minimumCrew &&
+                   !Utils.CheckBoring(vessel) &&
+                   skylabcoreModule.GetCrewScientistTotals() >= skylabcoreModule.minCrewScienceExp;
         }
 
         private void OnPause()
@@ -601,6 +610,14 @@ namespace LtScience.Modules
                 if (Utils.CheckBoring(vessel, true))
                     return;
 
+                // The window can still be open after the crew left; SkylabCore's status says what is missing
+                step = "Check Crew";
+                if (!LabReady())
+                {
+                    Utils.DisplayScreenMsg(skylabcoreModule != null ? skylabcoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001"));
+                    return;
+                }
+
                 step = "Check CanRun";
                 if (!Utils.CanRunExperiment(vessel, expId, ref msg))
                 {
@@ -738,6 +755,17 @@ namespace LtScience.Modules
             // Catch up from the last update (in flight or in the background); never from the future
             double now = Planetarium.GetUniversalTime();
             lastUpdateTime = status.lastTimeUpdated > 0 && status.lastTimeUpdated <= now ? status.lastTimeUpdated : now;
+        }
+
+        // Stops the active experiment; the resources used so far are lost
+        internal void CancelExperiment()
+        {
+            if (activeExperiment == null)
+                return;
+            string key = activeExperiment.Key;
+            if (key != null)
+                expStatuses.Remove(key);
+            activeExperiment = null;
         }
 
         internal void FinalizeExperiment()

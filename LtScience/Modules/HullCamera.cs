@@ -197,6 +197,10 @@ namespace LtScience.Modules
             nearest = double.PositiveInfinity;
             anomaly = null;
 
+            // Bodies without a surface (Jool) have no surface objects at all
+            if (anomalies == null)
+                return;
+
             foreach (PQSSurfaceObject anom in anomalies)
             {
                 double dist = Vector3d.Distance(anom.transform.position, FlightGlobals.ship_position);
@@ -221,15 +225,29 @@ namespace LtScience.Modules
 
             if (anomaly != null && nearest < 2500)
             {
-                double targetAngleTo = Vector3d.Dot(part.transform.up + cameraForward, (anomaly.transform.position - FlightGlobals.ship_position).normalized);
+                // Where the camera looks, as set up in FixedUpdate: cameraPosition and cameraForward are local to the camera transform.
+                // (Adding the world part.transform.up to the local cameraForward only found an anomaly by chance.)
+                Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) ?? part.transform : part.transform;
+                Vector3d eye = mount.TransformPoint(cameraPosition);
+                Vector3d look = mount.TransformDirection(cameraForward).normalized;
+                Vector3d toAnomaly = ((Vector3d)anomaly.transform.position - eye).normalized;
 
-                if (targetAngleTo > 1)
+                // Inside the field of view (half of it to each side, at least 15 degrees)
+                double halfView = Math.Max(15.0, cameraFoV / 2.0);
+                double angle = Vector3d.Angle(look, toAnomaly);
+                double aim = 1.0 - angle / halfView;
+
+                if (angle < halfView)
                 {
                     expId = $"{vessel.mainBody.name}-{anomaly.SurfaceObjectName}";
-                    expValue = (float)(Math.Abs(2500.0 - nearest) * (targetAngleTo - 1.0) / 100.0) * picScienceVal;
+                    // Up to 10 times a plain picture: close by and well aimed (at least a plain picture's worth)
+                    expValue = Math.Max(1f, (float)((2500.0 - nearest) / 2500.0 * aim * 10.0)) * picScienceVal;
                     expName = anomaly.SurfaceObjectName;
                     expData = 20f * picDataVal;
+                    Log.Info("Anomaly in the picture: " + expId + ", " + nearest.ToString("0") + " m, aim " + aim.ToString("0.00"));
                 }
+                else
+                    Log.Info("Anomaly " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName + " is " + nearest.ToString("0") + " m away but not in view");
             }
 
             Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName, expValue));
@@ -256,15 +274,8 @@ namespace LtScience.Modules
 
         private void TakeScreenshot()
         {
-            int resolution = (int)Settings.resolution;
-            resolution = (int)Math.Floor((decimal)resolution);
-
-            // Prevent smaller then 1 resolutions to be taken
-            if (resolution < 1)
-                resolution = 1;
-
-            if (_tookPic && Settings.hideUiOnScreenshot && File.Exists(_screenshotFile))
-                GameEvents.onShowUI.Fire();
+            // Whole multiple of the screen size, at least 1x
+            int resolution = Math.Max(1, Mathf.RoundToInt(Settings.resolution));
 
             // Check if the folder exists
             if (!Directory.Exists(folder))
@@ -295,8 +306,7 @@ namespace LtScience.Modules
 
             _tookPic = true;
             _screenshotFile = pngName;
-            //Application.CaptureScreenshot(pngName, resolution);
-            ScreenCapture.CaptureScreenshot(pngName);
+            ScreenCapture.CaptureScreenshot(pngName, resolution);
         }
 
         #endregion
@@ -372,8 +382,13 @@ namespace LtScience.Modules
                 }
             }
 
-            if (!_takingPic && _tookPic && Settings.hideUiOnScreenshot)
-                GameEvents.onShowUI.Fire();
+            // Picture done: show the UI again, once (firing it every frame made F2 useless afterwards)
+            if (!_takingPic && _tookPic)
+            {
+                _tookPic = false;
+                if (Settings.hideUiOnScreenshot)
+                    GameEvents.onShowUI.Fire();
+            }
 
             if (_takingPic)
             {

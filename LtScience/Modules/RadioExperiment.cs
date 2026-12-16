@@ -102,6 +102,10 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     [KSPField]
     public float ecPerSecond = 1f;
 
+    // A Kerbal on EVA next to the part can start listening to the body the vessel is at (radio waves only)
+    [KSPField]
+    public bool evaStart = false;
+
     // Listening time: durationFactor * sqrt(distance in km), between minDuration and maxDuration seconds.
     // The square root keeps far sources slower than near ones without making them take hours.
     [KSPField]
@@ -193,6 +197,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     {
         bool idle = _scan == ScanKind.None && _pendingAction == null;
         Events["ScanRadioWavesEvent"].guiActive = idle;
+        Events["ScanRadioWavesExternalEvent"].active = idle && evaStart;
         Events["RadioAstronomyEvent"].guiActive = idle && !string.IsNullOrEmpty(astronomyExperimentID);
 
         // The button names the target, so it is clear that one has to be set first
@@ -364,6 +369,15 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
     [KSPEvent(guiActive = true, guiName = "#autoLOC_LTech_Radio_Experiment")]
     public void ScanRadioWavesEvent()
+    {
+        WithAntenna(StartLocalScan);
+    }
+
+    /// <summary>
+    /// The same button for a Kerbal on EVA next to the part; the scan runs on the part's own vessel, with its power
+    /// </summary>
+    [KSPEvent(active = false, externalToEVAOnly = true, guiActive = false, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radio_Experiment")]
+    public void ScanRadioWavesExternalEvent()
     {
         WithAntenna(StartLocalScan);
     }

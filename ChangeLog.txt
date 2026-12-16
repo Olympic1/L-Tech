@@ -21,6 +21,8 @@ Changelog
 		Texts speak of the Sun instead of the community name Kerbol
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
+		One inline and one radial tank instead of three each: pick ClipBoards, ModelRockets or Seeds with the stock variant switcher.
+		The old tanks are hidden, so saved craft and vessels that use them still load
 		Hull cameras no longer have "Detect anomalies": finding anomalies is the Handy Radio Receiver's job.
 		Instead, a message tells you when an anomaly comes into view while looking through the camera
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)

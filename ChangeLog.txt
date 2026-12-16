@@ -53,6 +53,7 @@ Changelog
 		The screenshot resolution setting now goes up to 400% (100% to 400% in whole steps)
 		The picture value is shown rounded
 		A Kerbal on EVA can again start listening with the Handy Radio Receiver (lost when the radios got their own module)
+		Skylab: removed the unused "experimentID = error" from its config
 		Modular Fuel Tanks / Real Fuels: each mod gets its own tank values, as they measure volume differently;
 		the amount per tank now follows the resource volumes and the extra tank mass is that of their light supplies
 	Localization:

@@ -9,8 +9,8 @@ Changelog
 		(radio results still aboard a vessel when you update are lost: transmit or recover them first)
 		Radio-Spyatron: radio astronomy. Target a planet or moon and listen to it from afar (in space or landed),
 		if no other body is in the way; each body has its own results
-		Handy Radio Receiver: search for signals. Points to the nearest anomaly within 100 km (strength, bearing, rough distance),
-		to find it and take its picture
+		Handy Radio Receiver: search for signals. Hears the nearest anomaly within 100 km (strength and rough distance, no direction:
+		move and listen again to find it), to take its picture
 		Radio-Spyatron: radio traffic. Listen to the other vessels and ground stations around you; more transmitters give more data
 		(only with CommNet on in the difficulty settings; without it the button is hidden). The message counts vessels and ground stations apart;
 		only ground stations your vessel has a link with count, your own vessel never counts, and all ground stations together count as one transmitter

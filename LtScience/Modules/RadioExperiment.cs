@@ -901,14 +901,9 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
     #region Signal search
 
-    private static readonly string[] CompassKeys =
-    [
-        "#autoLOC_LTech_Radio_N", "#autoLOC_LTech_Radio_NE", "#autoLOC_LTech_Radio_E", "#autoLOC_LTech_Radio_SE",
-        "#autoLOC_LTech_Radio_S", "#autoLOC_LTech_Radio_SW", "#autoLOC_LTech_Radio_W", "#autoLOC_LTech_Radio_NW"
-    ];
-
     /// <summary>
-    /// Points to the nearest anomaly on this body within range: signal strength, compass bearing and a rough distance (rough on purpose: finding it is still up to the player). No science by itself.
+    /// Listens for the nearest anomaly on this body within range: signal strength and a rough distance, no direction (a radio cannot point;
+    /// finding it is up to the player, by moving and listening again). No science by itself.
     /// </summary>
     private void SearchSignals()
     {
@@ -955,31 +950,9 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         // The internal name, for photo experiments (photo-<body>-<name>)
         Log.Debug("Signal from anomaly: " + vessel.mainBody.name + "-" + nearest.SurfaceObjectName);
 
-        double bearing = Bearing(vessel.mainBody, vessel.latitude, vessel.longitude, nearest.transform.position);
         string strength = Localizer.Format(distance < signalRange * 0.1 ? "#autoLOC_LTech_Radio_Strong" : distance < signalRange * 0.5 ? "#autoLOC_LTech_Radio_Weak" : "#autoLOC_LTech_Radio_Faint");
-        string compass = Localizer.Format(CompassKeys[(int)Math.Round(bearing / 45.0) % 8]);
 
-        Message(Localizer.Format("#autoLOC_LTech_Radio_SignalFound", strength, bearing.ToString("0"), compass, RoughDistance(distance)));
-    }
-
-    /// <summary>
-    /// Initial great-circle bearing from (lat, lon) to a position on the body, in degrees from north
-    /// </summary>
-    /// <param name="body"></param>
-    /// <param name="latitude"></param>
-    /// <param name="longitude"></param>
-    /// <param name="target"></param>
-    /// <returns></returns>
-    private static double Bearing(CelestialBody body, double latitude, double longitude, Vector3d target)
-    {
-        double lat1 = latitude * Math.PI / 180;
-        double lat2 = body.GetLatitude(target) * Math.PI / 180;
-        double dLon = (body.GetLongitude(target) - longitude) * Math.PI / 180;
-
-        double y = Math.Sin(dLon) * Math.Cos(lat2);
-        double x = Math.Cos(lat1) * Math.Sin(lat2) - Math.Sin(lat1) * Math.Cos(lat2) * Math.Cos(dLon);
-
-        return (Math.Atan2(y, x) * 180 / Math.PI + 360) % 360;
+        Message(Localizer.Format("#autoLOC_LTech_Radio_SignalFound", strength, RoughDistance(distance)));
     }
 
     /// <summary>

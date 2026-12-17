@@ -702,6 +702,10 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     /// <returns></returns>
     private CelestialBody TargetBody()
     {
+        // In the editor the part has no vessel yet
+        if (vessel == null || FlightGlobals.fetch == null)
+            return null;
+
         ITargetable target = vessel.isActiveVessel ? FlightGlobals.fetch.VesselTarget : vessel.targetObject;
         return target as CelestialBody;
     }

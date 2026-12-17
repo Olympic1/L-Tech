@@ -20,7 +20,7 @@ Changelog
 		microgravity, fire and crystals around the Sun, Jool and Kerbin
 		Texts speak of the Sun instead of the community name Kerbol
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
-		Cameras, radiation sensor, radios and radial tanks fit in the stock inventory (ModuleCargoPart); KIS support stays
+		Cameras, radiation sensor, radios, radial tanks and the sample bin fit in the stock inventory (ModuleCargoPart); KIS support stays
 		One inline and one radial tank instead of three each: pick ClipBoards, ModelRockets or Seeds with the stock variant switcher.
 		The old tanks are hidden, so saved craft and vessels that use them still load
 		Hull cameras no longer have "Detect anomalies": finding anomalies is the Handy Radio Receiver's job.
@@ -43,7 +43,8 @@ Changelog
 		Inline tanks: 200 units, 0.125 t empty, Advanced Exploration; radial tanks: 25 units, 0.02 t empty, Space Exploration,
 		other parts can attach to them; all tanks have a stock maximum temperature (2000 K)
 		Cameras: the film camera costs 900 and holds 20 pictures (full), the digital camera costs 2200; film camera max. temperature 1200 K
-		Radiation sensor and Radio-Spyatron weigh 5 kg like the stock sensors
+		Radiation sensor weighs 5 kg like the stock sensors; Radio-Spyatron 100 kg like the Communotron 88-88 of the same size;
+		cameras: the film camera 25 kg, the digital camera 15 kg (they are about the same size; was 50 and 10 kg)
 		Sample bin: Space Exploration, 1500; science container: Advanced Exploration, 2500;
 		the science container has a stock inventory (12 slots) when KIS is not installed
 	Fixes:
@@ -63,6 +64,7 @@ Changelog
 	User interface:
 		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2)
 		The 'Use alternate skin' setting is removed; the settings window now opens centered
+		New descriptions for the cameras, the Handy Radio Receiver, the radiation sensor and the science container, to match their models
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
 		The Skylab window shows what each experiment uses, for example "Grow crystals (600 Electric Charge)"
 		A Skylab experiment that runs out of its resource says so and shows "paused" with the reason in the Skylab window

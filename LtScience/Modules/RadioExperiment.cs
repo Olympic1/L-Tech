@@ -174,20 +174,28 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         }
     }
 
+    /// <summary>
+    /// Like a stock experiment: each experiment's name in blue with what it does, then how the antenna works
+    /// </summary>
     public override string GetInfo()
     {
-        string info = Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
+        string info = Experiment("#autoLOC_LTech_Radio_Experiment", Localizer.Format("#autoLOC_LTech_Radio_InfoWaves"));
 
         if (!string.IsNullOrEmpty(astronomyExperimentID))
-            info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoAstronomy");
+            info += Experiment("#autoLOC_LTech_Radio_Astronomy", Localizer.Format("#autoLOC_LTech_Radio_InfoAstronomy"));
 
         if (!string.IsNullOrEmpty(trafficExperimentID))
-            info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoTraffic");
+            info += Experiment("#autoLOC_LTech_Radio_Traffic", Localizer.Format("#autoLOC_LTech_Radio_InfoTraffic"));
 
         if (signalFinder)
-            info += "\n" + Localizer.Format("#autoLOC_LTech_Radio_InfoSignal", (signalRange / 1000).ToString("0"));
+            info += Experiment("#autoLOC_LTech_Radio_Signal", Localizer.Format("#autoLOC_LTech_Radio_InfoSignal", (signalRange / 1000).ToString("0")));
 
-        return info;
+        return info + "\n" + Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
+    }
+
+    private static string Experiment(string name, string text)
+    {
+        return $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format(name)}</color>\n{text}\n";
     }
 
     /// <summary>

@@ -64,6 +64,7 @@ Changelog
 	User interface:
 		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2)
 		The 'Use alternate skin' setting is removed; the settings window now opens centered
+		Part info: the cameras and radios name their experiments in blue like the stock experiments; the camera says film or digital
 		New descriptions for the cameras, the Handy Radio Receiver, the radiation sensor and the science container, to match their models
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
 		The Skylab window shows what each experiment uses, for example "Grow crystals (600 Electric Charge)"

@@ -590,9 +590,12 @@ internal class HullCamera : ModuleScienceExperiment
         base.OnDestroy();
     }
 
+    /// <summary>
+    /// Like a stock experiment: its name in blue and what it does, then film or digital
+    /// </summary>
     public override string GetInfo()
     {
-        return usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_010") : Localizer.Format("#autoLOC_LTech_Hullcam_011");
+        return base.GetInfo() + "\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_010") : Localizer.Format("#autoLOC_LTech_Hullcam_011"));
     }
 
     #endregion

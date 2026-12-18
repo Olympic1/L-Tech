@@ -58,8 +58,8 @@ public class LTech_1 : GameParameters.CustomParameterNode
     public int minimumScientistLevels = 3;
 
     /// <summary>
-    /// Values for the difficulty chosen for a new game. Normal and Moderate keep the Skylab's own crew requirements;
-    /// Easy needs fewer Kerbals and levels and runs faster, Hard needs more experience and runs slower.
+    /// Values for the difficulty chosen for a new game. The speed follows the steps of the stock Science Rewards (2 / 1 / 0.9 / 0.6).
+    /// Normal and Moderate keep the Skylab's own crew requirements; Easy needs fewer Kerbals and levels, Hard needs more experience.
     /// </summary>
     /// <param name="preset"></param>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
@@ -79,8 +79,15 @@ public class LTech_1 : GameParameters.CustomParameterNode
                 minimumScientistLevels = 1;
                 break;
 
+            case GameParameters.Preset.Moderate:
+                experimentSpeed = 90;
+                overrideRequirements = false;
+                minimumCrew = 3;
+                minimumScientistLevels = 3;
+                break;
+
             case GameParameters.Preset.Hard:
-                experimentSpeed = 75;
+                experimentSpeed = 60;
                 overrideRequirements = true;
                 minimumCrew = 3;
                 minimumScientistLevels = 6;
@@ -108,16 +115,12 @@ public class LTech_1 : GameParameters.CustomParameterNode
     /// <returns></returns>
     public override bool Interactible(MemberInfo member, GameParameters parameters)
     {
-        switch (member.Name)
+        return member.Name switch
         {
-            case nameof(experimentSpeed):
-                return !instantExperiments;
-            case nameof(minimumCrew):
-            case nameof(minimumScientistLevels):
-                return overrideRequirements;
-            default:
-                return true;
-        }
+            nameof(experimentSpeed) => !instantExperiments,
+            nameof(minimumCrew) or nameof(minimumScientistLevels) => overrideRequirements,
+            _ => true,
+        };
     }
 
     /// <summary>
@@ -216,7 +219,8 @@ public class LTech_3 : GameParameters.CustomParameterNode
     public int listeningTime = 100;
 
     /// <summary>
-    /// Values for the difficulty chosen for a new game: shorter listening (and less power) on Easy, longer on Hard
+    /// Values for the difficulty chosen for a new game: shorter listening (and less power) on Easy, longer on Moderate and Hard,
+    /// roughly the inverse of the stock Science Rewards steps (2 / 1 / 0.9 / 0.6)
     /// </summary>
     /// <param name="preset"></param>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
@@ -227,7 +231,8 @@ public class LTech_3 : GameParameters.CustomParameterNode
         listeningTime = preset switch
         {
             GameParameters.Preset.Easy => 50,
-            GameParameters.Preset.Hard => 150,
+            GameParameters.Preset.Moderate => 110,
+            GameParameters.Preset.Hard => 170,
             _ => 100
         };
     }

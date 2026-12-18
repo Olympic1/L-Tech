@@ -76,8 +76,10 @@ Changelog
 		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)
 		New settings: instant Skylab experiments (the resource is still used), Skylab experiment speed, crew requirements
 		(the Skylab's own 3 Kerbals and 3 scientist levels, or your own values with "Custom crew requirements"; 0 and 0 for any crew) and radio listening time
-		The Skylab and Radio settings follow the difficulty chosen for a new game (Easy: faster, 2 Kerbals and 1 level, shorter listening;
-		Normal and Moderate: the defaults; Hard: slower, 3 Kerbals and 6 levels, longer listening)
+		The Skylab and Radio settings follow the difficulty chosen for a new game, in steps like the stock Science Rewards:
+		experiment speed 200 / 100 / 90 / 60 % and listening time 50 / 100 / 110 / 170 % (Easy / Normal / Moderate / Hard);
+		crew: Easy 2 Kerbals and 1 level, Normal and Moderate the Skylab's own, Hard 3 Kerbals and 6 levels.
+		The tooltip of the scientist levels explains that without Kerbal Experience every Kerbal counts as level 5
 		"Stop warp when completed" moved from the difficulty settings to the L-Tech settings window (for all saves, saved in Settings.cfg);
 		the toggle in the Skylab window is the same setting and is now remembered
 	Packaging:

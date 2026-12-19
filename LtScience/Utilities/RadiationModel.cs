@@ -74,8 +74,6 @@ internal static class RadiationModel
     private sealed class BodyOverride
     {
         internal double field = double.NaN;
-        internal double fieldMultiplier = 1;
-        internal double beltDoseMultiplier = 1;
         internal double surfaceDose = double.NaN;
     }
 
@@ -130,8 +128,6 @@ internal static class RadiationModel
                     overrides[name] = o = new BodyOverride();
 
                 b.TryGetValue("field", ref o.field);
-                b.TryGetValue("fieldMultiplier", ref o.fieldMultiplier);
-                b.TryGetValue("beltDoseMultiplier", ref o.beltDoseMultiplier);
                 b.TryGetValue("surfaceDose", ref o.surfaceDose);
             }
         }
@@ -334,7 +330,7 @@ internal static class RadiationModel
         if (o != null && !double.IsNaN(o.field))
         {
             // A configured field is used as is, also below the formula's thresholds (Moho, Bop)
-            D = o.field * o.fieldMultiplier;
+            D = o.field;
             f.reason = "config";
         }
         else
@@ -343,28 +339,17 @@ internal static class RadiationModel
             double rotation = Rotation(body, home);
             double radius = body.Radius / home.Radius;
             double g = body.GeeASL / home.GeeASL;
-            double density = body.Mass / home.Mass / (radius * radius * radius);
 
             if (IsBarycenter(body))
             {
                 D = 0;
                 f.reason = "barycenter" + (IsHidden(body) ? " (scaled body hidden)" : " (no surface, much smaller than what orbits it)");
             }
-            else if (density > 1000 || density < 0.001)
-            {
-                // A point mass with a chosen radius: a barycenter that is still drawn.
-                // Real bodies in the planet packs stay between 0.008 and 500 times the home world's density.
-                D = 0;
-                f.reason = string.Format(CultureInfo.InvariantCulture, "impossible density {0:0.###E+0} x home, a barycenter", density);
-            }
             else if (IsGiant(body, home))
             {
                 // Giant: the field grows slowly with mass (a 300 times heavier Jupiter is about 7 times stronger)
                 D = GiantField(body, home);
                 f.reason = string.Format(CultureInfo.InvariantCulture, "giant, mass {0:0.##}, rotation {1:0.##}", body.Mass / home.Mass, rotation);
-
-                if (o != null)
-                    D *= o.fieldMultiplier;
 
                 // Small, puffy or slowly turning giants: no field, as most pack authors chose for Kerbalism
                 if (D < MinGiantField)
@@ -393,9 +378,6 @@ internal static class RadiationModel
                 // Rocky: from 0 at g = 0.6 to the home world's field at g = 1, at most twice that
                 D = Math.Min(2, (g - MinRockyGravity) / 0.4) * rotation;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "rocky, g {0:0.##}, radius {1:0.##}, rotation {2:0.##}", g, radius, rotation);
-
-                if (o != null)
-                    D *= o.fieldMultiplier;
             }
 
             if (D < MinField)
@@ -406,8 +388,6 @@ internal static class RadiationModel
 
         if (f.D <= 0)
             return f;
-
-        double beltMultiplier = o?.beltDoseMultiplier ?? 1;
 
         // Magnetosphere: 12 planet radii for the home world, larger for stronger fields.
         // Inside it only part of the background gets through: 55% for the home world, less for stronger fields.
@@ -420,14 +400,14 @@ internal static class RadiationModel
         // Inner belt: from 1.3 planet radii outward, much stronger for strong fields
         f.innerFrom = 1.3;
         f.innerTo = Math.Min(2 * Math.Pow(f.D, 0.2), maxBelt);
-        f.innerPeak = f.innerTo > f.innerFrom ? innerBeltPeak * Math.Pow(f.D, 1.3) * beltMultiplier : 0;
+        f.innerPeak = f.innerTo > f.innerFrom ? innerBeltPeak * Math.Pow(f.D, 1.3) : 0;
 
         // Outer belt: only for fields strong enough to trap particles that far out
         if (f.D >= 0.6)
         {
             f.outerFrom = 3.5 * Math.Pow(f.D, -1.0 / 3.0);
             f.outerTo = Math.Min(6 * Math.Pow(f.D, 1.0 / 3.0), maxBelt);
-            f.outerPeak = f.outerTo > f.outerFrom ? outerBeltPeak * Math.Pow(f.D, 0.7) * beltMultiplier : 0;
+            f.outerPeak = f.outerTo > f.outerFrom ? outerBeltPeak * Math.Pow(f.D, 0.7) : 0;
         }
 
         return f;
@@ -446,17 +426,14 @@ internal static class RadiationModel
 
     /// <summary>
     /// A gas or ice giant: no solid surface, or at least 3 times the home world's radius.
-    /// Stars, the center, barycenters and bodies with an impossible density are no giants.
+    /// Stars, the center and barycenters are no giants.
     /// </summary>
     private static bool IsGiant(CelestialBody body, CelestialBody home)
     {
         if (IsStar(body) || IsCenter(body) || IsBarycenter(body))
             return false;
 
-        double radius = body.Radius / home.Radius;
-        double density = body.Mass / home.Mass / (radius * radius * radius);
-
-        return density <= 1000 && density >= 0.001 && (!body.hasSolidSurface || radius >= 3);
+        return !body.hasSolidSurface || body.Radius >= 3 * home.Radius;
     }
 
     /// <summary>

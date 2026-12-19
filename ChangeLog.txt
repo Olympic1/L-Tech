@@ -32,6 +32,9 @@ Changelog
 		(per body and where the camera is), and from how good it is: size, framing and light. The best picture of a subject pays the difference:
 		a second picture as good as the first gives nothing, a better one only what it adds. Vessels in the picture get a score, no science
 		Pictures are named after the date and time and the subject, so they stand in the order they were taken
+		Kerb-I film camera: choose its film in the editor: color (24 pictures, a little more saturated) or black and white (30 pictures,
+		new resource CameraFilmBW), both with a vignette and grain. Black bars beside the square frame show what will be on the picture
+		New parts: Film Magazine (Color) and Film Magazine (B/W), a full magazine to carry in a stock inventory (Electrics)
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)
@@ -49,7 +52,7 @@ Changelog
 		Skylab: 3.5 t (like the Mobile Processing Lab), holds 40 ClipBoards and 1000 ElectricCharge (was 20 and 5000)
 		Inline tanks: 200 units, 0.125 t empty, Advanced Exploration; radial tanks: 25 units, 0.02 t empty, Space Exploration,
 		other parts can attach to them; all tanks have a stock maximum temperature (2000 K)
-		Cameras: the film camera costs 900 and holds 20 pictures (full), the digital camera costs 2200; film camera max. temperature 1200 K
+		Cameras: the film camera costs 900 and holds 24 pictures of color film (full), the digital camera costs 2200; film camera max. temperature 1200 K
 		The same picture gives the same science with both cameras. Film can't be transmitted: its science comes when it is recovered
 		or a Kerbal takes it inside (an antenna's "Transmit data" warns first and can leave it out)
 		A picture is at most 16 Mits (was 320), so transmitting one costs about as much as a stock experiment

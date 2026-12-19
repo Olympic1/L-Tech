@@ -51,7 +51,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     [KSPField]
     public string cameraTransformName = string.Empty;
 
-    // Each picture uses 1 CameraFilm from this part
+    // Each picture uses 1 film (CameraFilm, or the chosen film) from this part
     [KSPField(isPersistant = false)]
     public bool usesFilm = false;
 
@@ -90,6 +90,17 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     [UI_ChooseOption(scene = UI_Scene.Editor)]
     public string lens = DefaultLens;
 
+    // Films to choose from in the editor (film camera), as "resource: pictures" pairs; the camera starts with a full magazine of the chosen one
+    [KSPField]
+    public string films = string.Empty;
+
+    // The chosen film (a resource), fixed after launch
+    [KSPField(isPersistant = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Film")]
+    [UI_ChooseOption(scene = UI_Scene.Editor)]
+    public string film = DefaultFilm;
+
+    private const string DefaultFilm = "CameraFilm";
+    private const string BlackWhiteFilm = "CameraFilmBW";
     private const string DefaultLens = "80";
     private const double FrameHalfSize = 27.5;   // mm, half of the 55 mm film frame
     private const float FixedFoV = 60f;
@@ -124,6 +135,12 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
     // The sun this high above a landscape lights it fully: sin 30°
     private const double FullLightSin = 0.5;
+
+    // Film look: color saturation, black and white contrast, how much darker the corners are, grain (± of 255)
+    private const float ColorSaturation = 1.25f;
+    private const float BlackWhiteContrast = 1.3f;
+    private const double Vignette = 0.5;
+    private const double Grain = 16.0;
 
     private bool _takingPic;
     private bool _tookPic;
@@ -194,6 +211,8 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             _origParent = null;
             _mainSaved = false;
         }
+
+        ViewfinderBars.Hide();
 
         _currentCamera?.ltCamActive = false;
         _currentCamera = null;
@@ -575,12 +594,14 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     /// </summary>
     private void BeginPic()
     {
-        if (usesFilm && part.RequestResource("CameraFilm", 1f, ResourceFlowMode.NO_FLOW) < 1)
+        if (usesFilm && part.RequestResource(HasFilms ? film : DefaultFilm, 1f, ResourceFlowMode.NO_FLOW) < 1)
         {
             Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_005"));
             return;
         }
 
+        // No viewfinder bars on the screenshot
+        ViewfinderBars.Hide();
         _takingPic = true;
         _tookPic = false;
         _timer = 0;
@@ -620,7 +641,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         sName = string.Concat(sName.Split(Path.GetInvalidFileNameChars()));
         string pngName = $"{Path.GetFullPath(folder)}{sName}.png";
 
-        for (var n = 2; File.Exists(pngName); n++)
+        for (int n = 2; File.Exists(pngName); n++)
             pngName = $"{Path.GetFullPath(folder)}{sName} ({n}).png";
 
         if (Settings.hideUiOnScreenshot)
@@ -629,14 +650,15 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         _tookPic = true;
         _screenshotFile = pngName;
         Log.Debug("Screenshot: " + pngName);
-        StartCoroutine(Capture(pngName, resolution, HasLenses));
+        StartCoroutine(Capture(pngName, resolution, HasLenses, usesFilm, usesFilm && HasFilms && film == BlackWhiteFilm));
     }
 
     /// <summary>
     /// Captures the screen at the end of this frame, cut to a square for film (the middle of the screen), and saves it as PNG.
-    /// Cutting and encoding run off the main thread: a large screenshot takes a while.
+    /// Film gets its look: color a little more saturated or black and white with a little more contrast, both with a vignette and grain.
+    /// Cutting, the film look and encoding run off the main thread: a large screenshot takes a while.
     /// </summary>
-    private static IEnumerator Capture(string pngName, int resolution, bool square)
+    private static IEnumerator Capture(string pngName, int resolution, bool square, bool filmLook, bool blackWhite)
     {
         yield return new WaitForEndOfFrame();
 
@@ -656,17 +678,48 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             try
             {
                 // Opaque: the screen's alpha is not meant for the picture
-                var rgba = new byte[outWidth * outHeight * 4];
+                byte[] rgba = new byte[outWidth * outHeight * 4];
+                System.Random random = new System.Random();
+                double cx = (outWidth - 1) / 2.0;
+                double cy = (outHeight - 1) / 2.0;
+                double corner = cx * cx + cy * cy;
 
-                for (var y = 0; y < outHeight; y++)
+                for (int y = 0; y < outHeight; y++)
                 {
-                    for (var x = 0; x < outWidth; x++)
+                    for (int x = 0; x < outWidth; x++)
                     {
                         Color32 c = pixels[(y0 + y) * width + x0 + x];
+                        float r = c.r;
+                        float g = c.g;
+                        float b = c.b;
+
+                        if (filmLook)
+                        {
+                            float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+
+                            if (blackWhite)
+                                r = g = b = (luma - 128f) * BlackWhiteContrast + 128f;
+                            else
+                            {
+                                r = luma + (r - luma) * ColorSaturation;
+                                g = luma + (g - luma) * ColorSaturation;
+                                b = luma + (b - luma) * ColorSaturation;
+                            }
+
+                            // Darker toward the corners, and the same grain on all three colors
+                            double dx = x - cx;
+                            double dy = y - cy;
+                            float light = (float)(1.0 - Vignette * (dx * dx + dy * dy) / corner);
+                            float grain = (float)((random.NextDouble() * 2.0 - 1.0) * Grain);
+                            r = r * light + grain;
+                            g = g * light + grain;
+                            b = b * light + grain;
+                        }
+
                         int i = (y * outWidth + x) * 4;
-                        rgba[i] = c.r;
-                        rgba[i + 1] = c.g;
-                        rgba[i + 2] = c.b;
+                        rgba[i] = ToByte(r);
+                        rgba[i + 1] = ToByte(g);
+                        rgba[i + 2] = ToByte(b);
                         rgba[i + 3] = 255;
                     }
                 }
@@ -678,6 +731,11 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
                 Log.Error($"HullCamera.Capture. Error: {ex}");
             }
         });
+    }
+
+    private static byte ToByte(float value)
+    {
+        return value <= 0f ? (byte)0 : value >= 255f ? (byte)255 : (byte)(value + 0.5f);
     }
 
     #endregion
@@ -834,6 +892,10 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         _cam.SetFoV(CameraFoV);
         Camera.main.nearClipPlane = cameraClip;
 
+        // Film is square: black bars beside it, like a real viewfinder (not while a picture is taken)
+        if (HasLenses && !_takingPic)
+            ViewfinderBars.Show(1f);
+
         CheckAnomalyInView();
 
         // Not while a picture is taken: the UI may be hidden for the screenshot
@@ -861,6 +923,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         part.OnJustAboutToBeDestroyed += CleanUp;
         part.OnEditorDestroy += CleanUp;
         SetupLenses(state);
+        SetupFilms(state);
 
         if (part.State == PartStates.DEAD)
         {
@@ -899,6 +962,9 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
     private void OnGameSceneLoadRequested(GameScenes gameScene)
     {
+        // The part menu canvas stays between scenes: no bars left over
+        ViewfinderBars.Hide();
+
         if (_currentCamera != null)
         {
             _cameras.Clear();
@@ -945,7 +1011,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     }
 
     /// <summary>
-    /// Like a stock experiment: its name in blue, then film or digital, then the lenses to choose from
+    /// Like a stock experiment: its name in blue, then film or digital, then the lenses and films to choose from
     /// </summary>
     public override string GetInfo()
     {
@@ -953,6 +1019,9 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
         if (HasLenses)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Lenses", string.Join(", ", LensList().Where(l => string.IsNullOrEmpty(PairText(lensUpgrades, l)))));
+
+        if (HasFilms)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Films", string.Join(", ", PairKeys(films).Select(FilmText)));
 
         return info;
     }
@@ -1038,7 +1107,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (state == StartState.Editor && !list.Contains(lens))
             lens = list.Contains(DefaultLens) ? DefaultLens : list[0];
 
-        var choose = (UI_ChooseOption)field.uiControlEditor;
+        UI_ChooseOption choose = (UI_ChooseOption)field.uiControlEditor;
         choose.options = [.. list];
         choose.display = [.. list.Select(l => TryFocal(l, out double focal) ? Localizer.Format("#autoLOC_LTech_Hullcam_LensOption", l, FieldOfView(focal).ToString("0.#", CultureInfo.InvariantCulture)) : l)];
         choose.onFieldChanged = OnLensChanged;
@@ -1071,6 +1140,121 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     public ModifierChangeWhen GetModuleMassChangeWhen()
     {
         return ModifierChangeWhen.FIXED;
+    }
+
+    #endregion
+
+    #region Films
+
+    private bool HasFilms => !string.IsNullOrEmpty(films);
+
+    private static List<string> PairKeys(string pairs)
+    {
+        return [.. pairs.Split(',').Select(p => p.Split(':')[0].Trim()).Where(k => k.Length > 0)];
+    }
+
+    /// <summary>
+    /// Pictures in a full magazine of this film
+    /// </summary>
+    private double FilmShots(string resource)
+    {
+        return double.TryParse(PairText(films, resource), NumberStyles.Float, CultureInfo.InvariantCulture, out double shots) ? shots : 0;
+    }
+
+    /// <summary>
+    /// "Color Film (24)": the film's name and its pictures
+    /// </summary>
+    private string FilmText(string resource)
+    {
+        PartResourceDefinition definition = PartResourceLibrary.Instance?.GetDefinition(resource);
+
+        return Localizer.Format("#autoLOC_LTech_Hullcam_FilmOption", definition?.displayName ?? resource, FilmShots(resource).ToString("0", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// Fills the film choice in the editor and loads a full magazine of the chosen film
+    /// </summary>
+    private void SetupFilms(StartState state)
+    {
+        BaseField field = Fields[nameof(film)];
+
+        if (!HasFilms)
+        {
+            field.guiActiveEditor = false;
+            return;
+        }
+
+        List<string> list = PairKeys(films);
+
+        if (!list.Contains(film))
+            film = list[0];
+
+        UI_ChooseOption choose = (UI_ChooseOption)field.uiControlEditor;
+        choose.options = [.. list];
+        choose.display = [.. list.Select(FilmText)];
+        choose.onFieldChanged = OnFilmChanged;
+
+        if (state == StartState.Editor)
+            LoadFilm();
+        else
+            RemoveOtherFilms();
+    }
+
+    /// <summary>
+    /// Only the chosen film stays in the camera.
+    /// In flight the part starts as the part from its config (with color film), and KSP then loads the saved resources without removing that one: so a camera with B/W film would hold both.
+    /// </summary>
+    private void RemoveOtherFilms()
+    {
+        foreach (string other in PairKeys(films))
+        {
+            if (other != film && part.Resources.Contains(other))
+                part.Resources.Remove(other);
+        }
+    }
+
+    /// <summary>
+    /// The camera holds only the chosen film, a full magazine of it.
+    /// A magazine of the right size stays as it is (the player may have set less).
+    /// </summary>
+    private void LoadFilm()
+    {
+        RemoveOtherFilms();
+        double shots = FilmShots(film);
+        PartResource resource = part.Resources[film];
+
+        if (resource == null)
+            part.Resources.Add(film, shots, shots, true, true, false, true, PartResource.FlowMode.Both);
+        else if (resource.maxAmount != shots)
+        {
+            resource.maxAmount = shots;
+            resource.amount = shots;
+        }
+    }
+
+    /// <summary>
+    /// Another film: also in the symmetry counterparts (the choice itself is copied to them), then the editor recalculates cost and mass
+    /// </summary>
+    private void OnFilmChanged(BaseField field, object oldValue)
+    {
+        LoadFilm();
+
+        foreach (Part counterpart in part.symmetryCounterparts)
+        {
+            HullCamera camera = counterpart.FindModuleImplementing<HullCamera>();
+
+            if (camera == null)
+                continue;
+
+            camera.film = film;
+            camera.LoadFilm();
+            MonoUtilities.RefreshPartContextWindow(counterpart);
+        }
+
+        MonoUtilities.RefreshPartContextWindow(part);
+
+        if (HighLogic.LoadedSceneIsEditor && EditorLogic.fetch != null)
+            GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
     }
 
     #endregion

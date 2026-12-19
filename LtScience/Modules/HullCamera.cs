@@ -29,7 +29,7 @@ using UnityEngine.Experimental.Rendering;
 namespace LtScience.Modules;
 
 /// <summary>
-/// External camera part: switches the flight camera to the part's view, takes a screenshot as a science experiment (more science when an anomaly is in view), and tells you when an anomaly is in view.
+/// External camera part: switches the flight camera to the part's view, takes a screenshot as a science experiment (its subject and composition give the value), and tells you when an anomaly is in view.
 /// The pictures are stored in the part, like a science container: as many as you take.
 /// </summary>
 internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier, IPartMassModifier
@@ -114,8 +114,17 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
     // Screenshot properties
     private static string folder;
-    private int _cnt;
     private string _screenshotFile = string.Empty;
+
+    // What the picture shows, worked out when the screenshot is taken; turned into science after the shutter time
+    private PhotoShot _shot;
+
+    // Below this a body or vessel is too small, too dark or too far out of the frame to count
+    private const float MinComposition = 0.05f;
+
+    // The sun this high above a landscape lights it fully: sin 30°
+    private const double FullLightSin = 0.5;
+
     private bool _takingPic;
     private bool _tookPic;
     private float _timer;
@@ -233,10 +242,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (anomaly == null || nearest >= 2500)
             return false;
 
-        // Where the camera looks, as set up in FixedUpdate: cameraPosition and cameraForward are local to the camera transform
-        Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) ?? part.transform : part.transform;
-        Vector3d eye = mount.TransformPoint(cameraPosition);
-        Vector3d look = mount.TransformDirection(cameraForward).normalized;
+        View(out Vector3d eye, out Vector3d look);
         Vector3d toAnomaly = ((Vector3d)anomaly.transform.position - eye).normalized;
 
         // Inside the field of view: half of it to each side
@@ -321,60 +327,246 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     }
 
     /// <summary>
-    /// Turns the picture into science: a plain "space" picture, or an anomaly picture when one is within 2.5 km and in front of the camera (worth more the closer and better aimed it is).
+    /// Where the camera looks, as set up in FixedUpdate: cameraPosition and cameraForward are local to the camera transform
+    /// </summary>
+    private void View(out Vector3d eye, out Vector3d look)
+    {
+        Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) ?? part.transform : part.transform;
+        eye = mount.TransformPoint(cameraPosition);
+        look = mount.TransformDirection(cameraForward).normalized;
+    }
+
+    /// <summary>
+    /// Half the angle an object of this radius takes up in view, in degrees (90 when the eye is inside it)
+    /// </summary>
+    private static double AngularRadius(double radius, double distance)
+    {
+        return distance <= radius ? 90.0 : Math.Asin(radius / distance) * Mathf.Rad2Deg;
+    }
+
+    /// <summary>
+    /// How much of an object is in the frame: 1 when all of it is (or it fills the frame), down to 0 when it leaves the frame
+    /// </summary>
+    private static double Framing(double radius, double offCenter, double halfView)
+    {
+        return Clamp01((halfView + radius - offCenter) / (2.0 * Math.Min(radius, halfView)));
+    }
+
+    /// <summary>
+    /// How big an object is in the frame: 1 when it fills half the frame or more
+    /// </summary>
+    private static double Size(double radius, double halfView)
+    {
+        return Math.Min(1.0, 2.0 * radius / halfView);
+    }
+
+    private static double Clamp01(double value)
+    {
+        return value < 0 ? 0 : value > 1 ? 1 : value;
+    }
+
+    /// <summary>
+    /// What the picture shows, in this order: an anomaly in view, a landscape (the frame all on the body the vessel is at), the body in view with the best composition, a vessel in view (only a score).
     /// The value comes from the picture alone, never from the camera.
     /// </summary>
-    private void DoExperiment()
+    private PhotoShot Compose()
     {
-        var expId = "Space";
-        string expName = null;
-        float composition = 1f;
+        CelestialBody home = vessel.mainBody;
+        ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
 
         if (AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double aim))
         {
-            expId = $"{vessel.mainBody.name}-{anomaly.SurfaceObjectName}";
-
-            // Close by and well aimed gives the full value, at least a tenth of it
-            composition = Math.Max(0.1f, (float)((2500.0 - nearest) / 2500.0 * aim));
-            expName = DisplayName(anomaly);
-            Log.Debug("Anomaly in the picture: " + expId + ", " + nearest.ToString("0") + " m, aim " + aim.ToString("0.00", CultureInfo.InvariantCulture));
-        }
-        else if (anomaly != null && nearest < 2500)
-            Log.Debug("Anomaly " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName + " is " + nearest.ToString("0") + " m away but not in view (aim " + aim.ToString("0.00", CultureInfo.InvariantCulture) + ")");
-
-        ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(specialExperimentName + expId);
-
-        if (exp == null)
-        {
-            // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
-            Log.Warning("No photo experiment defined for anomaly " + expId + " (" + specialExperimentName + expId + "), using " + experimentID);
-            exp = ResearchAndDevelopment.GetExperiment(experimentID);
+            string expId = specialExperimentName + home.name + "-" + anomaly.SurfaceObjectName;
+            ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(expId);
 
             if (exp == null)
             {
-                Log.Error("HullCamera: experiment " + experimentID + " is not defined.");
-                return;
+                // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
+                Log.Warning("No photo experiment defined for anomaly " + expId + ", using " + experimentID);
+                exp = ResearchAndDevelopment.GetExperiment(experimentID);
             }
+
+            string name = DisplayName(anomaly);
+            Log.Debug("Anomaly in the picture: " + expId + ", " + nearest.ToString("0") + " m, aim " + aim.ToString("0.00", CultureInfo.InvariantCulture));
+
+            // Close by and well aimed gives the full value, at least a tenth of it
+            return new PhotoShot { Exp = exp, Situation = situation, AnomalyName = name, Name = name, Composition = Math.Max(0.1f, (float)((2500.0 - nearest) / 2500.0 * aim)) };
+        }
+
+        View(out Vector3d eye, out Vector3d look);
+        double halfView = CameraFoV / 2.0;
+        CelestialBody sun = Planetarium.fetch.Sun;
+
+        // A landscape: the frame falls all on the body below, lit by the sun above the spot in the middle
+        if (2.0 * AngularRadius(home.Radius, (home.position - eye).magnitude) >= CameraFoV && HitsBody(home, eye, look, out Vector3d spot))
+        {
+            ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(specialExperimentName + "surface");
+            PhotoShot shot = new PhotoShot { Exp = exp, Situation = situation, Name = home.displayName.LocalizeRemoveGender() };
+
+            if (exp != null && exp.BiomeIsRelevantWhile(situation))
+            {
+                shot.Biome = ScienceUtil.GetExperimentBiome(home, home.GetLatitude(spot), home.GetLongitude(spot));
+                shot.DisplayBiome = ScienceUtil.GetBiomedisplayName(home, shot.Biome);
+                shot.Name = Localizer.Format("#autoLOC_LTech_Photo_SurfaceName", shot.Name, shot.DisplayBiome);
+            }
+
+            double sunHeight = Vector3d.Dot((spot - home.position).normalized, (sun.position - spot).normalized);
+            shot.Composition = (float)Clamp01(sunHeight / FullLightSin);
+
+            return shot;
+        }
+
+        PhotoShot best = null;
+
+        // A celestial body: size x framing x the lit part seen from here (full 1, half 0.5, new 0)
+        foreach (CelestialBody target in FlightGlobals.Bodies)
+        {
+            Vector3d to = target.position - eye;
+            double distance = to.magnitude;
+
+            if (target.isStar || distance <= target.Radius)
+                continue;
+
+            double radius = AngularRadius(target.Radius, distance);
+            double offCenter = Vector3d.Angle(look, to);
+
+            if (offCenter - radius >= halfView || Hidden(target, eye, to, distance))
+                continue;
+
+            double phase = Vector3d.Angle(sun.position - target.position, eye - target.position) * Mathf.Deg2Rad;
+            float composition = (float)(Size(radius, halfView) * Framing(radius, offCenter, halfView) * (1.0 + Math.Cos(phase)) / 2.0);
+
+            if (composition < MinComposition || (best != null && composition <= best.Composition))
+                continue;
+
+            string bodyName = target.displayName.LocalizeRemoveGender();
+
+            if (target != home)
+                bodyName = Localizer.Format("#autoLOC_LTech_Photo_BodyName", bodyName, home.displayName.LocalizeRemoveGender());
+
+            best = new PhotoShot { Exp = PhotoExperiments.ForBody(target), Situation = situation, Name = bodyName, Composition = composition };
+        }
+
+        if (best != null)
+            return best;
+
+        // A vessel: only a score. Size x framing, in the dark nothing.
+        foreach (Vessel other in FlightGlobals.VesselsLoaded)
+        {
+            if (other == vessel || !other.directSunlight)
+                continue;
+
+            Vector3d to = other.CoMD - eye;
+            double distance = to.magnitude;
+            double radius = Math.Atan(Math.Max(other.vesselSize.x, Math.Max(other.vesselSize.y, other.vesselSize.z)) / 2.0 / Math.Max(distance, 0.1)) * Mathf.Rad2Deg;
+            double offCenter = Vector3d.Angle(look, to);
+
+            if (offCenter - radius >= halfView)
+                continue;
+
+            float composition = (float)(Size(radius, halfView) * Framing(radius, offCenter, halfView));
+
+            if (composition >= MinComposition && (best == null || composition > best.Composition))
+                best = new PhotoShot { Situation = situation, Name = other.GetDisplayName(), Composition = composition };
+        }
+
+        return best ?? new PhotoShot { Situation = situation, Name = Localizer.Format("#autoLOC_LTech_Hullcam_012") };
+    }
+
+    /// <summary>
+    /// Where the line of sight hits the body (as a sphere at sea level), if it does
+    /// </summary>
+    private static bool HitsBody(CelestialBody body, Vector3d eye, Vector3d look, out Vector3d spot)
+    {
+        spot = Vector3d.zero;
+        Vector3d fromCenter = eye - body.position;
+        double b = Vector3d.Dot(fromCenter, look);
+        double c = fromCenter.sqrMagnitude - body.Radius * body.Radius;
+        double disc = b * b - c;
+
+        if (disc < 0)
+            return false;
+
+        // Outside the sphere the near side, inside it (below sea level) the far side
+        double t = c > 0 ? -b - Math.Sqrt(disc) : -b + Math.Sqrt(disc);
+
+        if (t < 0)
+            return false;
+
+        spot = eye + look * t;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Whether a nearer body covers the middle of the target
+    /// </summary>
+    private static bool Hidden(CelestialBody target, Vector3d eye, Vector3d to, double distance)
+    {
+        foreach (CelestialBody other in FlightGlobals.Bodies)
+        {
+            if (other == target)
+                continue;
+
+            Vector3d toOther = other.position - eye;
+            double otherDistance = toOther.magnitude;
+
+            if (otherDistance < distance && Vector3d.Angle(to, toOther) < AngularRadius(other.Radius, otherDistance))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Turns the picture into science.
+    /// The best picture of a subject pays the difference: a picture gives only what it adds to the science already earned on the subject and to a better picture of it still in this camera; a better one replaces that picture.
+    /// </summary>
+    private void DoExperiment()
+    {
+        PhotoShot shot = _shot;
+        _shot = null;
+
+        if (shot == null)
+            return;
+
+        if (shot.Exp == null)
+        {
+            Utils.DisplayScreenMsg(shot.Composition > 0 ? Localizer.Format("#autoLOC_LTech_Hullcam_016", shot.Name, shot.Score) : Localizer.Format("#autoLOC_LTech_Hullcam_017"));
+            return;
         }
 
         CelestialBody body = vessel.mainBody;
-        ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
-        string biome = exp.BiomeIsRelevantWhile(situation) ? ScienceUtil.GetExperimentBiome(body, vessel.latitude, vessel.longitude) : string.Empty;
-        string displayBiome = string.IsNullOrEmpty(biome) ? string.Empty : ScienceUtil.GetBiomedisplayName(body, biome);
-        ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(exp, situation, body, biome, displayBiome);
+        ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(shot.Exp, shot.Situation, body, shot.Biome, shot.DisplayBiome);
 
         // The anomaly's own name instead of "Photo" at the start of the title
-        if (expName != null && subject.title.StartsWith(exp.experimentTitle, StringComparison.Ordinal))
-            subject.title = expName + subject.title.Substring(exp.experimentTitle.Length);
+        if (shot.AnomalyName != null && subject.title.StartsWith(shot.Exp.experimentTitle, StringComparison.Ordinal))
+            subject.title = shot.AnomalyName + subject.title.Substring(shot.Exp.experimentTitle.Length);
 
-        // Data amount like a stock experiment (base value x data scale), so the subject gives base value x composition
-        var data = new ScienceData(exp.baseValue * subject.dataScale * composition, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
+        // Science the subject reaches with this picture, and what it already has (earned, or waiting in this camera)
+        float reach = shot.Composition * subject.scienceCap;
+        ScienceData kept = _storedData.FirstOrDefault(d => d.subjectID == subject.id);
+        float have = subject.science + (kept == null ? 0f : ResearchAndDevelopment.GetScienceValue(kept.dataAmount, subject, 1f));
+
+        // Data that stock values at exactly reach - earned: data x reference value x scientific value, below the cap
+        float perData = ResearchAndDevelopment.GetReferenceDataValue(1f, subject) * subject.scientificValue;
+        Log.Debug("Picture: " + subject.id + ", composition " + shot.Composition.ToString("0.##", CultureInfo.InvariantCulture) + ", reach " + reach.ToString("0.##", CultureInfo.InvariantCulture) + ", have " + have.ToString("0.##", CultureInfo.InvariantCulture));
+
+        if (reach <= have || perData <= 0)
+        {
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_015", shot.Name, shot.Score));
+            return;
+        }
+
+        if (kept != null)
+            _storedData.Remove(kept);
+
+        ScienceData data = new ScienceData((reach - subject.science) / perData, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
         _storedData.Add(data);
         UpdateEvents();
 
         float value = ResearchAndDevelopment.GetScienceValue(data.dataAmount, subject, 1f);
-        Log.Debug("Picture: " + subject.id + ", composition " + composition.ToString("0.##", CultureInfo.InvariantCulture) + ", value " + value.ToString("0.##", CultureInfo.InvariantCulture));
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName ?? Localizer.Format("#autoLOC_LTech_Hullcam_012"), value.ToString("0.#", CultureInfo.InvariantCulture)));
+        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", shot.Name, shot.Score, value.ToString("0.#", CultureInfo.InvariantCulture)));
         ShowResult(data);
     }
 
@@ -395,7 +587,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     }
 
     /// <summary>
-    /// Saves a screenshot to a new numbered file, with the UI hidden if that setting is on
+    /// Saves a screenshot named after its date and subject, with the UI hidden if that setting is on
     /// </summary>
     private void TakeScreenshot()
     {
@@ -416,15 +608,20 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             }
         }
 
-        string pngName;
+        // What is in the picture, now that it is taken
+        _shot = Compose();
 
-        // Check if the file exists
-        do
-        {
-            _cnt++;
-            var sName = $"Screenshot_{_cnt}";
-            pngName = $"{Path.GetFullPath(folder)}{sName}.png";
-        } while (File.Exists(pngName));
+        // Date and time first, so sorted by name the pictures stand in the order they were taken; then the subject
+        string sName = DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture);
+
+        if (_shot.Composition > 0)
+            sName += $" {_shot.Name}";
+
+        sName = string.Concat(sName.Split(Path.GetInvalidFileNameChars()));
+        string pngName = $"{Path.GetFullPath(folder)}{sName}.png";
+
+        for (var n = 2; File.Exists(pngName); n++)
+            pngName = $"{Path.GetFullPath(folder)}{sName} ({n}).png";
 
         if (Settings.hideUiOnScreenshot)
             GameEvents.onHideUI.Fire();

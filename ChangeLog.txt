@@ -47,6 +47,8 @@ Changelog
 		cameras: the film camera 25 kg, the digital camera 15 kg (they are about the same size; was 50 and 10 kg)
 		Sample bin: Space Exploration, 1500; science container: Advanced Exploration, 2500;
 		the science container has a stock inventory (12 slots) when KIS is not installed
+		Tech tree: the digital camera moves to Electronics, in the same line as the film camera (Electrics); the Radio-Spyatron moves to
+		Scanning Tech, the Handy Radio Receiver stays in Advanced Exploration
 	Fixes:
 		"Can't run that experiment" now lists the situations where the experiment can run
 		With both KCT options off, the KCT efficiency multiplier is no longer applied, as its tooltip says

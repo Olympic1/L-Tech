@@ -115,10 +115,13 @@ public class LTech_1 : GameParameters.CustomParameterNode
     /// <returns></returns>
     public override bool Interactible(MemberInfo member, GameParameters parameters)
     {
+        // The settings window edits a copy: read the switches from there, not from this node (it only changes on Accept)
+        LTech_1 edited = parameters.CustomParams<LTech_1>();
+
         return member.Name switch
         {
-            nameof(experimentSpeed) => !instantExperiments,
-            nameof(minimumCrew) or nameof(minimumScientistLevels) => overrideRequirements,
+            nameof(experimentSpeed) => !edited.instantExperiments,
+            nameof(minimumCrew) or nameof(minimumScientistLevels) => edited.overrideRequirements,
             _ => true,
         };
     }
@@ -191,7 +194,8 @@ public class LTech_2 : GameParameters.CustomParameterNode
     /// <returns></returns>
     public override bool Interactible(MemberInfo member, GameParameters parameters)
     {
-        return member.Name == nameof(useEfficiencyMultiplier) || useEfficiencyMultiplier;
+        // The settings window edits a copy: read the switch from there, not from this node (it only changes on Accept)
+        return member.Name == nameof(useEfficiencyMultiplier) || parameters.CustomParams<LTech_2>().useEfficiencyMultiplier;
     }
 
     public override IList ValidValues(MemberInfo member)

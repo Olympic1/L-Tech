@@ -88,6 +88,9 @@ internal class HullCamera : ModuleScienceExperiment
 
     // Anomaly hint while looking through the camera: checked once a second, shown once per anomaly that comes into view
     private float _nextViewCheck;
+
+    // While looking through the camera its part menu is the only way to take a picture or go back: reopened when closed
+    private float _nextMenuCheck;
     private PQSSurfaceObject _anomalyShown;
 
     /// <summary>
@@ -232,6 +235,22 @@ internal class HullCamera : ModuleScienceExperiment
         _anomalyShown = anomaly;
         Log.Debug("Anomaly in view: " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName);
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_013"));
+    }
+
+    /// <summary>
+    /// Reopens this camera's part menu when it was closed while looking through the camera (checked twice a second):
+    /// without it there is no button to take a picture or to go back to the flight view
+    /// </summary>
+    private void KeepMenuOpen()
+    {
+        if (Time.realtimeSinceStartup < _nextMenuCheck)
+            return;
+
+        _nextMenuCheck = Time.realtimeSinceStartup + 0.5f;
+        UIPartActionController paw = UIPartActionController.Instance;
+
+        if (paw != null && paw.GetItem(part, false) == null)
+            paw.SpawnPartActionWindow(part);
     }
 
     /// <summary>
@@ -497,6 +516,11 @@ internal class HullCamera : ModuleScienceExperiment
         Camera.main.nearClipPlane = cameraClip;
 
         CheckAnomalyInView();
+
+        // Not while a picture is taken: the UI may be hidden for the screenshot
+        if (!_takingPic)
+            KeepMenuOpen();
+
         OnFixedUpdate();
     }
 

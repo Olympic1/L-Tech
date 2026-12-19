@@ -94,7 +94,11 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     [KSPField]
     public string films = string.Empty;
 
-    // The chosen film (a resource), fixed after launch
+    // The film magazine part of each film, as "resource: part name" pairs: a Kerbal on EVA loads one into the camera and gets the old one back
+    [KSPField]
+    public string magazines = string.Empty;
+
+    // The chosen film (a resource); a Kerbal on EVA can load another
     [KSPField(isPersistant = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Film")]
     [UI_ChooseOption(scene = UI_Scene.Editor)]
     public string film = DefaultFilm;
@@ -420,7 +424,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (2.0 * AngularRadius(home.Radius, (home.position - eye).magnitude) >= CameraFoV && HitsBody(home, eye, look, out Vector3d spot))
         {
             ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(specialExperimentName + "surface");
-            PhotoShot shot = new PhotoShot { Exp = exp, Situation = situation, Name = home.displayName.LocalizeRemoveGender() };
+            PhotoShot shot = new() { Exp = exp, Situation = situation, Name = home.displayName.LocalizeRemoveGender() };
 
             if (exp != null && exp.BiomeIsRelevantWhile(situation))
             {
@@ -580,7 +584,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (kept != null)
             _storedData.Remove(kept);
 
-        ScienceData data = new ScienceData((reach - subject.science) / perData, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
+        ScienceData data = new((reach - subject.science) / perData, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
         _storedData.Add(data);
         UpdateEvents();
 
@@ -679,7 +683,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             {
                 // Opaque: the screen's alpha is not meant for the picture
                 byte[] rgba = new byte[outWidth * outHeight * 4];
-                System.Random random = new System.Random();
+                System.Random random = new();
                 double cx = (outWidth - 1) / 2.0;
                 double cy = (outHeight - 1) / 2.0;
                 double corner = cx * cx + cy * cy;
@@ -769,9 +773,76 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     {
         ModuleScienceContainer evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>().FirstOrDefault();
 
-        // StoreData calls our DumpData for each picture it takes; what it refuses (a repeat) stays here
-        if (evaCont != null && _storedData.Count > 0)
-            evaCont.StoreData([this], false);
+        GiveToKerbal(evaCont);
+    }
+
+    /// <summary>
+    /// Gives the pictures to a Kerbal on EVA, who keeps only the best picture of each subject:
+    /// a second one would pay part of the science again, and a command pod takes only one anyway
+    /// </summary>
+    private void GiveToKerbal(ModuleScienceContainer kerbal)
+    {
+        if (kerbal == null || _storedData.Count == 0)
+            return;
+
+        foreach (ScienceData data in _storedData.ToList())
+        {
+            ScienceData held = kerbal.GetData().FirstOrDefault(d => d.subjectID == data.subjectID);
+
+            if (held == null)
+                continue;
+
+            // The amount says what a picture pays: the bigger one is the better picture
+            if (held.dataAmount >= data.dataAmount)
+            {
+                DumpData(data);
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_KerbalHasBetter", data.title));
+            }
+            else
+            {
+                kerbal.DumpData(held);
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_KerbalReplaced", data.title));
+            }
+        }
+
+        // StoreData calls our DumpData for each picture it takes; what it refuses stays here
+        if (_storedData.Count > 0)
+            kerbal.StoreData([this], false);
+    }
+
+    /// <summary>
+    /// A Kerbal on EVA loads a film magazine from its inventory: one magazine loads right away, more give a choice
+    /// </summary>
+    [KSPEvent(active = false, externalToEVAOnly = true, guiActive = false, guiActiveUnfocused = true, guiName = "#autoLOC_LTech_Hullcam_ChangeFilm", unfocusedRange = 2f)]
+    public void ChangeFilmEvent()
+    {
+        ModuleInventoryPart inventory = KerbalInventory();
+        List<int> slots = MagazineSlots(inventory);
+
+        if (slots.Count == 0)
+        {
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_NoMagazine"));
+            return;
+        }
+
+        if (slots.Count == 1)
+        {
+            ChangeFilm(inventory, slots[0]);
+            return;
+        }
+
+        List<DialogGUIBase> options = [];
+
+        foreach (int slot in slots)
+        {
+            int chosen = slot;
+            options.Add(new DialogGUIButton(MagazineText(inventory, slot), () => ChangeFilm(inventory, chosen), true));
+        }
+
+        options.Add(new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Hullcam_Cancel"), () => { }, true));
+        
+        MultiOptionDialog dialog = new("LTechChangeFilm", Localizer.Format("#autoLOC_LTech_Hullcam_ChooseMagazine"), Localizer.Format("#autoLOC_LTech_Hullcam_ChangeFilm"), HighLogic.UISkin, [.. options]);
+        PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin);
     }
 
     #endregion
@@ -1198,6 +1269,157 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             LoadFilm();
         else
             RemoveOtherFilms();
+
+        // A film is always loaded full: no slider in the editor (also for crafts saved before this)
+        if (part.Resources[film] is PartResource loaded)
+            loaded.isTweakable = false;
+
+        Events[nameof(ChangeFilmEvent)].active = usesFilm && !string.IsNullOrEmpty(magazines);
+    }
+
+    /// <summary>
+    /// The inventory of the Kerbal on EVA (the active vessel)
+    /// </summary>
+    private static ModuleInventoryPart KerbalInventory()
+    {
+        Vessel kerbal = FlightGlobals.ActiveVessel;
+
+        return kerbal != null && kerbal.isEVA ? kerbal.FindPartModuleImplementing<ModuleInventoryPart>() : null;
+    }
+
+    /// <summary>
+    /// The film in a magazine part, empty when the part is no film magazine
+    /// </summary>
+    private string MagazineFilm(string partName)
+    {
+        foreach (string pair in magazines.Split(','))
+        {
+            string[] kv = pair.Split(':');
+
+            if (kv.Length == 2 && PartName(kv[1]) == partName)
+                return kv[0].Trim();
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// A part name as KSP knows it after loading: it turns "_" into "." (LT_FilmMagazineBW is LT.FilmMagazineBW)
+    /// </summary>
+    private static string PartName(string configName)
+    {
+        return configName.Trim().Replace('_', '.');
+    }
+
+    /// <summary>
+    /// The inventory slots with a film magazine
+    /// </summary>
+    private List<int> MagazineSlots(ModuleInventoryPart inventory)
+    {
+        List<int> slots = [];
+
+        if (inventory == null)
+            return slots;
+
+        for (var slot = 0; slot < inventory.InventorySlots; slot++)
+        {
+            if (inventory.storedParts.TryGetValue(slot, out StoredPart stored) && stored?.snapshot != null && MagazineFilm(stored.partName).Length > 0)
+                slots.Add(slot);
+        }
+
+        return slots;
+    }
+
+    /// <summary>
+    /// The film left in a stored magazine
+    /// </summary>
+    private static ProtoPartResourceSnapshot MagazineResource(StoredPart stored, string resource)
+    {
+        return stored.snapshot.resources.FirstOrDefault(r => r.resourceName == resource);
+    }
+
+    /// <summary>
+    /// "B/W Film: 12 of 30 pictures"
+    /// </summary>
+    private string MagazineText(ModuleInventoryPart inventory, int slot)
+    {
+        StoredPart stored = inventory.storedParts[slot];
+        string resource = MagazineFilm(stored.partName);
+        ProtoPartResourceSnapshot left = MagazineResource(stored, resource);
+        PartResourceDefinition definition = PartResourceLibrary.Instance.GetDefinition(resource);
+
+        return Localizer.Format("#autoLOC_LTech_Hullcam_MagazineOption", definition?.displayName ?? resource, (left?.amount ?? 0).ToString("0", CultureInfo.InvariantCulture), (left?.maxAmount ?? 0).ToString("0", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// Loads the magazine from this inventory slot, like on Apollo: the pictures on the old film go with the Kerbal (like "Take data"),
+    /// and the old magazine with its unused film takes the place of the new one in the inventory, so there is always room for it.
+    /// </summary>
+    private void ChangeFilm(ModuleInventoryPart inventory, int slot)
+    {
+        if (inventory == null || !inventory.storedParts.TryGetValue(slot, out StoredPart stored) || stored?.snapshot == null)
+            return;
+
+        string newFilm = MagazineFilm(stored.partName);
+        ProtoPartResourceSnapshot newLeft = MagazineResource(stored, newFilm);
+
+        if (newLeft == null || _takingPic)
+            return;
+
+        // The pictures first: if the Kerbal can't take them all, the old film stays in the camera
+        if (_storedData.Count > 0)
+        {
+            GiveToKerbal(inventory.vessel.FindPartModuleImplementing<ModuleScienceContainer>());
+
+            if (_storedData.Count > 0)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_PicturesStay"));
+                return;
+            }
+        }
+
+        string oldFilm = film;
+        PartResource oldResource = part.Resources[oldFilm];
+        double oldLeft = oldResource?.amount ?? 0;
+        double oldMax = oldResource?.maxAmount ?? FilmShots(oldFilm);
+        double newAmount = newLeft.amount;
+        double newMax = newLeft.maxAmount;
+
+        // The old magazine goes where the new one was
+        inventory.ClearPartAtSlot(slot);
+        string oldMagazine = PartName(PairText(magazines, oldFilm));
+
+        if (oldMagazine.Length > 0 && inventory.StoreCargoPartAtSlot(oldMagazine, slot) && inventory.storedParts.TryGetValue(slot, out StoredPart returned))
+        {
+            ProtoPartResourceSnapshot returnedLeft = MagazineResource(returned, oldFilm);
+
+            if (returnedLeft != null)
+            {
+                returnedLeft.maxAmount = oldMax;
+                returnedLeft.amount = oldLeft;
+            }
+        }
+
+        // The camera now holds the new film
+        film = newFilm;
+        RemoveOtherFilms();
+        PartResource resource = part.Resources[film];
+
+        if (resource == null)
+            part.Resources.Add(film, newAmount, newMax, true, false, false, true, PartResource.FlowMode.Both);
+        else
+        {
+            resource.maxAmount = newMax;
+            resource.amount = newAmount;
+        }
+
+        MonoUtilities.RefreshPartContextWindow(part);
+        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_FilmChanged", FilmName(film), newAmount.ToString("0", CultureInfo.InvariantCulture), FilmName(oldFilm), oldLeft.ToString("0", CultureInfo.InvariantCulture)));
+    }
+
+    private static string FilmName(string resource)
+    {
+        return PartResourceLibrary.Instance.GetDefinition(resource)?.displayName ?? resource;
     }
 
     /// <summary>
@@ -1224,7 +1446,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         PartResource resource = part.Resources[film];
 
         if (resource == null)
-            part.Resources.Add(film, shots, shots, true, true, false, true, PartResource.FlowMode.Both);
+            part.Resources.Add(film, shots, shots, true, false, false, true, PartResource.FlowMode.Both);
         else if (resource.maxAmount != shots)
         {
             resource.maxAmount = shots;

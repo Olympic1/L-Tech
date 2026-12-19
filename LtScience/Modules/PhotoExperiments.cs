@@ -81,7 +81,7 @@ internal class PhotoExperiments : MonoBehaviour
             node.SetValue("id", id);
             node.SetValue("title", Localizer.Format("#autoLOC_LTech_Photo_Body_Title", body.displayName.LocalizeRemoveGender()));
 
-            ScienceExperiment exp = new ScienceExperiment();
+            ScienceExperiment exp = new();
             exp.Load(node);
             experiments.Add(id, exp);
         }

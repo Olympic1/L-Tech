@@ -35,6 +35,8 @@ Changelog
 		Kerb-I film camera: choose its film in the editor: color (24 pictures, a little more saturated) or black and white (30 pictures,
 		new resource CameraFilmBW), both with a vignette and grain. Black bars beside the square frame show what will be on the picture
 		New parts: Film Magazine (Color) and Film Magazine (B/W), a full magazine to carry in a stock inventory (Electrics)
+		A Kerbal on EVA with a film magazine in its inventory changes the film ("Change film"), like on Apollo: the pictures go with
+		the Kerbal, and the old magazine with its unused film goes back in the inventory
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)

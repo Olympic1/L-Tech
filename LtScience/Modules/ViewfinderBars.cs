@@ -60,11 +60,9 @@ internal static class ViewfinderBars
 
     internal static void Hide()
     {
-        if (_left != null)
-            _left.SetActive(false);
+        _left?.SetActive(false);
 
-        if (_right != null)
-            _right.SetActive(false);
+        _right?.SetActive(false);
     }
 
     private static GameObject MakeBar(Canvas canvas, string name)

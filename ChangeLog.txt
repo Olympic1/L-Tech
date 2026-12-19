@@ -41,6 +41,9 @@ Changelog
 		Pictures of an anomaly without a photo experiment of its own (planet packs): "Photo of an Anomaly" with real results (was "WaitWhat")
 		I-C digital camera: a 28-135 mm zoom lens, also in flight (mouse wheel or part menu), 3:2 pictures with black bars beside them
 		in the view, filters color, black and white and sepia (also in flight), and 0.5 EC per picture
+		Kerb-I film camera: infrared film (16 pictures, new resource CameraFilmIR) as an upgrade in Advanced Science Tech, in false colors.
+		Its pictures of the ground from a low orbit or flying high are a new experiment, Multispectral Survey (per body and biome).
+		New part: Film Magazine (IR) (Advanced Science Tech)
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)

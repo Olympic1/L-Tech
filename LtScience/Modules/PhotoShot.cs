@@ -31,5 +31,8 @@ internal sealed class PhotoShot
     public string Name;
     public float Composition;
 
+    // Why the picture gives no science, shown instead of the usual message (a survey in the wrong place)
+    public string Message;
+
     public int Score => Mathf.RoundToInt(Composition * 100f);
 }

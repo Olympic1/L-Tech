@@ -95,6 +95,14 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     [KSPField]
     public string films = string.Empty;
 
+    // Films that need a part upgrade (PARTUPGRADE), as "resource: upgrade name" pairs
+    [KSPField]
+    public string filmUpgrades = string.Empty;
+
+    // The film whose pictures are a multispectral survey (photo-survey) instead of ordinary pictures, in false colors
+    [KSPField]
+    public string surveyFilm = string.Empty;
+
     // The film magazine part of each film, as "resource: part name" pairs: a Kerbal on EVA loads one into the camera and gets the old one back
     [KSPField]
     public string magazines = string.Empty;
@@ -128,6 +136,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     private const string ToneColor = "color";
     private const string ToneBlackWhite = "bw";
     private const string ToneSepia = "sepia";
+    private const string ToneInfrared = "ir";
     private const double SensorHalfHeight = 12.0;   // mm, half of the 24 mm sensor height
     private const float DigitalAspect = 1.5f;       // 36 x 24 mm
     private const float ZoomStep = 1.1f;            // focal length factor per notch of the mouse wheel
@@ -174,6 +183,9 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     private const float BlackWhiteContrast = 1.3f;
     private const double Vignette = 0.5;
     private const double Grain = 16.0;
+    private const float InfraredGain = 4f;
+    private const float InfraredSaturation = 1.3f;
+    private const float InfraredWater = 1.5f;
 
     private bool _takingPic;
     private bool _tookPic;
@@ -418,6 +430,57 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     }
 
     /// <summary>
+    /// The film in the camera makes a multispectral survey
+    /// </summary>
+    private bool IsSurvey => usesFilm && surveyFilm.Length > 0 && film == surveyFilm;
+
+    /// <summary>
+    /// A multispectral survey on infrared film: from a low orbit or flying high, of the ground in the middle of the picture (its biome),
+    /// as good as the sun is high there, like a landscape. Nothing else counts on this film.
+    /// </summary>
+    private PhotoShot Survey(CelestialBody home, ExperimentSituations situation)
+    {
+        ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(specialExperimentName + "survey");
+        string bodyName = home.displayName.LocalizeRemoveGender();
+        PhotoShot shot = new() { Situation = situation, Name = bodyName };
+
+        if (exp == null || !exp.IsAvailableWhile(situation, home))
+        {
+            shot.Message = Localizer.Format("#autoLOC_LTech_Hullcam_SurveyWhere");
+            return shot;
+        }
+
+        View(out Vector3d eye, out Vector3d look);
+
+        if (!HitsBody(home, eye, look, out Vector3d spot))
+        {
+            shot.Message = Localizer.Format("#autoLOC_LTech_Hullcam_SurveyAim");
+            return shot;
+        }
+
+        CelestialBody sun = Planetarium.fetch.Sun;
+        double sunHeight = Vector3d.Dot((spot - home.position).normalized, (sun.position - spot).normalized);
+        shot.Composition = (float)Clamp01(sunHeight / FullLightSin);
+
+        if (shot.Composition < MinComposition)
+        {
+            shot.Message = Localizer.Format("#autoLOC_LTech_Hullcam_SurveyDark");
+            return shot;
+        }
+
+        shot.Exp = exp;
+
+        if (exp.BiomeIsRelevantWhile(situation))
+        {
+            shot.Biome = ScienceUtil.GetExperimentBiome(home, home.GetLatitude(spot), home.GetLongitude(spot));
+            shot.DisplayBiome = ScienceUtil.GetBiomedisplayName(home, shot.Biome);
+            shot.Name = Localizer.Format("#autoLOC_LTech_Photo_SurfaceName", bodyName, shot.DisplayBiome);
+        }
+
+        return shot;
+    }
+
+    /// <summary>
     /// What the picture shows, in this order: an anomaly in view, a landscape (the frame all on the body the vessel is at), the body in view with the best composition, a vessel in view (only a score).
     /// The value comes from the picture alone, never from the camera.
     /// </summary>
@@ -425,6 +488,9 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     {
         CelestialBody home = vessel.mainBody;
         ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
+
+        if (IsSurvey)
+            return Survey(home, situation);
 
         if (AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double aim))
         {
@@ -582,6 +648,12 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (shot == null)
             return;
 
+        if (shot.Message != null)
+        {
+            Utils.DisplayScreenMsg(shot.Message);
+            return;
+        }
+
         if (shot.Exp == null)
         {
             Utils.DisplayScreenMsg(shot.Composition > 0 ? Localizer.Format("#autoLOC_LTech_Hullcam_016", shot.Name, shot.Score) : Localizer.Format("#autoLOC_LTech_Hullcam_017"));
@@ -701,7 +773,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     /// <summary>
     /// Color, black and white or sepia: from the film, or the filter of the digital camera
     /// </summary>
-    private string PictureTone => usesFilm ? (HasFilms && film == BlackWhiteFilm ? ToneBlackWhite : ToneColor) : HasFilters ? filter : ToneColor;
+    private string PictureTone => usesFilm ? (IsSurvey ? ToneInfrared : HasFilms && film == BlackWhiteFilm ? ToneBlackWhite : ToneColor) : HasFilters ? filter : ToneColor;
 
     /// <summary>
     /// Width / height of the picture: square film, 3:2 for the digital camera, 0 for the whole screen
@@ -752,15 +824,35 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
                         float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
 
                         if (tone == ToneBlackWhite)
+                        {
                             r = g = b = filmLook ? (luma - 128f) * BlackWhiteContrast + 128f : luma;
+                        }
                         else if (tone == ToneSepia)
                         {
                             float sr = 0.393f * r + 0.769f * g + 0.189f * b;
                             float sg = 0.349f * r + 0.686f * g + 0.168f * b;
                             float sb = 0.272f * r + 0.534f * g + 0.131f * b;
+
                             r = sr;
                             g = sg;
                             b = sb;
+                        }
+                        else if (tone == ToneInfrared)
+                        {
+                            // False colors like color infrared film: infrared to red, red to green, blue stays (haze and water).
+                            // Plants reflect infrared strongly: how much greener a pixel is than red and blue stands in for it,
+                            // so grass turns bright red while concrete turns blue-grey and the sky stays blue.
+                            float infrared = 0.7f * luma + InfraredGain * Math.Max(0f, g - (r + b) / 2f);
+
+                            // Water reflects no infrared: where blue is above green, it turns nearly black
+                            b -= InfraredWater * Math.Max(0f, b - g);
+                            g = 0.75f * r;
+                            r = infrared;
+
+                            float irLuma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                            r = irLuma + (r - irLuma) * InfraredSaturation;
+                            g = irLuma + (g - irLuma) * InfraredSaturation;
+                            b = irLuma + (b - irLuma) * InfraredSaturation;
                         }
                         else if (filmLook)
                         {
@@ -776,12 +868,14 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
                             double dy = y - cy;
                             float light = (float)(1.0 - Vignette * (dx * dx + dy * dy) / corner);
                             float grain = (float)((random.NextDouble() * 2.0 - 1.0) * Grain);
+
                             r = r * light + grain;
                             g = g * light + grain;
                             b = b * light + grain;
                         }
 
                         int i = (y * outWidth + x) * 4;
+
                         rgba[i] = ToByte(r);
                         rgba[i + 1] = ToByte(g);
                         rgba[i + 2] = ToByte(b);
@@ -1172,7 +1266,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Lenses", string.Join(", ", LensList().Where(l => string.IsNullOrEmpty(PairText(lensUpgrades, l)))));
 
         if (HasFilms)
-            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Films", string.Join(", ", PairKeys(films).Select(FilmText)));
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Films", string.Join(", ", PairKeys(films).Where(f => string.IsNullOrEmpty(PairText(filmUpgrades, f))).Select(FilmText)));
 
         if (TryZoom(out float min, out float max))
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_ZoomInfo", min.ToString("0", CultureInfo.InvariantCulture), max.ToString("0", CultureInfo.InvariantCulture));
@@ -1409,6 +1503,19 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     }
 
     /// <summary>
+    /// The films this game may use: those without an upgrade, and those whose upgrade is unlocked (in R&amp;D, or always where the game has no upgrades)
+    /// </summary>
+    private List<string> AvailableFilms()
+    {
+        return [.. PairKeys(films).Where(f =>
+        {
+            string upgrade = PairText(filmUpgrades, f);
+
+            return string.IsNullOrEmpty(upgrade) || PartUpgradeManager.Handler == null || PartUpgradeManager.Handler.IsUnlocked(upgrade);
+        })];
+    }
+
+    /// <summary>
     /// Pictures in a full magazine of this film
     /// </summary>
     private double FilmShots(string resource)
@@ -1439,10 +1546,11 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             return;
         }
 
-        List<string> list = PairKeys(films);
+        // In the editor only the films this game may use; after launch whatever a Kerbal loaded
+        List<string> list = state == StartState.Editor ? AvailableFilms() : PairKeys(films);
 
         if (!list.Contains(film))
-            film = list[0];
+            film = list.Contains(DefaultFilm) ? DefaultFilm : list[0];
 
         UI_ChooseOption choose = (UI_ChooseOption)field.uiControlEditor;
         choose.options = [.. list];

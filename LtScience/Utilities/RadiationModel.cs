@@ -18,7 +18,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
-using UnityEngine;
 
 namespace LtScience.Utilities;
 
@@ -289,11 +288,10 @@ internal static class RadiationModel
             double g = body.GeeASL / home.GeeASL;
             double density = body.Mass / home.Mass / (radius * radius * radius);
 
-            if (IsInvisible(body, out string renderers))
+            if (IsBarycenter(body))
             {
-                // Barycenter of a binary star or planet pair (Kopernicus ScaledVersion invisible = True)
                 D = 0;
-                f.reason = "not drawn, a barycenter: " + renderers;
+                f.reason = "barycenter" + (IsHidden(body) ? " (scaled body hidden)" : " (no surface, much smaller than what orbits it)");
             }
             else if (density > 1000 || density < 0.001)
             {
@@ -316,10 +314,6 @@ internal static class RadiationModel
                 D = Math.Min(2, (g - 0.6) / 0.4) * rotation;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "rocky, g {0:0.##}, radius {1:0.##}, rotation {2:0.##}", g, radius, rotation);
             }
-
-            // Logged for every body, to check how Kopernicus hides a barycenter
-            if (D > 0 || !f.reason.StartsWith("not drawn"))
-                f.reason += "; scaled body: " + renderers;
 
             if (o != null)
                 D *= o.fieldMultiplier;
@@ -355,11 +349,17 @@ internal static class RadiationModel
     }
 
     /// <summary>
-    /// A star: isStar is not always set by planet packs, the star shader on the scaled body is
+    /// A star: isStar is not always set by planet packs, the star shader on the scaled body is.
+    /// A star that Kopernicus turned into a barycenter keeps its shader, but its scaled body is hidden.
     /// </summary>
     private static bool IsStar(CelestialBody body)
     {
-        return body.isStar || (body.scaledBody != null && body.scaledBody.GetComponentsInChildren<SunShaderController>(true).Length > 0);
+        return (body.isStar || HasSunShader(body)) && !IsHidden(body);
+    }
+
+    private static bool HasSunShader(CelestialBody body)
+    {
+        return body.scaledBody != null && body.scaledBody.GetComponentsInChildren<SunShaderController>(true).Length > 0;
     }
 
     /// <summary>
@@ -371,36 +371,33 @@ internal static class RadiationModel
     }
 
     /// <summary>
-    /// Not drawn: no surface (PQS) and no enabled renderer on the scaled body.
-    /// Planet packs make barycenters this way with Kopernicus' ScaledVersion invisible = True.
+    /// Kopernicus deactivates the scaled body of a body with "barycenter = true"
     /// </summary>
-    /// <param name="body"></param>
-    /// <param name="renderers">What was found, for the log</param>
-    private static bool IsInvisible(CelestialBody body, out string renderers)
+    private static bool IsHidden(CelestialBody body)
     {
-        renderers = "";
+        return body.scaledBody != null && !body.scaledBody.activeSelf;
+    }
 
-        if (body.pqsController != null || body.scaledBody == null)
-        {
-            renderers = body.pqsController != null ? "has a PQS" : "no scaled body";
+    /// <summary>
+    /// The center of a binary system: a body Kopernicus marked as barycenter, or an invisible stand-in made by the pack itself.
+    /// Such a stand-in is no star and has no surface, and unlike a gas giant it is far smaller than a body orbiting it.
+    /// Same test as GetPlanetData; it found exactly the 6 barycenters in 19 planet packs (2026-12-15).
+    /// </summary>
+    private static bool IsBarycenter(CelestialBody body)
+    {
+        if (IsHidden(body))
+            return true;
+
+        if (HasSunShader(body) || body.pqsController != null)
             return false;
-        }
 
-        Renderer[] all = body.scaledBody.GetComponents<Renderer>();
-        var enabled = 0;
-        var list = new List<string>();
-
-        foreach (Renderer r in all)
+        foreach (CelestialBody child in FlightGlobals.Bodies)
         {
-            list.Add(r.GetType().Name + (r.enabled ? " on" : " off"));
-
-            if (r.enabled)
-                enabled++;
+            if (child.orbitDriver != null && child.orbitDriver.referenceBody == body && child.Radius > body.Radius * 10)
+                return true;
         }
 
-        renderers = all.Length == 0 ? "no renderer" : string.Join(", ", list);
-
-        return enabled == 0;
+        return false;
     }
 
     #endregion

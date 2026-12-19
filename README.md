@@ -11,7 +11,7 @@ L-Tech Scientific Industries adds new ways to generate science in Kerbal Space P
 
 ### Parts
 * **L-Tech Skylab**: an orbital laboratory where a crew of scientists runs long experiments (micro gravity, model rockets, habitation, fire combustion, plant growth). Open it from the part menu; experiments use ClipBoards, Model Rockets or Seeds over time, also while the vessel is out of physics range.
-* **Kerb-I External Camera** (film) and **I-C External Camera** (digital): look through the camera and take pictures for science. Pictures of anomalies are worth more, and each anomaly has its own results.
+* **Kerb-I External Camera** (film) and **I-C External Camera** (digital): look through the camera and take pictures for science. The science comes from what is in the picture (a celestial body, a landscape or an anomaly) and how good the picture is. The Kerb-I has lenses to choose in the editor, color or black and white film, and film magazines to reload on EVA; the I-C zooms, has filters and can transmit its pictures.
 * **NUK-0 Radiation Sensor**: radiation scans around the solar system.
 * **Radio-Spyatron**: extend the antenna and listen to radio waves, the radio traffic around you, or (radio astronomy) a targeted planet or moon. Farther sources take longer and listening uses ElectricCharge.
 * **Handy Radio Receiver**: listens to radio waves too, and searches for signals that lead you to nearby anomalies.

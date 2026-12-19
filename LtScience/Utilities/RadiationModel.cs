@@ -64,6 +64,7 @@ internal static class RadiationModel
     private const double MinRockyRadius = 0.4;      // smaller rocky bodies cooled down: their core no longer makes a field
     private const double MinRockyGravity = 0.6;     // lower surface gravity: too little iron core for a field
     private const double MaxField = 10;             // cap, so a huge gas giant doesn't fill its whole system with belts
+    private const double GiantScaleExponent = 0.75;  // how strongly the giants of a system follow its strongest one, see SystemScale
     private const double MinRotation = 0.3;         // rotation factor range: slow rotation weakens a field,
     private const double MaxRotation = 1.5;         // fast rotation strengthens it, within these limits
 
@@ -302,7 +303,8 @@ internal static class RadiationModel
     /// Otherwise:
     /// <list type="bullet">
     /// <item>Giants (no solid surface, or at least 3 times the home world's radius) make their field deep inside:
-    /// D = 2.8 x (mass / home mass)^(1/3) x rotation. Below <see cref="MinGiantField"/> there is none.</item>
+    /// D = 2.8 x (mass / home mass)^(1/3) x rotation. Below <see cref="MinGiantField"/> there is none.
+    /// When the strongest giant around the same star goes above the cap, all of them are scaled down (<see cref="SystemScale"/>).</item>
     /// <item>Rocky bodies need an iron core that is still molten: it grows with surface gravity.
     /// D = min(2, (g - 0.6) / 0.4) x rotation, with g relative to the home world.
     /// Bodies smaller than <see cref="MinRockyRadius"/> or lighter than <see cref="MinRockyGravity"/> have none.</item>
@@ -338,9 +340,7 @@ internal static class RadiationModel
         else
         {
             // Everything relative to the home world, so the same rules work for stock, rescaled systems and RSS
-            double period = body.tidallyLocked && body.orbit != null ? body.orbit.period : body.rotationPeriod;
-            double homePeriod = home.rotationPeriod;
-            double rotation = period > 0 && homePeriod > 0 ? Clamp(Math.Sqrt(homePeriod / Math.Abs(period)), MinRotation, MaxRotation) : MaxRotation;
+            double rotation = Rotation(body, home);
             double radius = body.Radius / home.Radius;
             double g = body.GeeASL / home.GeeASL;
             double density = body.Mass / home.Mass / (radius * radius * radius);
@@ -357,10 +357,10 @@ internal static class RadiationModel
                 D = 0;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "impossible density {0:0.###E+0} x home, a barycenter", density);
             }
-            else if (!body.hasSolidSurface || radius >= 3)
+            else if (IsGiant(body, home))
             {
                 // Giant: the field grows slowly with mass (a 300 times heavier Jupiter is about 7 times stronger)
-                D = 2.8 * Math.Pow(body.Mass / home.Mass, 1.0 / 3.0) * rotation;
+                D = GiantField(body, home);
                 f.reason = string.Format(CultureInfo.InvariantCulture, "giant, mass {0:0.##}, rotation {1:0.##}", body.Mass / home.Mass, rotation);
 
                 if (o != null)
@@ -371,6 +371,16 @@ internal static class RadiationModel
                 {
                     f.reason += string.Format(CultureInfo.InvariantCulture, ", too weak ({0:0.##})", D);
                     D = 0;
+                }
+                else
+                {
+                    double scale = SystemScale(body, home);
+
+                    if (scale < 1)
+                    {
+                        f.reason += string.Format(CultureInfo.InvariantCulture, ", x{0:0.###} for its system ({1:0.##} -> {2:0.##})", scale, D, D * scale);
+                        D *= scale;
+                    }
                 }
             }
             else if (radius < MinRockyRadius || g < MinRockyGravity)
@@ -421,6 +431,103 @@ internal static class RadiationModel
         }
 
         return f;
+    }
+
+    /// <summary>
+    /// Rotation factor: sqrt(home rotation period / rotation period) within limits. A tidally locked body turns once per orbit.
+    /// </summary>
+    private static double Rotation(CelestialBody body, CelestialBody home)
+    {
+        double period = body.tidallyLocked && body.orbit != null ? body.orbit.period : body.rotationPeriod;
+        double homePeriod = home.rotationPeriod;
+
+        return period > 0 && homePeriod > 0 ? Clamp(Math.Sqrt(homePeriod / Math.Abs(period)), MinRotation, MaxRotation) : MaxRotation;
+    }
+
+    /// <summary>
+    /// A gas or ice giant: no solid surface, or at least 3 times the home world's radius.
+    /// Stars, the center, barycenters and bodies with an impossible density are no giants.
+    /// </summary>
+    private static bool IsGiant(CelestialBody body, CelestialBody home)
+    {
+        if (IsStar(body) || IsCenter(body) || IsBarycenter(body))
+            return false;
+
+        double radius = body.Radius / home.Radius;
+        double density = body.Mass / home.Mass / (radius * radius * radius);
+
+        return density <= 1000 && density >= 0.001 && (!body.hasSolidSurface || radius >= 3);
+    }
+
+    /// <summary>
+    /// The giant formula alone, before config, threshold, system scale and cap
+    /// </summary>
+    private static double GiantField(CelestialBody body, CelestialBody home)
+    {
+        return 2.8 * Math.Pow(body.Mass / home.Mass, 1.0 / 3.0) * Rotation(body, home);
+    }
+
+    // System scale per star, calculated once
+    private static readonly Dictionary<CelestialBody, double> systemScales = new();
+
+    /// <summary>
+    /// Factor for all giants around the same star: (cap / strongest giant)^0.75 when the strongest one goes above the cap, else 1.
+    /// </summary>
+    /// <remarks>
+    /// The giant formula uses the mass relative to the home world, and pack authors scale their home world and giants differently:
+    /// Uranus is 14.5 times Earth in RSS, Urlum only 3.4 times Kerbin in OPM. In RSS every giant came out near the cap,
+    /// while Saturn, Uranus and Neptune have much weaker fields than Jupiter. The ratios between the giants of one system do compare well,
+    /// so the strongest giant sets the scale for the others. Stock, where Jool stays below the cap, does not change.
+    /// With this, the giants come closer to the belts the pack authors chose for Kerbalism (19 giants in 19 planet packs).
+    /// </remarks>
+    private static double SystemScale(CelestialBody body, CelestialBody home)
+    {
+        CelestialBody star = SystemStar(body);
+
+        if (star == null)
+            return 1;
+
+        if (systemScales.TryGetValue(star, out double scale))
+            return scale;
+
+        double strongest = 0;
+        string strongestName = "";
+
+        foreach (CelestialBody b in FlightGlobals.Bodies)
+        {
+            if (SystemStar(b) != star || !IsGiant(b, home))
+                continue;
+
+            double d = GiantField(b, home);
+
+            if (d > strongest)
+            {
+                strongest = d;
+                strongestName = b.bodyName;
+            }
+        }
+
+        scale = strongest > MaxField ? Math.Pow(MaxField / strongest, GiantScaleExponent) : 1;
+        systemScales[star] = scale;
+
+        Log.Debug(string.Format(CultureInfo.InvariantCulture, "Radiation: strongest giant around {0} is {1} ({2:0.##}), giants there x{3:0.###}",
+            star.bodyName, strongestName, strongest, scale));
+
+        return scale;
+    }
+
+    /// <summary>
+    /// The star (or center) a body orbits, through its parents; null for a star itself
+    /// </summary>
+    private static CelestialBody SystemStar(CelestialBody body)
+    {
+        for (CelestialBody b = body.referenceBody; b != null; b = b.referenceBody == b ? null : b.referenceBody)
+        {
+            if (IsStar(b) || IsCenter(b))
+                return b;
+        }
+
+        return null;
     }
 
     /// <summary>

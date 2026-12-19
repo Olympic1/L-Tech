@@ -16,7 +16,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
@@ -25,10 +27,13 @@ namespace LtScience.Modules;
 
 /// <summary>
 /// External camera part: switches the flight camera to the part's view, takes a screenshot as a science experiment (more science when an anomaly is in view), and tells you when an anomaly is in view.
+/// The pictures are stored in the part, like a science container: as many as you take.
 /// </summary>
-internal class HullCamera : ModuleScienceExperiment
+internal class HullCamera : PartModule, IScienceDataContainer
 {
     #region Properties
+
+    private const string SCIENCE_DATA = "ScienceData";
 
     // Camera placement relative to the part (from the part cfg)
     [KSPField]
@@ -47,17 +52,19 @@ internal class HullCamera : ModuleScienceExperiment
     [KSPField(isPersistant = false)]
     public bool usesFilm = false;
 
-    // Multipliers for the science value and data size of a picture
+    // Share of the science value a transmission gives: 0 for film, which only gives science when it comes home
     [KSPField]
-    public float picScienceVal = 1f;
-
-    [KSPField]
-    public float picDataVal = 1f;
+    public float xmitDataScalar = 1f;
 
     // Prefix of the experiment id; the subject (space or anomaly) is appended
     [KSPField]
     public string specialExperimentName = "photo-";
 
+    // Experiment for an anomaly without a photo experiment of its own (planet packs)
+    [KSPField]
+    public string experimentID = "hullcampicture";
+
+    private readonly List<ScienceData> _storedData = [];
 
     // Camera properties; static because only one camera can be looked through at a time
     private static readonly List<HullCamera> _cameras = [];
@@ -66,7 +73,7 @@ internal class HullCamera : ModuleScienceExperiment
     private readonly float cameraFoV = 60f;
     private bool ltCamActive;
 
-    // FlightCamera properties, saved to restore the normal view afterwards (only valid while _mainSaved)
+    // FlightCamera properties, saved to restore the normal view afterward (only valid while _mainSaved)
     private static FlightCamera _cam;
     private static bool _mainSaved;
     private static Transform _origParent;
@@ -218,10 +225,10 @@ internal class HullCamera : ModuleScienceExperiment
     /// </summary>
     private void CheckAnomalyInView()
     {
-        if (UnityEngine.Time.realtimeSinceStartup < _nextViewCheck)
+        if (Time.realtimeSinceStartup < _nextViewCheck)
             return;
 
-        _nextViewCheck = UnityEngine.Time.realtimeSinceStartup + 1f;
+        _nextViewCheck = Time.realtimeSinceStartup + 1f;
 
         if (!AnomalyInView(out PQSSurfaceObject anomaly, out _, out _))
         {
@@ -287,41 +294,61 @@ internal class HullCamera : ModuleScienceExperiment
     }
 
     /// <summary>
-    /// Turns the picture into science: a plain "space" picture, or an anomaly picture when one is within 2.5 km and in front of the camera (worth more the closer and better aimed it is)
+    /// Turns the picture into science: a plain "space" picture, or an anomaly picture when one is within 2.5 km and in front of the camera (worth more the closer and better aimed it is).
+    /// The value comes from the picture alone, never from the camera.
     /// </summary>
     private void DoExperiment()
     {
         var expId = "Space";
-        string expName = Localizer.Format("#autoLOC_LTech_Hullcam_012");
-        float expValue = picScienceVal;
-        float expData = picDataVal;
+        string expName = null;
+        float composition = 1f;
 
         if (AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double aim))
         {
             expId = $"{vessel.mainBody.name}-{anomaly.SurfaceObjectName}";
-            // Up to 10 times a plain picture: close by and well aimed (at least a plain picture's worth)
-            expValue = Math.Max(1f, (float)((2500.0 - nearest) / 2500.0 * aim * 10.0)) * picScienceVal;
+
+            // Close by and well aimed gives the full value, at least a tenth of it
+            composition = Math.Max(0.1f, (float)((2500.0 - nearest) / 2500.0 * aim));
             expName = DisplayName(anomaly);
-
-            // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
-            if (ResearchAndDevelopment.GetExperiment(specialExperimentName + expId) == null)
-                Log.Warning("No photo experiment defined for anomaly " + expId + " (" + specialExperimentName + expId + ")");
-
-            expData = 20f * picDataVal;
-            Log.Debug("Anomaly in the picture: " + expId + ", " + nearest.ToString("0") + " m, aim " + aim.ToString("0.00"));
+            Log.Debug("Anomaly in the picture: " + expId + ", " + nearest.ToString("0") + " m, aim " + aim.ToString("0.00", CultureInfo.InvariantCulture));
         }
         else if (anomaly != null && nearest < 2500)
-            Log.Debug("Anomaly " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName + " is " + nearest.ToString("0") + " m away but not in view (aim " + aim.ToString("0.00") + ")");
+            Log.Debug("Anomaly " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName + " is " + nearest.ToString("0") + " m away but not in view (aim " + aim.ToString("0.00", CultureInfo.InvariantCulture) + ")");
 
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName, expValue.ToString("0.##")));
+        ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(specialExperimentName + expId);
 
-        // Reuse the stock experiment flow with a subject made for this picture
-        Log.Debug("Picture: " + specialExperimentName + expId + ", value " + expValue.ToString("0.##") + ", data scale " + expData.ToString("0.##"));
-        experiment.id = specialExperimentName + expId;
-        experiment.experimentTitle = expName;
-        experiment.baseValue = expValue;
-        experiment.dataScale = expData;
-        DeployExperiment();
+        if (exp == null)
+        {
+            // Without a photo-<body>-<anomaly> definition the picture still gives science, but no own result text
+            Log.Warning("No photo experiment defined for anomaly " + expId + " (" + specialExperimentName + expId + "), using " + experimentID);
+            exp = ResearchAndDevelopment.GetExperiment(experimentID);
+
+            if (exp == null)
+            {
+                Log.Error("HullCamera: experiment " + experimentID + " is not defined.");
+                return;
+            }
+        }
+
+        CelestialBody body = vessel.mainBody;
+        ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
+        string biome = exp.BiomeIsRelevantWhile(situation) ? ScienceUtil.GetExperimentBiome(body, vessel.latitude, vessel.longitude) : string.Empty;
+        string displayBiome = string.IsNullOrEmpty(biome) ? string.Empty : ScienceUtil.GetBiomedisplayName(body, biome);
+        ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(exp, situation, body, biome, displayBiome);
+
+        // The anomaly's own name instead of "Photo" at the start of the title
+        if (expName != null && subject.title.StartsWith(exp.experimentTitle, StringComparison.Ordinal))
+            subject.title = expName + subject.title.Substring(exp.experimentTitle.Length);
+
+        // Data amount like a stock experiment (base value x data scale), so the subject gives base value x composition
+        var data = new ScienceData(exp.baseValue * subject.dataScale * composition, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
+        _storedData.Add(data);
+        UpdateEvents();
+
+        float value = ResearchAndDevelopment.GetScienceValue(data.dataAmount, subject, 1f);
+        Log.Debug("Picture: " + subject.id + ", composition " + composition.ToString("0.##", CultureInfo.InvariantCulture) + ", value " + value.ToString("0.##", CultureInfo.InvariantCulture));
+        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", expName ?? Localizer.Format("#autoLOC_LTech_Hullcam_012"), value.ToString("0.#", CultureInfo.InvariantCulture)));
+        ShowResult(data);
     }
 
     /// <summary>
@@ -398,6 +425,25 @@ internal class HullCamera : ModuleScienceExperiment
         BeginPic();
     }
 
+    [KSPEvent(active = true, guiActive = false, guiName = "#autoLOC_502204")]
+    public void ReviewDataEvent()
+    {
+        ReviewData();
+    }
+
+    /// <summary>
+    /// A Kerbal on EVA takes all pictures into its own science container
+    /// </summary>
+    [KSPEvent(active = false, externalToEVAOnly = true, guiActive = false, guiActiveUnfocused = true, guiName = "#autoLOC_6004057", unfocusedRange = 2f)]
+    public void EvaCollect()
+    {
+        ModuleScienceContainer evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>().FirstOrDefault();
+
+        // StoreData calls our DumpData for each picture it takes; what it refuses (a repeat) stays here
+        if (evaCont != null && _storedData.Count > 0)
+            evaCont.StoreData([this], false);
+    }
+
     #endregion
 
     #region KSP Actions
@@ -441,6 +487,7 @@ internal class HullCamera : ModuleScienceExperiment
         if (!_takingPic && _tookPic)
         {
             _tookPic = false;
+
             if (Settings.hideUiOnScreenshot)
                 GameEvents.onShowUI.Fire();
         }
@@ -457,6 +504,7 @@ internal class HullCamera : ModuleScienceExperiment
                 // Back to the normal view, unless another camera is being looked through (picture by action group)
                 if (_currentCamera == null || _currentCamera == this)
                     ToMainCamera();
+
                 DoExperiment();
                 _takingPic = false;
             }
@@ -490,7 +538,6 @@ internal class HullCamera : ModuleScienceExperiment
 
         Events["ActivateCameraEvent"].guiName = ltCamActive ? Localizer.Format("#autoLOC_LTech_Hullcam_009") : Localizer.Format("#autoLOC_LTech_Hullcam_006");
         Events["TakePictureEvent"].guiActive = ltCamActive;
-        HideStockDeploy();
 
         if (!ltCamActive)
             return;
@@ -520,8 +567,6 @@ internal class HullCamera : ModuleScienceExperiment
         // Not while a picture is taken: the UI may be hidden for the screenshot
         if (!_takingPic)
             KeepMenuOpen();
-
-        OnFixedUpdate();
     }
 
     /// <summary>
@@ -550,26 +595,33 @@ internal class HullCamera : ModuleScienceExperiment
             Events["TakePictureEvent"].guiActive = false;
         }
 
-        base.OnStart(state);
-
-        // The stock deploy button and action would skip the film check and the screenshot: pictures go through TakePicture
-        HideStockDeploy();
+        UpdateEvents();
     }
 
-    private void HideStockDeploy()
+    /// <summary>
+    /// The pictures, saved like stock experiment data (also what older versions saved)
+    /// </summary>
+    public override void OnSave(ConfigNode node)
     {
-        BaseEvent deploy = Events["DeployExperiment"];
+        foreach (ScienceData data in _storedData)
+            data.Save(node.AddNode(SCIENCE_DATA));
+    }
 
-        if (deploy != null)
-        {
-            deploy.guiActive = false;
-            deploy.guiActiveUnfocused = false;
-            deploy.guiActiveEditor = false;
-        }
+    public override void OnLoad(ConfigNode node)
+    {
+        _storedData.Clear();
 
-        BaseAction deployAction = Actions["DeployAction"];
+        foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
+            _storedData.Add(new ScienceData(dataNode));
+    }
 
-        deployAction?.active = false;
+    /// <summary>
+    /// Review data and Take data only when there are pictures
+    /// </summary>
+    private void UpdateEvents()
+    {
+        Events[nameof(ReviewDataEvent)].guiActive = _storedData.Count > 0;
+        Events[nameof(EvaCollect)].active = _storedData.Count > 0;
     }
 
     private void OnGameSceneLoadRequested(GameScenes gameScene)
@@ -604,22 +656,106 @@ internal class HullCamera : ModuleScienceExperiment
         }
     }
 
-    public new void OnDestroy()
+    private void OnDestroy()
     {
         GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
         _registeredVessel?.OnJustAboutToBeDestroyed -= CleanUp;
         CleanUp();
-
-        // Hidden with "new", so Unity only calls this one: let the stock experiment clean up too
-        base.OnDestroy();
     }
 
     /// <summary>
-    /// Like a stock experiment: its name in blue and what it does, then film or digital
+    /// Like a stock experiment: its name in blue, then film or digital
     /// </summary>
     public override string GetInfo()
     {
-        return base.GetInfo() + "\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_010") : Localizer.Format("#autoLOC_LTech_Hullcam_011"));
+        return $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format("#autoLOC_LTech_Camera_Experiment")}</color>\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_010") : Localizer.Format("#autoLOC_LTech_Hullcam_011"));
+    }
+
+    #endregion
+
+    #region Results
+
+    private void ShowResult(ScienceData data)
+    {
+        ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab);
+    }
+
+    public void ReviewData()
+    {
+        foreach (ScienceData data in _storedData.ToArray())
+            ShowResult(data);
+    }
+
+    public void ReviewDataItem(ScienceData data)
+    {
+        ShowResult(data);
+    }
+
+    private void OnDiscardData(ScienceData data)
+    {
+        DumpData(data);
+    }
+
+    private void OnKeepData(ScienceData data)
+    {
+    }
+
+    /// <summary>
+    /// Film can't be transmitted: it stays in the camera until it comes home or a Kerbal takes it inside
+    /// </summary>
+    private void OnTransmitData(ScienceData data)
+    {
+        if (xmitDataScalar <= 0)
+        {
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_014"));
+            return;
+        }
+
+        if (ScienceResults.Transmit(vessel, data))
+            DumpData(data);
+    }
+
+    private void OnSendToLab(ScienceData data)
+    {
+        if (ScienceResults.SendToLab(this, vessel, data))
+            DumpData(data);
+    }
+
+    #endregion
+
+    #region IScienceDataContainer
+
+    public ScienceData[] GetData()
+    {
+        return [.. _storedData];
+    }
+
+    public int GetScienceCount()
+    {
+        return _storedData.Count;
+    }
+
+    /// <summary>
+    /// Film counts as not rerunnable, so an antenna's "Transmit data" warns first and can leave it out ("Transmit Re-usable Ones Only"): stock would send it for nothing
+    /// </summary>
+    public bool IsRerunnable()
+    {
+        return xmitDataScalar > 0;
+    }
+
+    public void ReturnData(ScienceData data)
+    {
+        if (data == null)
+            return;
+
+        _storedData.Add(data);
+        UpdateEvents();
+    }
+
+    public void DumpData(ScienceData data)
+    {
+        _storedData.Remove(data);
+        UpdateEvents();
     }
 
     #endregion

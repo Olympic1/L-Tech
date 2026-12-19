@@ -49,8 +49,8 @@ internal static class RadiationModel
     private static double magnetospherePass = 0.55;    // background passing a field of D = 1
     private static double innerBeltPeak = 10;          // rad/h for a home-like field
     private static double outerBeltPeak = 2.2;
-    private static double atmospherePass = 0.01;       // passing 1 atm
-    private static double atmospherePassWet = 0.0001;  // passing 1 atm with oxygen or an ocean
+    private static double atmospherePass = 0.01;       // passing the air above 1 atm at home gravity
+    private static double atmospherePassWet = 0.0001;  // the same with oxygen or an ocean
     private static double minDose = 0.0003;            // rad/h
     private static double measureTimeFactor = 25;
     private static double measureTimeExponent = 0.4;
@@ -672,15 +672,21 @@ internal static class RadiationModel
         CelestialBody main = v.mainBody;
         double atm = 1;
         double pressure = 0;
+        double air = 0;
 
         if (main != null && main.atmosphere)
         {
-            // In atmospheres, not relative to the body's sea level: Eve's 5 atm shield much more than Kerbin's 1
+            // In atmospheres, not relative to the body's sea level
             pressure = main.GetPressureAtm(v.altitude);
-            bool wet = main.atmosphereContainsOxygen || main.ocean;
 
-            // Each atmosphere of pressure lets through the same part again: 1 atm 1%, 2 atm 0.01%, ...
-            atm = Math.Pow(wet ? atmospherePassWet : atmospherePass, pressure);
+            // What shields is the mass of air above the vessel: pressure / gravity, in units of 1 atm at home gravity.
+            // The same pressure means more air on a light world: Duna's 0.067 atm is 0.22, Eve's 5 atm only 2.9
+            CelestialBody home = FlightGlobals.GetHomeBody();
+            air = home != null && main.GeeASL > 0 ? pressure * home.GeeASL / main.GeeASL : pressure;
+
+            // Each unit of air lets through the same part again: 1 unit 1%, 2 units 0.01%, ...
+            bool wet = main.atmosphereContainsOxygen || main.ocean;
+            atm = Math.Pow(wet ? atmospherePassWet : atmospherePass, air);
         }
 
         r.dose = Math.Max(minDose, (background * pass + belts + surface) * atm);
@@ -691,10 +697,10 @@ internal static class RadiationModel
                 v.staticPressurekPa, main.GetPressure(v.altitude), v.altitude, main.atmospherePressureSeaLevel));
 
         r.detail = string.Format(CultureInfo.InvariantCulture,
-            "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}, distance-based {7:0.###}, directSunlight {8}) x pass {9:0.###} + belts {10:0.####} + surface {11:0.#####}, x atmosphere {12:0.#####} ({13:0.####} atm{14}){15}",
+            "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}, distance-based {7:0.###}, directSunlight {8}) x pass {9:0.###} + belts {10:0.####} + surface {11:0.#####}, x atmosphere {12:0.#####} ({13:0.####} atm, air {16:0.####}{14}){15}",
             r.dose, background, cosmicDose, solarDose, sunlight, v.solarFlux, PhysicsGlobals.SolarLuminosityAtHome, DistanceSunlight(v), v.directSunlight,
             pass, belts, surface, atm, pressure, main != null && (main.atmosphereContainsOxygen || main.ocean) ? ", oxygen/ocean" : "",
-            parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "");
+            parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "", air);
 
         return r;
     }

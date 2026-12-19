@@ -616,7 +616,11 @@ internal static class RadiationModel
 
         // Background: cosmic + sunlight. solarFlux is 0 in a planet's shadow and works with any star
         double sunlight = PhysicsGlobals.SolarLuminosityAtHome > 0 ? v.solarFlux / PhysicsGlobals.SolarLuminosityAtHome : 0;
-        double background = cosmicDose + solarDose * sunlight;
+
+        // Cosmic rays come from all directions, but the body below blocks part of the sky:
+        // half at the surface, 28% in a low orbit around the home world, almost nothing far away
+        double openSky = 1 - BlockedSky(v.mainBody, pos);
+        double background = cosmicDose * openSky + solarDose * sunlight;
         double pass = 1;
         double belts = 0;
         double surface = 0;
@@ -697,12 +701,25 @@ internal static class RadiationModel
                 v.staticPressurekPa, main.GetPressure(v.altitude), v.altitude, main.atmospherePressureSeaLevel));
 
         r.detail = string.Format(CultureInfo.InvariantCulture,
-            "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}, distance-based {7:0.###}, directSunlight {8}) x pass {9:0.###} + belts {10:0.####} + surface {11:0.#####}, x atmosphere {12:0.#####} ({13:0.####} atm, air {16:0.####}{14}){15}",
+            "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}, distance-based {7:0.###}, directSunlight {8}) (open sky {17:0.###}) x pass {9:0.###} + belts {10:0.####} + surface {11:0.#####}, x atmosphere {12:0.#####} ({13:0.####} atm, air {16:0.####}{14}){15}",
             r.dose, background, cosmicDose, solarDose, sunlight, v.solarFlux, PhysicsGlobals.SolarLuminosityAtHome, DistanceSunlight(v), v.directSunlight,
             pass, belts, surface, atm, pressure, main != null && (main.atmosphereContainsOxygen || main.ocean) ? ", oxygen/ocean" : "",
-            parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "", air);
+            parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "", air, openSky);
 
         return r;
+    }
+
+    /// <summary>
+    /// Part of the sky a body hides at <paramref name="pos"/>: (1 - sqrt(1 - (R/r)²)) / 2, so 0.5 at the surface and 0 far away
+    /// </summary>
+    private static double BlockedSky(CelestialBody body, Vector3d pos)
+    {
+        if (body == null || body.Radius <= 0)
+            return 0;
+
+        double ratio = Math.Min(1, body.Radius / (pos - body.position).magnitude);
+
+        return (1 - Math.Sqrt(1 - ratio * ratio)) / 2;
     }
 
     /// <summary>

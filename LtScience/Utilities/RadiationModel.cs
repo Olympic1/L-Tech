@@ -22,16 +22,28 @@ using System.Reflection;
 namespace LtScience.Utilities;
 
 /// <summary>
-/// Radiation at a vessel, in rad/h (see docs/radiation-model.md).
+/// Radiation at a vessel, in rad/h.
 /// With Kerbalism installed (and its radiation feature on), Kerbalism's value is used as is.
 /// Otherwise a simple model calculated from each body's data, tuned to stay close to Kerbalism,
 /// with optional overrides from LTECH_RADIATION config nodes.
 /// </summary>
+/// <remarks>
+/// The own model in short:
+/// <list type="bullet">
+/// <item>Every body gets a magnetic field strength D, relative to the home world (D = 1).
+/// It follows from the body's mass or gravity and its rotation, see <see cref="Calculate"/>.</item>
+/// <item>D sets the size of the magnetosphere and of the inner and outer radiation belts, all in planet radii.</item>
+/// <item>The dose is the background (cosmic rays plus sunlight), weakened inside each magnetosphere,
+/// plus the belts, plus the surface radiation of some bodies, and all of that weakened by the atmosphere.</item>
+/// </list>
+/// The numbers are tuned so that the bodies of stock and of the planet packs with Kerbalism configs
+/// mostly get the same choice (field or not) as their authors made for Kerbalism.
+/// </remarks>
 internal static class RadiationModel
 {
     #region Settings
 
-    // Global constants, overridable in LTECH_RADIATION
+    // Global constants, overridable in LTECH_RADIATION (see Radiation.cfg for what each one does)
     private static double cosmicDose = 0.015;          // rad/h
     private static double solarDose = 0.01;            // rad/h at the home world's sunlight
     private static double magnetospherePass = 0.55;    // background passing a field of D = 1
@@ -45,8 +57,18 @@ internal static class RadiationModel
     private static double minMeasureTime = 10;
     private static double maxMeasureTime = 600;
 
+    // Field rules, fixed in code: they decide which bodies have a field at all.
+    // A planet pack that wants another choice sets "field" in a BODY block instead.
+    private const double MinField = 0.3;            // a weaker rocky field is too weak to hold belts: none
+    private const double MinGiantField = 2;         // giants weaker than this (light, slow, puffy) get none
+    private const double MinRockyRadius = 0.4;      // smaller rocky bodies cooled down: their core no longer makes a field
+    private const double MinRockyGravity = 0.6;     // lower surface gravity: too little iron core for a field
+    private const double MaxField = 10;             // cap, so a huge gas giant doesn't fill its whole system with belts
+    private const double MinRotation = 0.3;         // rotation factor range: slow rotation weakens a field,
+    private const double MaxRotation = 1.5;         // fast rotation strengthens it, within these limits
+
     /// <summary>
-    /// Per-body settings from a BODY block; NaN = not set
+    /// Per-body settings from a BODY block; NaN = not set, so the model calculates it
     /// </summary>
     private sealed class BodyOverride
     {
@@ -56,9 +78,13 @@ internal static class RadiationModel
         internal double surfaceDose = double.NaN;
     }
 
+    // BODY blocks by body name, case-insensitive
     private static readonly Dictionary<string, BodyOverride> overrides = new(StringComparer.OrdinalIgnoreCase);
     private static bool settingsLoaded;
 
+    /// <summary>
+    /// Reads every LTECH_RADIATION node once; values not given keep their default above
+    /// </summary>
     private static void LoadSettings()
     {
         if (settingsLoaded)
@@ -98,6 +124,7 @@ internal static class RadiationModel
                     continue;
                 }
 
+                // Several blocks for the same body are merged, the last value wins
                 if (!overrides.TryGetValue(name, out BodyOverride o))
                     overrides[name] = o = new BodyOverride();
 
@@ -114,6 +141,9 @@ internal static class RadiationModel
             measureTimeFactor, measureTimeExponent, minMeasureTime, maxMeasureTime, overrides.Count, string.Join(", ", overrides.Keys)));
     }
 
+    /// <summary>
+    /// The BODY block of a body: by its internal name, its object name or its displayed name
+    /// </summary>
     private static BodyOverride FindOverride(CelestialBody body)
     {
         if (overrides.TryGetValue(body.bodyName, out BodyOverride o) || overrides.TryGetValue(body.name, out o))
@@ -128,6 +158,7 @@ internal static class RadiationModel
 
     #region Kerbalism
 
+    // Kerbalism's API, bound once by reflection so L-Tech has no hard dependency on it; null = not available
     private static bool kerbalismChecked;
     private static Func<bool> kerbalismEnabled;
     private static Func<Vessel, double> kerbalismRadiation;     // rad/s
@@ -193,6 +224,9 @@ internal static class RadiationModel
         Log.Info("Radiation: Kerbalism found, its radiation is used" + (kerbalismEnabled == null ? "" : kerbalismEnabled() ? "" : " (radiation feature off in its profile: L-Tech's own model is used)"));
     }
 
+    /// <summary>
+    /// A fast delegate to a public static method of the API, or null when this Kerbalism version doesn't have it
+    /// </summary>
     private static T Bind<T>(Type type, string name, Type[] args) where T : Delegate
     {
         MethodInfo m = type.GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, args, null);
@@ -237,8 +271,12 @@ internal static class RadiationModel
         internal string reason = "";
     }
 
+    // Bodies don't change during a game, so each field is calculated only once
     private static readonly Dictionary<CelestialBody, BodyField> fields = new();
 
+    /// <summary>
+    /// The field of a body, calculated on first use and logged (Debug) with the reason for its strength
+    /// </summary>
     internal static BodyField Field(CelestialBody body)
     {
         LoadSettings();
@@ -256,12 +294,30 @@ internal static class RadiationModel
         return f;
     }
 
+    /// <summary>
+    /// Field strength D of a body and the zones it makes.
+    /// </summary>
+    /// <remarks>
+    /// A body has no field when it is a star, the center of the system or a barycenter.
+    /// Otherwise:
+    /// <list type="bullet">
+    /// <item>Giants (no solid surface, or at least 3 times the home world's radius) make their field deep inside:
+    /// D = 2.8 x (mass / home mass)^(1/3) x rotation. Below <see cref="MinGiantField"/> there is none.</item>
+    /// <item>Rocky bodies need an iron core that is still molten: it grows with surface gravity.
+    /// D = min(2, (g - 0.6) / 0.4) x rotation, with g relative to the home world.
+    /// Bodies smaller than <see cref="MinRockyRadius"/> or lighter than <see cref="MinRockyGravity"/> have none.</item>
+    /// <item>Rotation = sqrt(home rotation period / rotation period), between 0.3 and 1.5.
+    /// For a tidally locked body that period is its orbital period.</item>
+    /// </list>
+    /// A "field" set in a BODY block replaces all of this.
+    /// </remarks>
     private static BodyField Calculate(CelestialBody body)
     {
         var f = new BodyField();
         CelestialBody home = FlightGlobals.GetHomeBody();
         BodyOverride o = FindOverride(body);
 
+        // Surface radiation (Vall, Eeloo) only comes from config, also on bodies without a field
         if (o != null && !double.IsNaN(o.surfaceDose))
             f.surfaceDose = o.surfaceDose;
 
@@ -275,15 +331,16 @@ internal static class RadiationModel
 
         if (o != null && !double.IsNaN(o.field))
         {
-            // A configured field is used as is, also below the formula's threshold (Moho, Bop)
+            // A configured field is used as is, also below the formula's thresholds (Moho, Bop)
             D = o.field * o.fieldMultiplier;
             f.reason = "config";
         }
         else
         {
+            // Everything relative to the home world, so the same rules work for stock, rescaled systems and RSS
             double period = body.tidallyLocked && body.orbit != null ? body.orbit.period : body.rotationPeriod;
             double homePeriod = home.rotationPeriod;
-            double rotation = period > 0 && homePeriod > 0 ? Clamp(Math.Sqrt(homePeriod / Math.Abs(period)), 0.3, 1.5) : 1.5;
+            double rotation = period > 0 && homePeriod > 0 ? Clamp(Math.Sqrt(homePeriod / Math.Abs(period)), MinRotation, MaxRotation) : MaxRotation;
             double radius = body.Radius / home.Radius;
             double g = body.GeeASL / home.GeeASL;
             double density = body.Mass / home.Mass / (radius * radius * radius);
@@ -295,49 +352,67 @@ internal static class RadiationModel
             }
             else if (density > 1000 || density < 0.001)
             {
-                // A point mass with a chosen radius: a barycenter that is still drawn
+                // A point mass with a chosen radius: a barycenter that is still drawn.
+                // Real bodies in the planet packs stay between 0.008 and 500 times the home world's density.
                 D = 0;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "impossible density {0:0.###E+0} x home, a barycenter", density);
             }
             else if (!body.hasSolidSurface || radius >= 3)
             {
+                // Giant: the field grows slowly with mass (a 300 times heavier Jupiter is about 7 times stronger)
                 D = 2.8 * Math.Pow(body.Mass / home.Mass, 1.0 / 3.0) * rotation;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "giant, mass {0:0.##}, rotation {1:0.##}", body.Mass / home.Mass, rotation);
+
+                if (o != null)
+                    D *= o.fieldMultiplier;
+
+                // Small, puffy or slowly turning giants: no field, as most pack authors chose for Kerbalism
+                if (D < MinGiantField)
+                {
+                    f.reason += string.Format(CultureInfo.InvariantCulture, ", too weak ({0:0.##})", D);
+                    D = 0;
+                }
             }
-            else if (radius < 0.25 || g < 0.6)
+            else if (radius < MinRockyRadius || g < MinRockyGravity)
             {
                 D = 0;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "too small: radius {0:0.##}, g {1:0.##}", radius, g);
             }
             else
             {
-                D = Math.Min(2, (g - 0.6) / 0.4) * rotation;
+                // Rocky: from 0 at g = 0.6 to the home world's field at g = 1, at most twice that
+                D = Math.Min(2, (g - MinRockyGravity) / 0.4) * rotation;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "rocky, g {0:0.##}, radius {1:0.##}, rotation {2:0.##}", g, radius, rotation);
+
+                if (o != null)
+                    D *= o.fieldMultiplier;
             }
 
-            if (o != null)
-                D *= o.fieldMultiplier;
-
-            if (D < 0.3)
+            if (D < MinField)
                 D = 0;
         }
 
-        f.D = Math.Min(D, 10);
+        f.D = Math.Min(D, MaxField);
 
         if (f.D <= 0)
             return f;
 
         double beltMultiplier = o?.beltDoseMultiplier ?? 1;
 
+        // Magnetosphere: 12 planet radii for the home world, larger for stronger fields.
+        // Inside it only part of the background gets through: 55% for the home world, less for stronger fields.
         f.magnetosphere = 12 * Math.Pow(f.D, 0.7);
         f.pass = Math.Pow(magnetospherePass, Math.Pow(f.D, 0.4));
 
+        // Belts stay well inside the magnetosphere
         double maxBelt = 0.8 * f.magnetosphere;
 
+        // Inner belt: from 1.3 planet radii outward, much stronger for strong fields
         f.innerFrom = 1.3;
         f.innerTo = Math.Min(2 * Math.Pow(f.D, 0.2), maxBelt);
         f.innerPeak = f.innerTo > f.innerFrom ? innerBeltPeak * Math.Pow(f.D, 1.3) * beltMultiplier : 0;
 
+        // Outer belt: only for fields strong enough to trap particles that far out
         if (f.D >= 0.6)
         {
             f.outerFrom = 3.5 * Math.Pow(f.D, -1.0 / 3.0);
@@ -357,6 +432,9 @@ internal static class RadiationModel
         return (body.isStar || HasSunShader(body)) && !IsHidden(body);
     }
 
+    /// <summary>
+    /// The scaled body (the model seen from far away) carries the shader that makes a star glow
+    /// </summary>
     private static bool HasSunShader(CelestialBody body)
     {
         return body.scaledBody != null && body.scaledBody.GetComponentsInChildren<SunShaderController>(true).Length > 0;
@@ -381,7 +459,6 @@ internal static class RadiationModel
     /// <summary>
     /// The center of a binary system: a body Kopernicus marked as barycenter, or an invisible stand-in made by the pack itself.
     /// Such a stand-in is no star and has no surface, and unlike a gas giant it is far smaller than a body orbiting it.
-    /// Same test as GetPlanetData; it found exactly the 6 barycenters in 19 planet packs (2026-12-15).
     /// </summary>
     private static bool IsBarycenter(CelestialBody body)
     {
@@ -417,6 +494,9 @@ internal static class RadiationModel
         internal string detail;
     }
 
+    /// <summary>
+    /// The dose at a vessel right now: from Kerbalism when it decides the radiation, else from the own model
+    /// </summary>
     internal static Reading Measure(Vessel v)
     {
         var r = new Reading();
@@ -424,7 +504,7 @@ internal static class RadiationModel
         if (UsesKerbalism)
         {
             r.kerbalism = true;
-            r.dose = kerbalismRadiation(v) * 3600;
+            r.dose = kerbalismRadiation(v) * 3600;     // rad/s to rad/h
             r.innerBelt = kerbalismInnerBelt != null && kerbalismInnerBelt(v);
             r.outerBelt = kerbalismOuterBelt != null && kerbalismOuterBelt(v);
             r.magnetosphere = kerbalismMagnetosphere != null && kerbalismMagnetosphere(v);
@@ -442,6 +522,9 @@ internal static class RadiationModel
         return Own(v);
     }
 
+    /// <summary>
+    /// The own model: (background x magnetosphere passes + belts + surface radiation) x atmosphere
+    /// </summary>
     private static Reading Own(Vessel v)
     {
         var r = new Reading();
@@ -459,7 +542,7 @@ internal static class RadiationModel
         for (CelestialBody b = v.mainBody; b != null && !IsStar(b) && !IsCenter(b); b = b.referenceBody == b ? null : b.referenceBody)
         {
             BodyField f = Field(b);
-            double rel = (pos - b.position).magnitude / b.Radius;
+            double rel = (pos - b.position).magnitude / b.Radius;     // distance in planet radii
 
             if (f.surfaceDose > 0)
             {
@@ -478,6 +561,7 @@ internal static class RadiationModel
                 parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} magnetosphere x{1:0.###}", b.bodyName, f.pass));
             }
 
+            // Belts are a ring around the magnetic (here: rotation) equator, empty over the poles
             double lat = b.GetLatitude(pos) * Math.PI / 180;
             double cos2 = Math.Cos(lat) * Math.Cos(lat);
             double inner = f.innerPeak * Belt(rel, f.innerFrom, f.innerTo) * cos2;
@@ -510,11 +594,14 @@ internal static class RadiationModel
             // In atmospheres, not relative to the body's sea level: Eve's 5 atm shield much more than Kerbin's 1
             pressure = main.GetPressureAtm(v.altitude);
             bool wet = main.atmosphereContainsOxygen || main.ocean;
+
+            // Each atmosphere of pressure lets through the same part again: 1 atm 1%, 2 atm 0.01%, ...
             atm = Math.Pow(wet ? atmospherePassWet : atmospherePass, pressure);
         }
 
         r.dose = Math.Max(minDose, (background * pass + belts + surface) * atm);
 
+        // Only for the log: compares the vessel's own pressure with the body's, to check GetPressureAtm during time warp
         if (main != null && main.atmosphere)
             parts.Add(string.Format(CultureInfo.InvariantCulture, "pressure check: vessel {0:0.###} kPa, body {1:0.###} kPa at {2:0} m, sea level {3:0.###} kPa",
                 v.staticPressurekPa, main.GetPressure(v.altitude), v.altitude, main.atmospherePressureSeaLevel));
@@ -560,6 +647,10 @@ internal static class RadiationModel
     /// <summary>
     /// Seconds needed to measure this dose: weak radiation takes longer
     /// </summary>
+    /// <remarks>
+    /// 25 x dose^-0.4 seconds by default: 10 s in a strong belt, about 4.5 minutes at 10 km on the home world,
+    /// and the maximum of 10 minutes for the weakest doses (sea level on the home world)
+    /// </remarks>
     internal static double MeasureTime(double dose)
     {
         LoadSettings();

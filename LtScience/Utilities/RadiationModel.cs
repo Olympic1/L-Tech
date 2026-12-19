@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using UnityEngine;
 
 namespace LtScience.Utilities;
 
@@ -265,9 +266,9 @@ internal static class RadiationModel
         if (o != null && !double.IsNaN(o.surfaceDose))
             f.surfaceDose = o.surfaceDose;
 
-        if (body.isStar || home == null)
+        if (IsStar(body) || IsCenter(body) || home == null)
         {
-            f.reason = body.isStar ? "star" : "no home world";
+            f.reason = IsStar(body) ? "star" : IsCenter(body) ? "center of the system (no orbit)" : "no home world";
             return f;
         }
 
@@ -286,8 +287,21 @@ internal static class RadiationModel
             double rotation = period > 0 && homePeriod > 0 ? Clamp(Math.Sqrt(homePeriod / Math.Abs(period)), 0.3, 1.5) : 1.5;
             double radius = body.Radius / home.Radius;
             double g = body.GeeASL / home.GeeASL;
+            double density = body.Mass / home.Mass / (radius * radius * radius);
 
-            if (!body.hasSolidSurface || radius >= 3)
+            if (IsInvisible(body, out string renderers))
+            {
+                // Barycenter of a binary star or planet pair (Kopernicus ScaledVersion invisible = True)
+                D = 0;
+                f.reason = "not drawn, a barycenter: " + renderers;
+            }
+            else if (density > 1000 || density < 0.001)
+            {
+                // A point mass with a chosen radius: a barycenter that is still drawn
+                D = 0;
+                f.reason = string.Format(CultureInfo.InvariantCulture, "impossible density {0:0.###E+0} x home, a barycenter", density);
+            }
+            else if (!body.hasSolidSurface || radius >= 3)
             {
                 D = 2.8 * Math.Pow(body.Mass / home.Mass, 1.0 / 3.0) * rotation;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "giant, mass {0:0.##}, rotation {1:0.##}", body.Mass / home.Mass, rotation);
@@ -302,6 +316,10 @@ internal static class RadiationModel
                 D = Math.Min(2, (g - 0.6) / 0.4) * rotation;
                 f.reason = string.Format(CultureInfo.InvariantCulture, "rocky, g {0:0.##}, radius {1:0.##}, rotation {2:0.##}", g, radius, rotation);
             }
+
+            // Logged for every body, to check how Kopernicus hides a barycenter
+            if (D > 0 || !f.reason.StartsWith("not drawn"))
+                f.reason += "; scaled body: " + renderers;
 
             if (o != null)
                 D *= o.fieldMultiplier;
@@ -334,6 +352,55 @@ internal static class RadiationModel
         }
 
         return f;
+    }
+
+    /// <summary>
+    /// A star: isStar is not always set by planet packs, the star shader on the scaled body is
+    /// </summary>
+    private static bool IsStar(CelestialBody body)
+    {
+        return body.isStar || (body.scaledBody != null && body.scaledBody.GetComponentsInChildren<SunShaderController>(true).Length > 0);
+    }
+
+    /// <summary>
+    /// The body everything orbits (no orbit of its own): a star, but in some planet packs a black hole or the barycenter of a binary star
+    /// </summary>
+    private static bool IsCenter(CelestialBody body)
+    {
+        return body.orbitDriver == null;
+    }
+
+    /// <summary>
+    /// Not drawn: no surface (PQS) and no enabled renderer on the scaled body.
+    /// Planet packs make barycenters this way with Kopernicus' ScaledVersion invisible = True.
+    /// </summary>
+    /// <param name="body"></param>
+    /// <param name="renderers">What was found, for the log</param>
+    private static bool IsInvisible(CelestialBody body, out string renderers)
+    {
+        renderers = "";
+
+        if (body.pqsController != null || body.scaledBody == null)
+        {
+            renderers = body.pqsController != null ? "has a PQS" : "no scaled body";
+            return false;
+        }
+
+        Renderer[] all = body.scaledBody.GetComponents<Renderer>();
+        var enabled = 0;
+        var list = new List<string>();
+
+        foreach (Renderer r in all)
+        {
+            list.Add(r.GetType().Name + (r.enabled ? " on" : " off"));
+
+            if (r.enabled)
+                enabled++;
+        }
+
+        renderers = all.Length == 0 ? "no renderer" : string.Join(", ", list);
+
+        return enabled == 0;
     }
 
     #endregion
@@ -392,7 +459,7 @@ internal static class RadiationModel
         var parts = new List<string>();
 
         // The vessel's body and every body it orbits: a planet's belts also reach its moons
-        for (CelestialBody b = v.mainBody; b != null && !b.isStar; b = b.referenceBody == b ? null : b.referenceBody)
+        for (CelestialBody b = v.mainBody; b != null && !IsStar(b) && !IsCenter(b); b = b.referenceBody == b ? null : b.referenceBody)
         {
             BodyField f = Field(b);
             double rel = (pos - b.position).magnitude / b.Radius;
@@ -443,12 +510,17 @@ internal static class RadiationModel
 
         if (main != null && main.atmosphere)
         {
-            pressure = v.staticPressurekPa / 101.325;
+            // In atmospheres, not relative to the body's sea level: Eve's 5 atm shield much more than Kerbin's 1
+            pressure = main.GetPressureAtm(v.altitude);
             bool wet = main.atmosphereContainsOxygen || main.ocean;
             atm = Math.Pow(wet ? atmospherePassWet : atmospherePass, pressure);
         }
 
         r.dose = Math.Max(minDose, (background * pass + belts + surface) * atm);
+
+        if (main != null && main.atmosphere)
+            parts.Add(string.Format(CultureInfo.InvariantCulture, "pressure check: vessel {0:0.###} kPa, body {1:0.###} kPa at {2:0} m, sea level {3:0.###} kPa",
+                v.staticPressurekPa, main.GetPressure(v.altitude), v.altitude, main.atmospherePressureSeaLevel));
 
         r.detail = string.Format(CultureInfo.InvariantCulture,
             "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}, distance-based {7:0.###}, directSunlight {8}) x pass {9:0.###} + belts {10:0.####} + surface {11:0.#####}, x atmosphere {12:0.#####} ({13:0.####} atm{14}){15}",

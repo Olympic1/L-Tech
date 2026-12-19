@@ -93,6 +93,7 @@ Changelog
 		The 'Use alternate skin' setting is removed; the settings window now opens centered
 		Part info: the cameras and radios name their experiments in blue like the stock experiments; the camera says film or digital
 		New descriptions for the cameras, the Handy Radio Receiver, the radiation sensor and the science container, to match their models
+		Part info: radios and cameras show what they use under an orange "Requires:" like stock experiments (EC per second, film or EC per picture)
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
 		The Skylab window shows what each experiment uses, for example "Grow crystals (600 Electric Charge)"
 		A Skylab experiment that runs out of its resource says so and shows "paused" with the reason in the Skylab window

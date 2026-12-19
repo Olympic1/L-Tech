@@ -1256,7 +1256,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     }
 
     /// <summary>
-    /// Like a stock experiment: its name in blue, then film or digital, then the lenses and films to choose from
+    /// Like a stock experiment: its name in blue, then film or digital, then the lenses and films to choose from, and what a picture requires in orange
     /// </summary>
     public override string GetInfo()
     {
@@ -1274,8 +1274,16 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (HasFilters)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Filters", string.Join(", ", FilterList().Select(FilterName)));
 
+        List<string> requires = [];
+
+        if (usesFilm)
+            requires.Add(Utils.PerPicture(Localizer.Format("#autoLOC_LTech_Hullcam_Film"), 1));
+
         if (ecPerPicture > 0f)
-            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_EcInfo", ecPerPicture.ToString("0.##", CultureInfo.InvariantCulture));
+            requires.Add(Utils.PerPicture(Utils.ResourceDisplayName("ElectricCharge"), ecPerPicture));
+
+        if (requires.Count > 0)
+            info += "\n" + Utils.Requires([.. requires]);
 
         return info;
     }

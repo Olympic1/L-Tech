@@ -190,7 +190,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         if (signalFinder)
             info += Experiment("#autoLOC_LTech_Radio_Signal", Localizer.Format("#autoLOC_LTech_Radio_InfoSignal", (signalRange / 1000).ToString("0")));
 
-        return info + "\n" + Localizer.Format("#autoLOC_LTech_Radio_Info", ecPerSecond.ToString("0.##"));
+        return info + "\n" + Localizer.Format("#autoLOC_LTech_Radio_Info") + "\n" + Utils.Requires(Utils.PerSecond("ElectricCharge", ecPerSecond));
     }
 
     private static string Experiment(string name, string text)

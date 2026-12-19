@@ -61,13 +61,21 @@ public class ModuleTankVariant : PartModule
     }
 
     /// <summary>
+    /// The resource that <paramref name="variant"/> puts in the tank, or null
+    /// </summary>
+    internal static string VariantResource(PartVariant variant)
+    {
+        return variant?.GetExtraInfoValue(ResourceKey);
+    }
+
+    /// <summary>
     /// Puts the variant's resource in the tank and removes every other one. True when something changed.
     /// </summary>
     /// <param name="variant">The selected variant</param>
     /// <param name="fill">Give a newly added resource the old amount (editor); in flight it starts empty</param>
     private bool Apply(PartVariant variant, bool fill)
     {
-        string wanted = variant?.GetExtraInfoValue(ResourceKey);
+        string wanted = VariantResource(variant);
 
         if (string.IsNullOrEmpty(wanted))
             return false;
@@ -78,6 +86,16 @@ public class ModuleTankVariant : PartModule
             return false;
         }
 
+        return Apply(wanted, fill);
+    }
+
+    /// <summary>
+    /// Puts resource <paramref name="wanted"/> in the tank and removes every other one. True when something changed.
+    /// </summary>
+    /// <param name="wanted">A known resource</param>
+    /// <param name="fill">Give a newly added resource the old amount (editor); in flight it starts empty</param>
+    internal bool Apply(string wanted, bool fill)
+    {
         // The capacity stays the same for every variant, and like stock the new resource keeps the old amount
         double capacity = 0;
         double amount = 0;
@@ -106,7 +124,8 @@ public class ModuleTankVariant : PartModule
             changed = true;
         }
 
-        if (changed)
+        // The part prefab only changes for the part list tooltip (TankVariantTooltip): no vessel or menu to tell
+        if (changed && part != part.partInfo?.partPrefab)
         {
             part.ResetSimulationResources();
             GameEvents.onPartResourceListChange.Fire(part);

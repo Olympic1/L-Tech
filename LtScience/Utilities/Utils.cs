@@ -20,6 +20,35 @@ namespace LtScience.Utilities;
 
 internal static class Utils
 {
+    /// <summary>
+    /// "Requires:" in orange, then the lines: like the part info of stock experiments that use a resource
+    /// </summary>
+    internal static string Requires(params string[] lines)
+    {
+        return $"\n<b><color=orange>{Localizer.Format("#autoLOC_244332")}</color></b>\n" + string.Concat(lines);
+    }
+
+    /// <summary>
+    /// "- Electric Charge: 1/sec.", like stock
+    /// </summary>
+    internal static string PerSecond(string resourceName, double rate)
+    {
+        return Localizer.Format("#autoLOC_244197", ResourceDisplayName(resourceName), rate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// "- Film: 1 per picture."
+    /// </summary>
+    internal static string PerPicture(string name, double amount)
+    {
+        return Localizer.Format("#autoLOC_LTech_PerPicture", name, amount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    internal static string ResourceDisplayName(string resourceName)
+    {
+        return PartResourceLibrary.Instance?.GetDefinition(resourceName)?.displayName.LocalizeRemoveGender() ?? resourceName;
+    }
+
     #region Messages
 
     /// <summary>

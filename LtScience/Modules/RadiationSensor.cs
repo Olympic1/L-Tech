@@ -29,7 +29,7 @@ namespace LtScience.Modules;
 /// like a science container, and shown in the result dialog below the experiment's own text.
 /// </summary>
 /// <remarks>
-/// Flow: Measure (button or action group) checks the situation and sets the measuring time from the current dose.
+/// Flow: Measure (button, action group or a Kerbal on EVA) checks the situation and sets the measuring time from the current dose.
 /// While measuring, FixedUpdate adds up dose x time. Leaving the body, situation or biome stops it.
 /// A running measurement and the stored results are saved in OnSave and restored in OnLoad, like the radio.
 /// </remarks>
@@ -91,6 +91,10 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
     // Share of the science value a transmission gives
     [KSPField]
     public float xmitDataScalar = 1f;
+
+    // A Kerbal on EVA next to the part can start a measurement
+    [KSPField]
+    public bool evaStart = true;
 
     #endregion
 
@@ -184,6 +188,7 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
     private void UpdateEvents()
     {
         Events[nameof(MeasureEvent)].guiActive = !_measuring;
+        Events[nameof(MeasureExternalEvent)].active = !_measuring && evaStart;
         Events[nameof(StopEvent)].guiActive = _measuring;
         Events[nameof(ReviewDataEvent)].active = _storedData.Count > 0;
         Events[nameof(EvaCollect)].active = _storedData.Count > 0;
@@ -247,6 +252,15 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
 
     [KSPEvent(guiActive = true, guiName = "#autoLOC_LTech_RadiationSensor_Experiment")]
     public void MeasureEvent()
+    {
+        StartMeasuring();
+    }
+
+    /// <summary>
+    /// The same button for a Kerbal on EVA next to the part; the measurement runs on the part's own vessel
+    /// </summary>
+    [KSPEvent(active = false, externalToEVAOnly = true, guiActive = false, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_RadiationSensor_Experiment")]
+    public void MeasureExternalEvent()
     {
         StartMeasuring();
     }

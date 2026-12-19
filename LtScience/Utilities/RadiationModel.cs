@@ -1,0 +1,507 @@
+/*
+ * L-Tech Scientific Industries Continued
+ * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ * Copyright © 2016-2026, Jonathan Bayer (linuxgurugamer)
+ *
+ * Kerbal Space Program is Copyright © 2011-2022 Squad. See https://kerbalspaceprogram.com/.
+ * This project is in no way associated with nor endorsed by Squad.
+ *
+ * This file is part of Olympic1's L-Tech (Continued). Original author of L-Tech is 'ludsoe' on the KSP Forums.
+ * This file was not part of the original L-Tech but was written by Arne Peirs.
+ * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ *
+ * Continues to be licensed under the MIT License.
+ * See <https://opensource.org/licenses/MIT> for full details.
+ */
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+
+namespace LtScience.Utilities;
+
+/// <summary>
+/// Radiation at a vessel, in rad/h (see docs/radiation-model.md).
+/// With Kerbalism installed (and its radiation feature on), Kerbalism's value is used as is.
+/// Otherwise a simple model calculated from each body's data, tuned to stay close to Kerbalism,
+/// with optional overrides from LTECH_RADIATION config nodes.
+/// </summary>
+internal static class RadiationModel
+{
+    #region Settings
+
+    // Global constants, overridable in LTECH_RADIATION
+    private static double cosmicDose = 0.015;          // rad/h
+    private static double solarDose = 0.01;            // rad/h at the home world's sunlight
+    private static double magnetospherePass = 0.55;    // background passing a field of D = 1
+    private static double innerBeltPeak = 10;          // rad/h for a home-like field
+    private static double outerBeltPeak = 2.2;
+    private static double atmospherePass = 0.01;       // passing 1 atm
+    private static double atmospherePassWet = 0.0001;  // passing 1 atm with oxygen or an ocean
+    private static double minDose = 0.0003;            // rad/h
+    private static double measureTimeFactor = 25;
+    private static double measureTimeExponent = 0.4;
+    private static double minMeasureTime = 10;
+    private static double maxMeasureTime = 600;
+
+    /// <summary>
+    /// Per-body settings from a BODY block; NaN = not set
+    /// </summary>
+    private sealed class BodyOverride
+    {
+        internal double field = double.NaN;
+        internal double fieldMultiplier = 1;
+        internal double beltDoseMultiplier = 1;
+        internal double surfaceDose = double.NaN;
+    }
+
+    private static readonly Dictionary<string, BodyOverride> overrides = new(StringComparer.OrdinalIgnoreCase);
+    private static bool settingsLoaded;
+
+    private static void LoadSettings()
+    {
+        if (settingsLoaded)
+            return;
+
+        settingsLoaded = true;
+        overrides.Clear();
+
+        ConfigNode[] nodes = GameDatabase.Instance?.GetConfigNodes("LTECH_RADIATION");
+
+        if (nodes == null)
+            return;
+
+        // Later nodes (patches) win over earlier ones
+        foreach (ConfigNode node in nodes)
+        {
+            node.TryGetValue("cosmicDose", ref cosmicDose);
+            node.TryGetValue("solarDose", ref solarDose);
+            node.TryGetValue("magnetospherePass", ref magnetospherePass);
+            node.TryGetValue("innerBeltPeak", ref innerBeltPeak);
+            node.TryGetValue("outerBeltPeak", ref outerBeltPeak);
+            node.TryGetValue("atmospherePass", ref atmospherePass);
+            node.TryGetValue("atmospherePassWet", ref atmospherePassWet);
+            node.TryGetValue("minDose", ref minDose);
+            node.TryGetValue("measureTimeFactor", ref measureTimeFactor);
+            node.TryGetValue("measureTimeExponent", ref measureTimeExponent);
+            node.TryGetValue("minMeasureTime", ref minMeasureTime);
+            node.TryGetValue("maxMeasureTime", ref maxMeasureTime);
+
+            foreach (ConfigNode b in node.GetNodes("BODY"))
+            {
+                string name = b.GetValue("name");
+
+                if (string.IsNullOrEmpty(name))
+                {
+                    Log.Warning("Radiation: BODY block without a name is ignored");
+                    continue;
+                }
+
+                if (!overrides.TryGetValue(name, out BodyOverride o))
+                    overrides[name] = o = new BodyOverride();
+
+                b.TryGetValue("field", ref o.field);
+                b.TryGetValue("fieldMultiplier", ref o.fieldMultiplier);
+                b.TryGetValue("beltDoseMultiplier", ref o.beltDoseMultiplier);
+                b.TryGetValue("surfaceDose", ref o.surfaceDose);
+            }
+        }
+
+        Log.Debug(string.Format(CultureInfo.InvariantCulture,
+            "Radiation settings: cosmic {0}, solar {1}, magnetospherePass {2}, belts {3}/{4}, atmospherePass {5} (wet {6}), min {7}, time {8} x dose^-{9} in [{10}, {11}] s, {12} BODY override(s): {13}",
+            cosmicDose, solarDose, magnetospherePass, innerBeltPeak, outerBeltPeak, atmospherePass, atmospherePassWet, minDose,
+            measureTimeFactor, measureTimeExponent, minMeasureTime, maxMeasureTime, overrides.Count, string.Join(", ", overrides.Keys)));
+    }
+
+    private static BodyOverride FindOverride(CelestialBody body)
+    {
+        if (overrides.TryGetValue(body.bodyName, out BodyOverride o) || overrides.TryGetValue(body.name, out o))
+            return o;
+
+        string display = body.displayName.LocalizeRemoveGender();
+
+        return overrides.TryGetValue(display, out o) ? o : null;
+    }
+
+    #endregion
+
+    #region Kerbalism
+
+    private static bool kerbalismChecked;
+    private static Func<bool> kerbalismEnabled;
+    private static Func<Vessel, double> kerbalismRadiation;     // rad/s
+    private static Func<Vessel, bool> kerbalismInnerBelt;
+    private static Func<Vessel, bool> kerbalismOuterBelt;
+    private static Func<Vessel, bool> kerbalismMagnetosphere;
+
+    /// <summary>
+    /// Finds KERBALISM.API in any loaded assembly (the plugin is named Kerbalism, but don't rely on it)
+    /// </summary>
+    private static void FindKerbalism()
+    {
+        if (kerbalismChecked)
+            return;
+
+        kerbalismChecked = true;
+
+        Type api = null;
+
+        foreach (AssemblyLoader.LoadedAssembly a in AssemblyLoader.loadedAssemblies)
+        {
+            try
+            {
+                api = a.assembly.GetType("KERBALISM.API", false);
+            }
+            catch (Exception e)
+            {
+                Log.Debug($"Radiation: could not search {a.name} for Kerbalism: {e.Message}");
+            }
+
+            if (api != null)
+            {
+                Log.Debug($"Radiation: KERBALISM.API found in {a.name} ({a.assembly.GetName().Version})");
+                break;
+            }
+        }
+
+        if (api == null)
+        {
+            Log.Info("Radiation: Kerbalism not found, using L-Tech's own radiation model");
+            return;
+        }
+
+        try
+        {
+            kerbalismEnabled = Bind<Func<bool>>(api, "RadiationEnabled", Type.EmptyTypes);
+            kerbalismRadiation = Bind<Func<Vessel, double>>(api, "Radiation", new[] { typeof(Vessel) });
+            kerbalismInnerBelt = Bind<Func<Vessel, bool>>(api, "InnerBelt", new[] { typeof(Vessel) });
+            kerbalismOuterBelt = Bind<Func<Vessel, bool>>(api, "OuterBelt", new[] { typeof(Vessel) });
+            kerbalismMagnetosphere = Bind<Func<Vessel, bool>>(api, "Magnetosphere", new[] { typeof(Vessel) });
+        }
+        catch (Exception e)
+        {
+            Log.Warning("Radiation: Kerbalism found, but its API could not be used: " + e.Message);
+        }
+
+        if (kerbalismRadiation == null)
+        {
+            Log.Warning("Radiation: Kerbalism has no usable API.Radiation(Vessel), using L-Tech's own radiation model");
+            return;
+        }
+
+        Log.Info("Radiation: Kerbalism found, its radiation is used" + (kerbalismEnabled == null ? "" : kerbalismEnabled() ? "" : " (radiation feature off in its profile: L-Tech's own model is used)"));
+    }
+
+    private static T Bind<T>(Type type, string name, Type[] args) where T : Delegate
+    {
+        MethodInfo m = type.GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, args, null);
+
+        if (m == null)
+        {
+            Log.Debug($"Radiation: KERBALISM.API.{name} not found");
+            return null;
+        }
+
+        return (T)Delegate.CreateDelegate(typeof(T), m);
+    }
+
+    /// <summary>
+    /// True when Kerbalism decides the radiation
+    /// </summary>
+    internal static bool UsesKerbalism
+    {
+        get
+        {
+            FindKerbalism();
+
+            return kerbalismRadiation != null && (kerbalismEnabled == null || kerbalismEnabled());
+        }
+    }
+
+    #endregion
+
+    #region Bodies
+
+    /// <summary>
+    /// Calculated per body once: field strength, magnetosphere and belts, in planet radii
+    /// </summary>
+    internal sealed class BodyField
+    {
+        internal double D;              // field strength, home world = 1
+        internal double magnetosphere;  // radius in planet radii, 0 = none
+        internal double pass = 1;       // background factor inside the magnetosphere
+        internal double innerFrom, innerTo, innerPeak;
+        internal double outerFrom, outerTo, outerPeak;
+        internal double surfaceDose;
+        internal string reason = "";
+    }
+
+    private static readonly Dictionary<CelestialBody, BodyField> fields = new();
+
+    internal static BodyField Field(CelestialBody body)
+    {
+        LoadSettings();
+
+        if (fields.TryGetValue(body, out BodyField f))
+            return f;
+
+        f = Calculate(body);
+        fields[body] = f;
+
+        Log.Debug(string.Format(CultureInfo.InvariantCulture,
+            "Radiation field {0}: D {1:0.###} ({2}), magnetosphere {3:0.#} R (pass {4:0.###}), inner {5:0.##}-{6:0.##} R peak {7:0.###}, outer {8:0.##}-{9:0.##} R peak {10:0.###}, surface {11:0.####}",
+            body.bodyName, f.D, f.reason, f.magnetosphere, f.pass, f.innerFrom, f.innerTo, f.innerPeak, f.outerFrom, f.outerTo, f.outerPeak, f.surfaceDose));
+
+        return f;
+    }
+
+    private static BodyField Calculate(CelestialBody body)
+    {
+        var f = new BodyField();
+        CelestialBody home = FlightGlobals.GetHomeBody();
+        BodyOverride o = FindOverride(body);
+
+        if (o != null && !double.IsNaN(o.surfaceDose))
+            f.surfaceDose = o.surfaceDose;
+
+        if (body.isStar || home == null)
+        {
+            f.reason = body.isStar ? "star" : "no home world";
+            return f;
+        }
+
+        double D;
+
+        if (o != null && !double.IsNaN(o.field))
+        {
+            // A configured field is used as is, also below the formula's threshold (Moho, Bop)
+            D = o.field * o.fieldMultiplier;
+            f.reason = "config";
+        }
+        else
+        {
+            double period = body.tidallyLocked && body.orbit != null ? body.orbit.period : body.rotationPeriod;
+            double homePeriod = home.rotationPeriod;
+            double rotation = period > 0 && homePeriod > 0 ? Clamp(Math.Sqrt(homePeriod / Math.Abs(period)), 0.3, 1.5) : 1.5;
+            double radius = body.Radius / home.Radius;
+            double g = body.GeeASL / home.GeeASL;
+
+            if (!body.hasSolidSurface || radius >= 3)
+            {
+                D = 2.8 * Math.Pow(body.Mass / home.Mass, 1.0 / 3.0) * rotation;
+                f.reason = string.Format(CultureInfo.InvariantCulture, "giant, mass {0:0.##}, rotation {1:0.##}", body.Mass / home.Mass, rotation);
+            }
+            else if (radius < 0.25 || g < 0.6)
+            {
+                D = 0;
+                f.reason = string.Format(CultureInfo.InvariantCulture, "too small: radius {0:0.##}, g {1:0.##}", radius, g);
+            }
+            else
+            {
+                D = Math.Min(2, (g - 0.6) / 0.4) * rotation;
+                f.reason = string.Format(CultureInfo.InvariantCulture, "rocky, g {0:0.##}, radius {1:0.##}, rotation {2:0.##}", g, radius, rotation);
+            }
+
+            if (o != null)
+                D *= o.fieldMultiplier;
+
+            if (D < 0.3)
+                D = 0;
+        }
+
+        f.D = Math.Min(D, 10);
+
+        if (f.D <= 0)
+            return f;
+
+        double beltMultiplier = o?.beltDoseMultiplier ?? 1;
+
+        f.magnetosphere = 12 * Math.Pow(f.D, 0.7);
+        f.pass = Math.Pow(magnetospherePass, Math.Pow(f.D, 0.4));
+
+        double maxBelt = 0.8 * f.magnetosphere;
+
+        f.innerFrom = 1.3;
+        f.innerTo = Math.Min(2 * Math.Pow(f.D, 0.2), maxBelt);
+        f.innerPeak = f.innerTo > f.innerFrom ? innerBeltPeak * Math.Pow(f.D, 1.3) * beltMultiplier : 0;
+
+        if (f.D >= 0.6)
+        {
+            f.outerFrom = 3.5 * Math.Pow(f.D, -1.0 / 3.0);
+            f.outerTo = Math.Min(6 * Math.Pow(f.D, 1.0 / 3.0), maxBelt);
+            f.outerPeak = f.outerTo > f.outerFrom ? outerBeltPeak * Math.Pow(f.D, 0.7) * beltMultiplier : 0;
+        }
+
+        return f;
+    }
+
+    #endregion
+
+    #region Dose
+
+    /// <summary>
+    /// What the sensor sees, with the parts that make it up (for the log and the result text)
+    /// </summary>
+    internal struct Reading
+    {
+        internal double dose;           // rad/h
+        internal bool kerbalism;
+        internal bool innerBelt;
+        internal bool outerBelt;
+        internal bool magnetosphere;
+        internal string detail;
+    }
+
+    internal static Reading Measure(Vessel v)
+    {
+        var r = new Reading();
+
+        if (UsesKerbalism)
+        {
+            r.kerbalism = true;
+            r.dose = kerbalismRadiation(v) * 3600;
+            r.innerBelt = kerbalismInnerBelt != null && kerbalismInnerBelt(v);
+            r.outerBelt = kerbalismOuterBelt != null && kerbalismOuterBelt(v);
+            r.magnetosphere = kerbalismMagnetosphere != null && kerbalismMagnetosphere(v);
+            r.detail = string.Format(CultureInfo.InvariantCulture, "Kerbalism {0:0.#####} rad/h (inner {1}, outer {2}, magnetosphere {3})",
+                r.dose, r.innerBelt, r.outerBelt, r.magnetosphere);
+
+#if DEBUG
+            // For comparison only
+            Reading own = Own(v);
+            r.detail += "; L-Tech model would give " + own.detail;
+#endif
+            return r;
+        }
+
+        return Own(v);
+    }
+
+    private static Reading Own(Vessel v)
+    {
+        var r = new Reading();
+        Vector3d pos = v.GetWorldPos3D();
+
+        // Background: cosmic + sunlight. solarFlux is 0 in a planet's shadow and works with any star
+        double sunlight = PhysicsGlobals.SolarLuminosityAtHome > 0 ? v.solarFlux / PhysicsGlobals.SolarLuminosityAtHome : 0;
+        double background = cosmicDose + solarDose * sunlight;
+        double pass = 1;
+        double belts = 0;
+        double surface = 0;
+        var parts = new List<string>();
+
+        // The vessel's body and every body it orbits: a planet's belts also reach its moons
+        for (CelestialBody b = v.mainBody; b != null && !b.isStar; b = b.referenceBody == b ? null : b.referenceBody)
+        {
+            BodyField f = Field(b);
+            double rel = (pos - b.position).magnitude / b.Radius;
+
+            if (f.surfaceDose > 0)
+            {
+                double s = f.surfaceDose / (rel * rel);
+                surface += s;
+                parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} surface {1:0.#####}", b.bodyName, s));
+            }
+
+            if (f.D <= 0)
+                continue;
+
+            if (rel < f.magnetosphere)
+            {
+                pass *= f.pass;
+                r.magnetosphere = true;
+                parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} magnetosphere x{1:0.###}", b.bodyName, f.pass));
+            }
+
+            double lat = b.GetLatitude(pos) * Math.PI / 180;
+            double cos2 = Math.Cos(lat) * Math.Cos(lat);
+            double inner = f.innerPeak * Belt(rel, f.innerFrom, f.innerTo) * cos2;
+            double outer = f.outerPeak * Belt(rel, f.outerFrom, f.outerTo) * cos2;
+
+            if (inner > 0)
+            {
+                r.innerBelt = true;
+                parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} inner belt {1:0.####}", b.bodyName, inner));
+            }
+
+            if (outer > 0)
+            {
+                r.outerBelt = true;
+                parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} outer belt {1:0.####}", b.bodyName, outer));
+            }
+
+            belts += inner + outer;
+
+            Log.Debug(string.Format(CultureInfo.InvariantCulture, "Radiation at {0}: {1:0.###} R, latitude {2:0.#}", b.bodyName, rel, lat * 180 / Math.PI));
+        }
+
+        // Atmosphere, much stronger with oxygen or an ocean (like Kerbalism)
+        CelestialBody main = v.mainBody;
+        double atm = 1;
+        double pressure = 0;
+
+        if (main != null && main.atmosphere)
+        {
+            pressure = v.staticPressurekPa / 101.325;
+            bool wet = main.atmosphereContainsOxygen || main.ocean;
+            atm = Math.Pow(wet ? atmospherePassWet : atmospherePass, pressure);
+        }
+
+        r.dose = Math.Max(minDose, (background * pass + belts + surface) * atm);
+
+        r.detail = string.Format(CultureInfo.InvariantCulture,
+            "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}, distance-based {7:0.###}, directSunlight {8}) x pass {9:0.###} + belts {10:0.####} + surface {11:0.#####}, x atmosphere {12:0.#####} ({13:0.####} atm{14}){15}",
+            r.dose, background, cosmicDose, solarDose, sunlight, v.solarFlux, PhysicsGlobals.SolarLuminosityAtHome, DistanceSunlight(v), v.directSunlight,
+            pass, belts, surface, atm, pressure, main != null && (main.atmosphereContainsOxygen || main.ocean) ? ", oxygen/ocean" : "",
+            parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "");
+
+        return r;
+    }
+
+    /// <summary>
+    /// The old (d_home / d)² sunlight, only logged to check whether solarFlux already holds the atmosphere
+    /// </summary>
+    private static double DistanceSunlight(Vessel v)
+    {
+        CelestialBody home = FlightGlobals.GetHomeBody();
+        CelestialBody sun = Planetarium.fetch != null ? Planetarium.fetch.Sun : null;
+
+        if (home == null || sun == null || home.orbit == null || v.distanceToSun <= 0)
+            return double.NaN;
+
+        double ratio = home.orbit.semiMajorAxis / v.distanceToSun;
+
+        return ratio * ratio;
+    }
+
+    /// <summary>
+    /// Belt profile: rises linearly over the first 30% of its width, full in the middle, falls over the last 30%
+    /// </summary>
+    private static double Belt(double r, double from, double to)
+    {
+        if (to <= from || r <= from || r >= to)
+            return 0;
+
+        double x = (r - from) / (to - from);
+
+        return Math.Min(1, Math.Min(x, 1 - x) / 0.3);
+    }
+
+    /// <summary>
+    /// Seconds needed to measure this dose: weak radiation takes longer
+    /// </summary>
+    internal static double MeasureTime(double dose)
+    {
+        LoadSettings();
+
+        return Clamp(measureTimeFactor * Math.Pow(Math.Max(dose, 1e-9), -measureTimeExponent), minMeasureTime, maxMeasureTime);
+    }
+
+    private static double Clamp(double x, double min, double max)
+    {
+        return x < min ? min : x > max ? max : x;
+    }
+
+    #endregion
+}

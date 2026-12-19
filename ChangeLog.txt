@@ -37,6 +37,8 @@ Changelog
 		New parts: Film Magazine (Color) and Film Magazine (B/W), a full magazine to carry in a stock inventory (Electrics)
 		A Kerbal on EVA with a film magazine in its inventory changes the film ("Change film"), like on Apollo: the pictures go with
 		the Kerbal, and the old magazine with its unused film goes back in the inventory
+		I-C digital camera: a 28-135 mm zoom lens, also in flight (mouse wheel or part menu), 3:2 pictures with black bars beside them
+		in the view, filters color, black and white and sepia (also in flight), and 0.5 EC per picture
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)

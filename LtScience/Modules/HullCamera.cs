@@ -24,6 +24,7 @@ using System.Threading.Tasks;
 using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Experimental.Rendering;
 
 namespace LtScience.Modules;
@@ -102,6 +103,34 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     [KSPField(isPersistant = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Film")]
     [UI_ChooseOption(scene = UI_Scene.Editor)]
     public string film = DefaultFilm;
+
+    // Zoom lens (digital camera): shortest and longest focal length in mm on a 36 x 24 mm sensor, as "min, max"; empty: no zoom
+    [KSPField]
+    public string zoom = string.Empty;
+
+    // The focal length in mm, set in the editor and in flight (0: the shortest)
+    [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Zoom", guiUnits = " mm", guiFormat = "0")]
+    [UI_FloatRange(minValue = 28f, maxValue = 135f, stepIncrement = 1f, scene = UI_Scene.All)]
+    public float focal = 0f;
+
+    // Electric charge each picture takes
+    [KSPField]
+    public float ecPerPicture = 0f;
+
+    // Filters to choose from (digital camera), in the editor and in flight: color, bw, sepia; empty: no choice
+    [KSPField]
+    public string filters = string.Empty;
+
+    [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Filter")]
+    [UI_ChooseOption(scene = UI_Scene.All)]
+    public string filter = ToneColor;
+
+    private const string ToneColor = "color";
+    private const string ToneBlackWhite = "bw";
+    private const string ToneSepia = "sepia";
+    private const double SensorHalfHeight = 12.0;   // mm, half of the 24 mm sensor height
+    private const float DigitalAspect = 1.5f;       // 36 x 24 mm
+    private const float ZoomStep = 1.1f;            // focal length factor per notch of the mouse wheel
 
     private const string DefaultFilm = "CameraFilm";
     private const string BlackWhiteFilm = "CameraFilmBW";
@@ -604,6 +633,18 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
             return;
         }
 
+        if (ecPerPicture > 0f)
+        {
+            double charge = part.RequestResource(PartResourceLibrary.ElectricityHashcode, (double)ecPerPicture);
+
+            if (charge < ecPerPicture * 0.999)
+            {
+                part.RequestResource(PartResourceLibrary.ElectricityHashcode, -charge);
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_NoCharge", ecPerPicture.ToString("0.##", CultureInfo.InvariantCulture)));
+                return;
+            }
+        }
+
         // No viewfinder bars on the screenshot
         ViewfinderBars.Hide();
         _takingPic = true;
@@ -654,15 +695,26 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         _tookPic = true;
         _screenshotFile = pngName;
         Log.Debug("Screenshot: " + pngName);
-        StartCoroutine(Capture(pngName, resolution, HasLenses, usesFilm, usesFilm && HasFilms && film == BlackWhiteFilm));
+        StartCoroutine(Capture(pngName, resolution, PictureAspect, usesFilm, PictureTone));
     }
 
     /// <summary>
-    /// Captures the screen at the end of this frame, cut to a square for film (the middle of the screen), and saves it as PNG.
-    /// Film gets its look: color a little more saturated or black and white with a little more contrast, both with a vignette and grain.
-    /// Cutting, the film look and encoding run off the main thread: a large screenshot takes a while.
+    /// Color, black and white or sepia: from the film, or the filter of the digital camera
     /// </summary>
-    private static IEnumerator Capture(string pngName, int resolution, bool square, bool filmLook, bool blackWhite)
+    private string PictureTone => usesFilm ? (HasFilms && film == BlackWhiteFilm ? ToneBlackWhite : ToneColor) : HasFilters ? filter : ToneColor;
+
+    /// <summary>
+    /// Width / height of the picture: square film, 3:2 for the digital camera, 0 for the whole screen
+    /// </summary>
+    private float PictureAspect => HasLenses ? 1f : HasZoom ? DigitalAspect : 0f;
+
+    /// <summary>
+    /// Captures the screen at the end of this frame, cut to the aspect ratio (the middle of the screen), and saves it as PNG.
+    /// Black and white or sepia from the tone.
+    /// Film gets its look: color a little more saturated or black and white with a little more contrast, both with a vignette and grain.
+    /// Cutting, the tone and encoding run off the main thread: a large screenshot takes a while.
+    /// </summary>
+    private static IEnumerator Capture(string pngName, int resolution, float aspect, bool filmLook, string tone)
     {
         yield return new WaitForEndOfFrame();
 
@@ -672,8 +724,8 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         Color32[] pixels = tex.GetPixels32();
         Destroy(tex);
 
-        int outWidth = square ? Math.Min(width, height) : width;
-        int outHeight = square ? outWidth : height;
+        int outWidth = aspect > 0f ? Math.Min(width, Mathf.RoundToInt(height * aspect)) : width;
+        int outHeight = aspect > 0f ? Math.Min(height, Mathf.RoundToInt(width / aspect)) : height;
         int x0 = (width - outWidth) / 2;
         int y0 = (height - outHeight) / 2;
 
@@ -697,19 +749,28 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
                         float g = c.g;
                         float b = c.b;
 
+                        float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+
+                        if (tone == ToneBlackWhite)
+                            r = g = b = filmLook ? (luma - 128f) * BlackWhiteContrast + 128f : luma;
+                        else if (tone == ToneSepia)
+                        {
+                            float sr = 0.393f * r + 0.769f * g + 0.189f * b;
+                            float sg = 0.349f * r + 0.686f * g + 0.168f * b;
+                            float sb = 0.272f * r + 0.534f * g + 0.131f * b;
+                            r = sr;
+                            g = sg;
+                            b = sb;
+                        }
+                        else if (filmLook)
+                        {
+                            r = luma + (r - luma) * ColorSaturation;
+                            g = luma + (g - luma) * ColorSaturation;
+                            b = luma + (b - luma) * ColorSaturation;
+                        }
+
                         if (filmLook)
                         {
-                            float luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-
-                            if (blackWhite)
-                                r = g = b = (luma - 128f) * BlackWhiteContrast + 128f;
-                            else
-                            {
-                                r = luma + (r - luma) * ColorSaturation;
-                                g = luma + (g - luma) * ColorSaturation;
-                                b = luma + (b - luma) * ColorSaturation;
-                            }
-
                             // Darker toward the corners, and the same grain on all three colors
                             double dx = x - cx;
                             double dy = y - cy;
@@ -913,6 +974,23 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     }
 
     /// <summary>
+    /// Zoom with the mouse wheel while looking through the camera (not over a part menu, where the wheel scrolls)
+    /// </summary>
+    public void Update()
+    {
+        if (!ltCamActive || _takingPic || _currentCamera != this || !TryZoom(out float min, out float max))
+            return;
+
+        float wheel = Input.GetAxis("Mouse ScrollWheel");
+
+        if (wheel == 0f || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()))
+            return;
+
+        // Up zooms in: a longer focal length; about 0.1 per notch
+        focal = Mathf.Clamp(Mathf.Round(focal * Mathf.Pow(ZoomStep, wheel * 10f)), min, max);
+    }
+
+    /// <summary>
     /// Updates the part menu and, while this camera is active, keeps the flight camera attached to the part
     /// </summary>
     public void FixedUpdate()
@@ -963,9 +1041,9 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         _cam.SetFoV(CameraFoV);
         Camera.main.nearClipPlane = cameraClip;
 
-        // Film is square: black bars beside it, like a real viewfinder (not while a picture is taken)
-        if (HasLenses && !_takingPic)
-            ViewfinderBars.Show(1f);
+        // Black bars beside the picture (square film, 3:2 digital), like a real viewfinder (not while a picture is taken)
+        if (PictureAspect > 0f && !_takingPic)
+            ViewfinderBars.Show(PictureAspect);
 
         CheckAnomalyInView();
 
@@ -995,6 +1073,8 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         part.OnEditorDestroy += CleanUp;
         SetupLenses(state);
         SetupFilms(state);
+        SetupZoom();
+        SetupFilters();
 
         if (part.State == PartStates.DEAD)
         {
@@ -1094,7 +1174,103 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (HasFilms)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Films", string.Join(", ", PairKeys(films).Select(FilmText)));
 
+        if (TryZoom(out float min, out float max))
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_ZoomInfo", min.ToString("0", CultureInfo.InvariantCulture), max.ToString("0", CultureInfo.InvariantCulture));
+
+        if (HasFilters)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Filters", string.Join(", ", FilterList().Select(FilterName)));
+
+        if (ecPerPicture > 0f)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_EcInfo", ecPerPicture.ToString("0.##", CultureInfo.InvariantCulture));
+
         return info;
+    }
+
+    #endregion
+
+    #region Zoom and filters
+
+    private bool HasZoom => TryZoom(out _, out _);
+
+    /// <summary>
+    /// The shortest and longest focal length of the zoom lens, from "min, max"
+    /// </summary>
+    private bool TryZoom(out float min, out float max)
+    {
+        string[] range = zoom.Split(',');
+        min = max = 0f;
+
+        return range.Length == 2
+            && float.TryParse(range[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out min)
+            && float.TryParse(range[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out max)
+            && min > 0f && max >= min;
+    }
+
+    /// <summary>
+    /// The zoom slider covers the lens; a camera saved without a focal length starts at the shortest
+    /// </summary>
+    private void SetupZoom()
+    {
+        BaseField field = Fields[nameof(focal)];
+
+        if (!TryZoom(out float min, out float max))
+        {
+            field.guiActive = false;
+            field.guiActiveEditor = false;
+            return;
+        }
+
+        focal = focal <= 0f ? min : Mathf.Clamp(focal, min, max);
+
+        foreach (UI_Control control in new[] { field.uiControlEditor, field.uiControlFlight })
+        {
+            if (control is UI_FloatRange range)
+            {
+                range.minValue = min;
+                range.maxValue = max;
+            }
+        }
+    }
+
+    private bool HasFilters => !string.IsNullOrEmpty(filters);
+
+    private List<string> FilterList()
+    {
+        return [.. filters.Split(',').Select(f => f.Trim()).Where(f => f.Length > 0)];
+    }
+
+    private static string FilterName(string tone)
+    {
+        return Localizer.Format("#autoLOC_LTech_Hullcam_Filter_" + tone);
+    }
+
+    /// <summary>
+    /// Fills the filter choice, in the editor and in flight
+    /// </summary>
+    private void SetupFilters()
+    {
+        BaseField field = Fields[nameof(filter)];
+
+        if (!HasFilters)
+        {
+            field.guiActive = false;
+            field.guiActiveEditor = false;
+            return;
+        }
+
+        List<string> list = FilterList();
+
+        if (!list.Contains(filter))
+            filter = list[0];
+
+        foreach (UI_Control control in new[] { field.uiControlEditor, field.uiControlFlight })
+        {
+            if (control is UI_ChooseOption choose)
+            {
+                choose.options = [.. list];
+                choose.display = [.. list.Select(FilterName)];
+            }
+        }
     }
 
     #endregion
@@ -1106,11 +1282,19 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     /// <summary>
     /// Vertical view in degrees: from the lens (a square frame, so the same horizontally), or the fixed view without lenses
     /// </summary>
-    private float CameraFoV => HasLenses && TryFocal(lens, out double focal) ? (float)FieldOfView(focal) : FixedFoV;
+    private float CameraFoV => HasZoom ? (float)ViewAngle(SensorHalfHeight, focal) : HasLenses && TryFocal(lens, out double lensFocal) ? (float)FieldOfView(lensFocal) : FixedFoV;
 
     private static double FieldOfView(double focal)
     {
-        return 2.0 * Math.Atan(FrameHalfSize / focal) * 180.0 / Math.PI;
+        return ViewAngle(FrameHalfSize, focal);
+    }
+
+    /// <summary>
+    /// Angle of view in degrees across a frame of this half size, both in mm
+    /// </summary>
+    private static double ViewAngle(double halfSize, double focal)
+    {
+        return 2.0 * Math.Atan(halfSize / focal) * 180.0 / Math.PI;
     }
 
     private static bool TryFocal(string text, out double focal)

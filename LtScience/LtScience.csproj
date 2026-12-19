@@ -57,6 +57,7 @@
     <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.ImageConversionModule.dll" Private="false" />
     <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.ScreenCaptureModule.dll" Private="false" />
     <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="$(KSPDIR)\KSP_x64_Data\Managed\UnityEngine.UIModule.dll" Private="false" />
     <!-- No mod references: optional integrations (KCT, HullCamera) are detected at runtime -->
   </ItemGroup>

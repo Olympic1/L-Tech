@@ -15,13 +15,16 @@
  */
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace LtScience.Modules;
 
@@ -29,7 +32,7 @@ namespace LtScience.Modules;
 /// External camera part: switches the flight camera to the part's view, takes a screenshot as a science experiment (more science when an anomaly is in view), and tells you when an anomaly is in view.
 /// The pictures are stored in the part, like a science container: as many as you take.
 /// </summary>
-internal class HullCamera : PartModule, IScienceDataContainer
+internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier, IPartMassModifier
 {
     #region Properties
 
@@ -66,11 +69,35 @@ internal class HullCamera : PartModule, IScienceDataContainer
 
     private readonly List<ScienceData> _storedData = [];
 
+    // Lenses to choose from in the editor (film camera), focal lengths in mm on a square 55 x 55 mm frame like the Hasselblad.
+    // Empty: no choice, a fixed 60° view.
+    [KSPField]
+    public string lenses = string.Empty;
+
+    // Lenses that need a part upgrade (PARTUPGRADE), as "focal length: upgrade name" pairs
+    [KSPField]
+    public string lensUpgrades = string.Empty;
+
+    // Extra cost and mass (t) of a lens, as "focal length: value" pairs; a lens not listed adds nothing
+    [KSPField]
+    public string lensCosts = string.Empty;
+
+    [KSPField]
+    public string lensMasses = string.Empty;
+
+    // The chosen lens in mm, fixed after launch
+    [KSPField(isPersistant = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Lens")]
+    [UI_ChooseOption(scene = UI_Scene.Editor)]
+    public string lens = DefaultLens;
+
+    private const string DefaultLens = "80";
+    private const double FrameHalfSize = 27.5;   // mm, half of the 55 mm film frame
+    private const float FixedFoV = 60f;
+
     // Camera properties; static because only one camera can be looked through at a time
     private static readonly List<HullCamera> _cameras = [];
     private static HullCamera _currentCamera;
     private readonly float cameraClip = 0.01f;
-    private readonly float cameraFoV = 60f;
     private bool ltCamActive;
 
     // FlightCamera properties, saved to restore the normal view afterward (only valid while _mainSaved)
@@ -212,8 +239,8 @@ internal class HullCamera : PartModule, IScienceDataContainer
         Vector3d look = mount.TransformDirection(cameraForward).normalized;
         Vector3d toAnomaly = ((Vector3d)anomaly.transform.position - eye).normalized;
 
-        // Inside the field of view (half of it to each side, at least 15 degrees for very narrow lenses)
-        double halfView = Math.Max(15.0, cameraFoV / 2.0);
+        // Inside the field of view: half of it to each side
+        double halfView = CameraFoV / 2.0;
         double angle = Vector3d.Angle(look, toAnomaly);
         aim = 1.0 - angle / halfView;
 
@@ -405,7 +432,55 @@ internal class HullCamera : PartModule, IScienceDataContainer
         _tookPic = true;
         _screenshotFile = pngName;
         Log.Debug("Screenshot: " + pngName);
-        ScreenCapture.CaptureScreenshot(pngName, resolution);
+        StartCoroutine(Capture(pngName, resolution, HasLenses));
+    }
+
+    /// <summary>
+    /// Captures the screen at the end of this frame, cut to a square for film (the middle of the screen), and saves it as PNG.
+    /// Cutting and encoding run off the main thread: a large screenshot takes a while.
+    /// </summary>
+    private static IEnumerator Capture(string pngName, int resolution, bool square)
+    {
+        yield return new WaitForEndOfFrame();
+
+        Texture2D tex = ScreenCapture.CaptureScreenshotAsTexture(resolution);
+        int width = tex.width;
+        int height = tex.height;
+        Color32[] pixels = tex.GetPixels32();
+        Destroy(tex);
+
+        int outWidth = square ? Math.Min(width, height) : width;
+        int outHeight = square ? outWidth : height;
+        int x0 = (width - outWidth) / 2;
+        int y0 = (height - outHeight) / 2;
+
+        Task.Run(() =>
+        {
+            try
+            {
+                // Opaque: the screen's alpha is not meant for the picture
+                var rgba = new byte[outWidth * outHeight * 4];
+
+                for (var y = 0; y < outHeight; y++)
+                {
+                    for (var x = 0; x < outWidth; x++)
+                    {
+                        Color32 c = pixels[(y0 + y) * width + x0 + x];
+                        int i = (y * outWidth + x) * 4;
+                        rgba[i] = c.r;
+                        rgba[i + 1] = c.g;
+                        rgba[i + 2] = c.b;
+                        rgba[i + 3] = 255;
+                    }
+                }
+
+                File.WriteAllBytes(pngName, ImageConversion.EncodeArrayToPNG(rgba, GraphicsFormat.R8G8B8A8_UNorm, (uint)outWidth, (uint)outHeight, (uint)(outWidth * 4)));
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"HullCamera.Capture. Error: {ex}");
+            }
+        });
     }
 
     #endregion
@@ -559,7 +634,7 @@ internal class HullCamera : PartModule, IScienceDataContainer
         _cam.DeactivateUpdate();
         _cam.transform.localPosition = cameraPosition;
         _cam.transform.localRotation = Quaternion.LookRotation(cameraForward, cameraUp);
-        _cam.SetFoV(cameraFoV);
+        _cam.SetFoV(CameraFoV);
         Camera.main.nearClipPlane = cameraClip;
 
         CheckAnomalyInView();
@@ -588,6 +663,7 @@ internal class HullCamera : PartModule, IScienceDataContainer
 
         part.OnJustAboutToBeDestroyed += CleanUp;
         part.OnEditorDestroy += CleanUp;
+        SetupLenses(state);
 
         if (part.State == PartStates.DEAD)
         {
@@ -664,11 +740,140 @@ internal class HullCamera : PartModule, IScienceDataContainer
     }
 
     /// <summary>
-    /// Like a stock experiment: its name in blue, then film or digital
+    /// "Camera" in the part info and before the upgrade text in R&amp;D, instead of the class name "Hull Camera"
+    /// </summary>
+    public override string GetModuleDisplayName()
+    {
+        return Localizer.Format("#autoLOC_LTech_Hullcam_Module");
+    }
+
+    /// <summary>
+    /// Like a stock experiment: its name in blue, then film or digital, then the lenses to choose from
     /// </summary>
     public override string GetInfo()
     {
-        return $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format("#autoLOC_LTech_Camera_Experiment")}</color>\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_010") : Localizer.Format("#autoLOC_LTech_Hullcam_011"));
+        string info = $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format("#autoLOC_LTech_Camera_Experiment")}</color>\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_010") : Localizer.Format("#autoLOC_LTech_Hullcam_011"));
+
+        if (HasLenses)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Lenses", string.Join(", ", LensList().Where(l => string.IsNullOrEmpty(PairText(lensUpgrades, l)))));
+
+        return info;
+    }
+
+    #endregion
+
+    #region Lenses
+
+    private bool HasLenses => !string.IsNullOrEmpty(lenses);
+
+    /// <summary>
+    /// Vertical view in degrees: from the lens (a square frame, so the same horizontally), or the fixed view without lenses
+    /// </summary>
+    private float CameraFoV => HasLenses && TryFocal(lens, out double focal) ? (float)FieldOfView(focal) : FixedFoV;
+
+    private static double FieldOfView(double focal)
+    {
+        return 2.0 * Math.Atan(FrameHalfSize / focal) * 180.0 / Math.PI;
+    }
+
+    private static bool TryFocal(string text, out double focal)
+    {
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out focal) && focal > 0;
+    }
+
+    private List<string> LensList()
+    {
+        return [.. lenses.Split(',').Select(l => l.Trim()).Where(l => l.Length > 0)];
+    }
+
+    /// <summary>
+    /// The lenses this game may use: those without an upgrade, and those whose upgrade is unlocked (in R&amp;D, or always where the game has no upgrades)
+    /// </summary>
+    private List<string> AvailableLenses()
+    {
+        return [.. LensList().Where(l =>
+        {
+            string upgrade = PairText(lensUpgrades, l);
+
+            return string.IsNullOrEmpty(upgrade) || PartUpgradeManager.Handler == null || PartUpgradeManager.Handler.IsUnlocked(upgrade);
+        })];
+    }
+
+    /// <summary>
+    /// The text for a lens from "focal length: text" pairs, empty when it is not listed
+    /// </summary>
+    private static string PairText(string pairs, string key)
+    {
+        foreach (string pair in pairs.Split(','))
+        {
+            string[] kv = pair.Split(':');
+
+            if (kv.Length == 2 && kv[0].Trim() == key)
+                return kv[1].Trim();
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// The value for the chosen lens from "focal length: value" pairs, 0 when it is not listed
+    /// </summary>
+    private float LensValue(string pairs)
+    {
+        return float.TryParse(PairText(pairs, lens), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : 0f;
+    }
+
+    /// <summary>
+    /// Fills the lens choice in the editor ("80 mm (37.9°)"). A craft with a lens that is not available (yet) gets the standard lens.
+    /// </summary>
+    private void SetupLenses(StartState state)
+    {
+        BaseField field = Fields[nameof(lens)];
+
+        if (!HasLenses)
+        {
+            field.guiActiveEditor = false;
+            return;
+        }
+
+        List<string> list = AvailableLenses();
+
+        if (state == StartState.Editor && !list.Contains(lens))
+            lens = list.Contains(DefaultLens) ? DefaultLens : list[0];
+
+        var choose = (UI_ChooseOption)field.uiControlEditor;
+        choose.options = [.. list];
+        choose.display = [.. list.Select(l => TryFocal(l, out double focal) ? Localizer.Format("#autoLOC_LTech_Hullcam_LensOption", l, FieldOfView(focal).ToString("0.#", CultureInfo.InvariantCulture)) : l)];
+        choose.onFieldChanged = OnLensChanged;
+    }
+
+    /// <summary>
+    /// Cost and mass follow the lens: let the editor recalculate them
+    /// </summary>
+    private void OnLensChanged(BaseField field, object oldValue)
+    {
+        if (HighLogic.LoadedSceneIsEditor && EditorLogic.fetch != null)
+            GameEvents.onEditorShipModified.Fire(EditorLogic.fetch.ship);
+    }
+
+    public float GetModuleCost(float defaultCost, ModifierStagingSituation sit)
+    {
+        return HasLenses ? LensValue(lensCosts) : 0f;
+    }
+
+    public ModifierChangeWhen GetModuleCostChangeWhen()
+    {
+        return ModifierChangeWhen.FIXED;
+    }
+
+    public float GetModuleMass(float defaultMass, ModifierStagingSituation sit)
+    {
+        return HasLenses ? LensValue(lensMasses) : 0f;
+    }
+
+    public ModifierChangeWhen GetModuleMassChangeWhen()
+    {
+        return ModifierChangeWhen.FIXED;
     }
 
     #endregion

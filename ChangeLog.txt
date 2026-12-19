@@ -26,6 +26,8 @@ Changelog
 		Hull cameras no longer have "Detect anomalies": finding anomalies is the Handy Radio Receiver's job.
 		Instead, a message tells you when an anomaly comes into view while looking through the camera
 		Cameras keep their pictures in the part, like the radios: take several in a row, review them all; a Kerbal on EVA takes them all along
+		Kerb-I film camera: choose its lens in the editor: 60 mm wide angle (+50, +1 kg), 80 mm standard, 250 mm telephoto (+150, +2 kg),
+		and 500 mm (+400, +4 kg) as an upgrade in Advanced Science Tech (1500 to unlock). The view follows the lens, and its pictures are square like film
 		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Removed the AirBrake part (disabled since KSP 1.3)

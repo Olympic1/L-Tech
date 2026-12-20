@@ -51,6 +51,7 @@ Changelog
 		to 10 min on a sheltered surface; the result shows the dose in rad/h and whether the vessel is inside a belt or a magnetic field
 		Own radiation model: every body, also of planet packs, gets its magnetic field, radiation belts and shielding from its own data;
 		with Kerbalism installed, its radiation is used. A BODY block in Radiation.cfg can change one body
+		A body that a star orbits is the center of a binary system, not a planet: no field (Eternal)
 		A Kerbal on EVA can start a radiation measurement
 		Removed the AirBrake part (disabled since KSP 1.3)
 	Balance (compared with the stock and DLC parts):

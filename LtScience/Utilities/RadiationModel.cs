@@ -529,12 +529,19 @@ internal static class RadiationModel
 
     /// <summary>
     /// The center of a binary system: a body Kopernicus marked as barycenter, or an invisible stand-in made by the pack itself.
-    /// Such a stand-in is no star and has no surface, and unlike a gas giant it is far smaller than a body orbiting it.
+    /// Such a stand-in has a star orbiting it, or is no star, has no surface and, unlike a gas giant, is far smaller than a body orbiting it.
     /// </summary>
     private static bool IsBarycenter(CelestialBody body)
     {
         if (IsHidden(body))
             return true;
+
+        // No planet has a star orbiting it: Eternal's Klumo-Apoph Barycenter has a PQS and an invisible model of 30,000 km
+        foreach (CelestialBody child in FlightGlobals.Bodies)
+        {
+            if (child != body && child.orbitDriver != null && child.orbitDriver.referenceBody == body && IsStar(child))
+                return true;
+        }
 
         if (HasSunShader(body) || body.pqsController != null)
             return false;

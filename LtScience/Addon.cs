@@ -337,8 +337,9 @@ internal class Addon : MonoBehaviour
                     double amtNeeded = SkylabExperiment.ResourceNeeded(experiment, data.processedResource, delta);
 
                     // Take from the Skylab part first, then from the rest of the vessel
+                    // The ElectricCharge an experiment uses next to its resource (ecRequired) is not taken here: unloaded vessels make no power
                     // With the Infinite Electricity cheat, electric charge is free
-                    double remaining = Utils.IsFreeResource(experiment.neededResourceName) ? 0 : DrainResource(ppsSkylab, experiment.neededResourceName, amtNeeded);
+                    double remaining = Utils.IsFreeResource(experiment.neededResourceName) ? 0 : DrainResource(ppsSkylab, experiment.neededResourceName, amtNeeded, true);
 
                     foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
                     {
@@ -353,6 +354,10 @@ internal class Addon : MonoBehaviour
                     Log.Debug("Background " + v.vesselName + ", " + data.expId + ": " + data.processedResource.ToString("0.###") + " of " + experiment.resourceAmtRequired + " " + experiment.neededResourceName);
                 }
 
+                // Microbe cultures keep receiving radiation while they are aboard, also while the experiment is paused
+                if (experiment.radiationDose && data.lastTimeUpdated > 0 && now > data.lastTimeUpdated)
+                    data.dose += RadiationModel.Measure(v).dose * (now - data.lastTimeUpdated) / 3600;
+
                 // Also while paused (situation changed), so the paused time is never counted later
                 data.lastTimeUpdated = now;
                 data.Save(dataNode);
@@ -363,12 +368,13 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// Takes up to <paramref name="amount"/> of a resource from a part snapshot; returns what is still missing.
     /// </summary>
-    private static double DrainResource(ProtoPartSnapshot pps, string resourceName, double amount)
+    /// <param name="ownPart">The Skylab itself: it also uses its own tank when the flow is off, as in flight</param>
+    private static double DrainResource(ProtoPartSnapshot pps, string resourceName, double amount, bool ownPart = false)
     {
         foreach (ProtoPartResourceSnapshot resource in pps.resources)
         {
-            // A tank the player locked (flow off) is left alone, as in flight
-            if (resource.resourceName != resourceName || !resource.flowState)
+            // A tank with its flow off is left alone, as in flight, except by the part it belongs to
+            if (resource.resourceName != resourceName || (!resource.flowState && !ownPart))
                 continue;
 
             double taken = Math.Min(resource.amount, amount);

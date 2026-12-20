@@ -19,11 +19,25 @@ using KSP.Localization;
 namespace LtScience.Modules;
 
 /// <summary>
-/// Definition of one Skylab experiment, read from the LTECH node inside an EXPERIMENT_DEFINITION (see Resources/Skylab_ScienceDefs.cfg): which resource it uses, how much and how fast.
+/// Definition of one Skylab experiment, read from the LTECH node inside an EXPERIMENT_DEFINITION (see Resources/ScienceDefs.cfg):
+/// which resource it uses, how much and how fast, and optionally how much ElectricCharge it uses next to it.
 /// </summary>
 public class Experiment
 {
     internal uint biomeMask;
+
+    // ElectricCharge used next to the resource over the whole experiment, in step with the progress (0: none)
+    internal double ecRequired;
+
+    // The experiment adds up the radiation dose at the vessel while it runs (microbe cultures); the total sets the result text
+    internal bool radiationDose;
+
+    // Theme the Skylab window lists it under (a localized heading; empty: at the end)
+    internal string group;
+
+    // Runs next to another experiment (the long stay): it follows the crew, the lab stays free
+    internal bool parallel;
+
     internal string label;
     internal string name;
     internal string neededResourceName;
@@ -60,6 +74,7 @@ public class Experiment
     private void Init()
     {
         name = "";
+        group = "";
         label = "";
         tooltip = "";
         neededResourceName = "";
@@ -74,14 +89,19 @@ public class Experiment
     {
         var experiment = new Experiment(id);
 
+        node.TryGetValue("group", ref experiment.group);
         node.TryGetValue("label", ref experiment.label);
         node.TryGetValue("tooltip", ref experiment.tooltip);
         node.TryGetValue("resourceUsed", ref experiment.neededResourceName);
         node.TryGetValue("resourceAmtRequired", ref experiment.resourceAmtRequired);
         node.TryGetValue("xmitDataScalar", ref experiment.xmitDataScalar);
         node.TryGetValue("resourceUsageRate", ref experiment.resourceUsageRate);
+        node.TryGetValue("ecRequired", ref experiment.ecRequired);
+        node.TryGetValue("radiationDose", ref experiment.radiationDose);
+        node.TryGetValue("parallel", ref experiment.parallel);
 
         // The cfg holds localization keys; KSP does not translate custom nodes by itself
+        experiment.group = Localizer.Format(experiment.group);
         experiment.label = Localizer.Format(experiment.label);
         experiment.tooltip = Localizer.Format(experiment.tooltip);
 

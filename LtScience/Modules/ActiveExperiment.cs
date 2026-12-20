@@ -19,7 +19,7 @@ using static LtScience.Addon;
 namespace LtScience.Modules;
 
 /// <summary>
-/// The experiment that is running in a Skylab, with the body, situation and biome it was started in.
+/// An experiment that is running in a Skylab, with the body, situation and biome it was started in.
 /// Its Key identifies the matching ExpStatus.
 /// </summary>
 internal class ActiveExperiment
@@ -28,6 +28,19 @@ internal class ActiveExperiment
     internal string biomeSit;
     internal string bodyName;
     internal ExperimentSituations expSit;
+
+    // Only while it runs in a loaded Skylab (not saved; the progress is in ExpStatus):
+    // why it does not progress (shown in the Skylab window and part menu), or null while it runs
+    internal string pauseReason;
+
+    // The resource it waits for (its own or ElectricCharge), or null; the messages are shown once per pause
+    internal string starvedResource;
+
+    // The "situation changed" message is shown once per pause
+    internal bool pausedMsgShown;
+
+    // Universal time of its last update
+    internal double lastUpdateTime;
 
     internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit)
     {

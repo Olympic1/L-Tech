@@ -17,6 +17,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using KSP.Localization;
 using KSP.UI.Screens.Flight.Dialogs;
@@ -34,16 +35,41 @@ namespace LtScience.Modules;
 public class SkylabExperiment : PartModule, IScienceDataContainer
 {
     private const string SCIENCE_DATA = "ScienceData";
+    private const string EC = "ElectricCharge";
+
+    // Saved with a microbe culture result: the total radiation dose the cultures received
+    private const string DOSE = "radiationDose";
+
+    // Total dose (rad) where the microbe culture result changes from low to medium, and from medium to high
+    private const double DoseLow = 1;
+    private const double DoseHigh = 20;
+
+    // Below this much ElectricCharge the experiment pauses (the battery is empty)
+    private const double MinCharge = 0.001;
     private bool _cancellingWarp;
 
-    // The "paused" message is shown once per pause, not every update
-    private bool _pausedMsgShown;
+    // Paused because the crew requirements are no longer met; this holds for the whole lab, so it is said once
+    private bool _crewPaused;
+
+    // Screen messages shown in this update, so two running experiments do not say the same thing twice
+    private readonly HashSet<string> _said = [];
 
     /// <summary>
-    /// Why the running experiment does not progress (shown in the Skylab window), or null while it runs
+    /// The running experiments: at most one normal experiment, plus those that run next to it (Experiment.parallel, the long stay)
     /// </summary>
-    internal string pauseReason;
-    internal ActiveExperiment activeExperiment;
+    internal readonly List<ActiveExperiment> running = [];
+
+    /// <summary>
+    /// Part menu (PAW): the running experiment and its progress; hidden without one
+    /// </summary>
+    [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_028")]
+    public string experimentStatus = string.Empty;
+
+    /// <summary>
+    /// Part menu (PAW): the experiment that runs next to it (the long stay)
+    /// </summary>
+    [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_031")]
+    public string parallelStatus = string.Empty;
 
     private SkylabCore skylabcoreModule;
 
@@ -53,6 +79,9 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
     // Finished results, waiting to be transmitted, collected or kept
     private readonly List<ScienceData> _storedData = [];
+
+    // The total radiation dose that goes with a stored microbe culture result
+    private readonly Dictionary<ScienceData, double> _doses = [];
 
     // Experiment progress, by ActiveExperiment.Key
     internal Dictionary<string, ExpStatus> expStatuses = [];
@@ -67,7 +96,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         base.Awake();
         GameEvents.onGamePause.Add(OnPause);
         GameEvents.onGameUnpause.Add(OnUnpause);
-        activeExperiment = null;
+        running.Clear();
     }
 
     /// <summary>
@@ -77,7 +106,13 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     public override void OnSave(ConfigNode node)
     {
         foreach (ScienceData data in _storedData)
-            data.Save(node.AddNode(SCIENCE_DATA));
+        {
+            ConfigNode dataNode = node.AddNode(SCIENCE_DATA);
+            data.Save(dataNode);
+
+            if (_doses.TryGetValue(data, out double dose))
+                dataNode.AddValue(DOSE, dose.ToString("R", CultureInfo.InvariantCulture));
+        }
 
         foreach (ExpStatus data in expStatuses.Values)
             data.Save(node.AddNode(ExpStatus.EXPERIMENT_STATUS));
@@ -90,12 +125,22 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     public override void OnLoad(ConfigNode node)
     {
         _storedData.Clear();
+        _doses.Clear();
         expStatuses.Clear();
+        running.Clear();
 
         if (node.HasNode(SCIENCE_DATA))
         {
             foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
-                _storedData.Add(new ScienceData(dataNode));
+            {
+                ScienceData data = new(dataNode);
+                _storedData.Add(data);
+
+                double dose = 0;
+
+                if (dataNode.TryGetValue(DOSE, ref dose))
+                    _doses[data] = dose;
+            }
         }
 
         if (node.HasNode(ExpStatus.EXPERIMENT_STATUS))
@@ -124,17 +169,23 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     }
 
     /// <summary>
-    /// Runs one update loop for the flight scene while an experiment is active.One update loop per part for the whole flight scene; it only works while an experiment is active
+    /// One update loop per part for the whole flight scene: once a second it advances every running experiment
     /// </summary>
-    /// <returns>An enumerator that advances once per second and performs the slow update for an active experiment.</returns>
+    /// <returns></returns>
     private IEnumerator ExperimentUpdate()
     {
         while (true)
         {
             yield return new WaitForSecondsRealtime(1);
 
-            if (activeExperiment != null)
-                Do_SlowUpdate();
+            if (running.Count == 0)
+                continue;
+
+            _said.Clear();
+            bool crewPaused = CheckCrewPause();
+
+            foreach (ActiveExperiment run in running.ToList())
+                Do_SlowUpdate(run, crewPaused);
         }
     }
 
@@ -165,6 +216,89 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         Events["ReviewDataEvent"].active = _storedData.Count > 0;
 
         Events["OpenGui"].guiActive = LabReady();
+
+        ShowStatus(nameof(experimentStatus), running.FirstOrDefault(r => !IsParallel(r)));
+        ShowStatus(nameof(parallelStatus), running.FirstOrDefault(IsParallel));
+    }
+
+    /// <summary>
+    /// Shows the status of <paramref name="run"/> in a PAW field, or hides the field without one
+    /// </summary>
+    /// <param name="field"></param>
+    /// <param name="run"></param>
+    private void ShowStatus(string field, ActiveExperiment run)
+    {
+        string text = run == null ? null : StatusText(run);
+        Fields[field].guiActive = text != null;
+
+        if (text != null && (string)Fields[field].GetValue(this) != text)
+            Fields[field].SetValue(text, this);
+    }
+
+    /// <summary>
+    /// "Grow crystals - 12.5 %", with the reason when paused, or null when it has no status
+    /// </summary>
+    /// <param name="run"></param>
+    /// <returns></returns>
+    private string StatusText(ActiveExperiment run)
+    {
+        string key = run.Key;
+
+        if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status) || !experiments.TryGetValue(run.activeExpid, out Experiment experiment))
+            return null;
+
+        double percent = experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100;
+
+        if (percent >= 100)
+            return Localizer.Format("#autoLOC_LTech_Skylab_029", experiment.label);
+
+        if (run.pauseReason != null)
+            return Localizer.Format("#autoLOC_LTech_Skylab_018", experiment.label, percent.ToString("F1"), run.pauseReason);
+
+        return Localizer.Format("#autoLOC_LTech_Skylab_030", experiment.label, percent.ToString("F1"));
+    }
+
+    /// <summary>
+    /// True for an experiment that runs next to the others (the long stay)
+    /// </summary>
+    /// <param name="run"></param>
+    /// <returns></returns>
+    internal static bool IsParallel(ActiveExperiment run)
+    {
+        return experiments.TryGetValue(run.activeExpid, out Experiment e) && e.parallel;
+    }
+
+    /// <summary>
+    /// The running experiment <paramref name="expId"/>, or null
+    /// </summary>
+    /// <param name="expId"></param>
+    /// <returns></returns>
+    internal ActiveExperiment Running(string expId)
+    {
+        return running.FirstOrDefault(r => r.activeExpid == expId);
+    }
+
+    /// <summary>
+    /// True when experiment <paramref name="expId"/> may start now: it does not run yet, and no other normal experiment runs (unless it runs next to the others)
+    /// </summary>
+    /// <param name="expId"></param>
+    /// <returns></returns>
+    internal bool CanStart(string expId)
+    {
+        if (Running(expId) != null || !experiments.TryGetValue(expId, out Experiment e))
+            return false;
+
+        return e.parallel || !running.Any(r => !IsParallel(r));
+    }
+
+    /// <summary>
+    /// A screen message, once per update even when several experiments say it
+    /// </summary>
+    /// <param name="text"></param>
+    private void Say(string text)
+    {
+        if (_said.Add(text))
+            Utils.DisplayScreenMsg(text);
     }
 
     /// <summary>
@@ -247,8 +381,6 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
     #region UnityStuff
 
-    private double lastUpdateTime;
-
     /// <summary>
     /// Resource use for a time span, shared with the background processing in Addon.
     /// The speed setting and the KCT adjustment speed up (or slow down) the use, capped at what is still needed.
@@ -270,42 +402,80 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     }
 
     /// <summary>
-    /// Advances the active experiment by the time since the last call: uses the resource, stores the progress, and stops time warp when it is done (if enabled).
+    /// Advances a running experiment by the time since its last update: uses the resource, stores the progress, and stops time warp when it is done (if enabled).
     /// </summary>
-    public void Do_SlowUpdate()
+    /// <param name="run"></param>
+    /// <param name="crewPaused">The crew requirements are not met (see CheckCrewPause)</param>
+    private void Do_SlowUpdate(ActiveExperiment run, bool crewPaused)
     {
-        if (activeExperiment == null || vessel == null)
+        if (vessel == null)
             return;
 
         double curTime = Planetarium.GetUniversalTime();
-        double delta = curTime - lastUpdateTime;
-        lastUpdateTime = curTime;
+        double delta = curTime - run.lastUpdateTime;
+        run.lastUpdateTime = curTime;
 
-        string key = activeExperiment.Key;
+        string key = run.Key;
 
-        if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status) || !experiments.TryGetValue(activeExperiment.activeExpid, out Experiment experiment))
+        if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status) || !experiments.TryGetValue(run.activeExpid, out Experiment experiment))
         {
-            Log.Error("Active experiment " + activeExperiment.activeExpid + " has no status (key: " + key + "); it is stopped.");
-            activeExperiment = null;
+            Log.Error("Active experiment " + run.activeExpid + " has no status (key: " + key + "); it is stopped.");
+            running.Remove(run);
 
             return;
         }
 
+        // Microbe cultures keep receiving radiation while they are aboard, also while the experiment is paused
+        if (experiment.radiationDose && delta > 0)
+            status.dose += RadiationModel.Measure(vessel).dose * delta / 3600;
+
         // The experiment only progresses while the vessel stays in the situation (and biome, when relevant) it started in
         // In space low and high count as one (see SituationAsStarted)
-        ExperimentSituations curSit = ActiveExperiment.SituationAsStarted(activeExperiment.activeExpid, ScienceUtil.GetExperimentSituation(vessel), activeExperiment.expSit);
-        var curExp = new ActiveExperiment(activeExperiment.activeExpid, vessel.mainBody.bodyName, curSit, GetCurrentBiome());
+        ExperimentSituations curSit = ActiveExperiment.SituationAsStarted(run.activeExpid, ScienceUtil.GetExperimentSituation(vessel), run.expSit);
+        ActiveExperiment curExp = new(run.activeExpid, vessel.mainBody.bodyName, curSit, GetCurrentBiome());
 
         if (curExp.Key == key)
         {
-            _pausedMsgShown = false;
-            double amtNeeded = ResourceNeeded(experiment, status.processedResource, delta);
+            run.pausedMsgShown = false;
 
-            if (amtNeeded > 0)
+            // The crew must stay aboard for the whole experiment, not only at the start
+            if (crewPaused)
             {
-                double taken = part.TakeResource(experiment.neededResourceName, amtNeeded);
-                status.processedResource += taken;
-                CheckResourcePause(experiment, taken < amtNeeded * 0.01);
+                run.starvedResource = null;
+                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_024");
+            }
+            else
+            {
+                double amtNeeded = ResourceNeeded(experiment, status.processedResource, delta);
+
+                if (amtNeeded > 0)
+                {
+                    // ElectricCharge next to the resource, in step with the progress
+                    double ecNeeded = experiment.ecRequired > 0 && experiment.neededResourceName != EC ? experiment.ecRequired * amtNeeded / experiment.resourceAmtRequired : 0;
+                    double ecAvailable = ecNeeded > 0 ? part.ResourceAvailable(EC) : 0;
+
+                    // Not enough for the whole step (a long step in time warp): progress as far as the charge goes, so it is used up to the last bit
+                    if (ecNeeded > 0 && ecAvailable < ecNeeded && ecAvailable > MinCharge)
+                    {
+                        amtNeeded *= ecAvailable / ecNeeded;
+                        ecNeeded = ecAvailable;
+                    }
+
+                    if (ecNeeded > 0 && ecAvailable < ecNeeded)
+                    {
+                        CheckResourcePause(run, EC, true);
+                    }
+                    else
+                    {
+                        double taken = part.TakeResource(experiment.neededResourceName, amtNeeded);
+
+                        if (ecNeeded > 0 && taken > 0)
+                            part.TakeResource(EC, ecNeeded * taken / amtNeeded);
+
+                        status.processedResource += taken;
+                        CheckResourcePause(run, experiment.neededResourceName, taken < amtNeeded * 0.01);
+                    }
+                }
             }
 
             if (status.processedResource >= experiment.resourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
@@ -313,13 +483,13 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         }
         else
         {
-            if (!_pausedMsgShown)
+            if (!run.pausedMsgShown)
             {
-                Log.Debug(activeExperiment.activeExpid + " paused: the vessel left the situation it started in (" + key + "), now " + curExp.Key);
-                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_009"));
-                _pausedMsgShown = true;
-                _resourcePaused = false;
-                pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_019");
+                Log.Debug(run.activeExpid + " paused: the vessel left the situation it started in (" + key + "), now " + curExp.Key);
+                Say(Localizer.Format("#autoLOC_LTech_Experiment_009"));
+                run.pausedMsgShown = true;
+                run.starvedResource = null;
+                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_019");
             }
         }
 
@@ -327,36 +497,69 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         status.lastTimeUpdated = curTime;
     }
 
-    // Paused because the resource ran out; the messages are shown once per pause
-    private bool _resourcePaused;
-
     /// <summary>
-    /// Shows (once) that the experiment waits for its resource, and that it goes on when the resource is back
+    /// Shows (once) that the experiment waits for a resource, and that it goes on when the resource is back
     /// </summary>
-    /// <param name="experiment"></param>
+    /// <param name="run"></param>
+    /// <param name="resource">The experiment's own resource or ElectricCharge</param>
     /// <param name="starved">Almost nothing of the requested resource was received</param>
-    private void CheckResourcePause(Experiment experiment, bool starved)
+    private void CheckResourcePause(ActiveExperiment run, string resource, bool starved)
     {
-        string resourceName = PartResourceLibrary.Instance.GetDefinition(experiment.neededResourceName)?.displayName ?? experiment.neededResourceName;
+        if (starved)
+        {
+            if (run.starvedResource == resource)
+                return;
 
-        if (starved && !_resourcePaused)
-        {
-            _resourcePaused = true;
-            pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_020", resourceName);
-            Log.Debug(activeExperiment.activeExpid + " paused: no " + experiment.neededResourceName + " available");
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_010", resourceName));
+            run.starvedResource = resource;
+            run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_020", ResourceDisplayName(resource));
+            Log.Debug(run.activeExpid + " paused: no " + resource + " available");
+            Say(Localizer.Format("#autoLOC_LTech_Experiment_010", ResourceDisplayName(resource)));
         }
-        else if (!starved && (_resourcePaused || pauseReason != null))
+        else if (run.starvedResource != null || run.pauseReason != null)
         {
-            if (_resourcePaused)
+            if (run.starvedResource != null)
             {
-                Log.Debug(activeExperiment.activeExpid + " continues: " + experiment.neededResourceName + " available again");
-                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_011", resourceName));
+                Log.Debug(run.activeExpid + " continues: " + run.starvedResource + " available again");
+                Say(Localizer.Format("#autoLOC_LTech_Experiment_011", ResourceDisplayName(run.starvedResource)));
             }
 
-            _resourcePaused = false;
-            pauseReason = null;
+            run.starvedResource = null;
+            run.pauseReason = null;
         }
+    }
+
+    /// <summary>
+    /// The running experiments pause while the crew requirements are not met (a Kerbal went on EVA or moved); says so once for the lab
+    /// </summary>
+    /// <returns>True while paused</returns>
+    private bool CheckCrewPause()
+    {
+        if (!LabReady())
+        {
+            if (!_crewPaused)
+            {
+                _crewPaused = true;
+                string status = skylabcoreModule != null ? skylabcoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001");
+                Log.Debug("Skylab experiments paused: crew requirements not met (" + status + ")");
+                Say(Localizer.Format("#autoLOC_LTech_Experiment_012", status));
+            }
+
+            return true;
+        }
+
+        if (_crewPaused)
+        {
+            _crewPaused = false;
+            Log.Debug("Skylab experiments continue: crew requirements met again");
+            Say(Localizer.Format("#autoLOC_LTech_Experiment_013"));
+        }
+
+        return false;
+    }
+
+    private static string ResourceDisplayName(string resource)
+    {
+        return PartResourceLibrary.Instance.GetDefinition(resource)?.displayName ?? resource;
     }
 
     /// <summary>
@@ -418,6 +621,16 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             Part prt = part;
 
             // Checks; each refusal is logged with its reason (the player sees it as a screen message)
+            // The window only offers what can start; this guards against a second normal experiment
+            step = "Check Running";
+
+            if (!CanStart(expId))
+            {
+                Log.Debug(expId + " not started: it runs already, or another experiment runs");
+
+                return;
+            }
+
             step = "Check Boring";
 
             if (Utils.CheckBoring(vessel, true))
@@ -459,6 +672,15 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
                 string resourceName = PartResourceLibrary.Instance.GetDefinition(reqResource)?.displayName ?? reqResource;
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", Math.Ceiling(needed).ToString("0"), resourceName));
                 Log.Debug(expId + " not started: not enough " + reqResource + " (" + current.ToString("0.##") + " available)");
+
+                return;
+            }
+
+            // ElectricCharge used next to the resource
+            if (experiments[expId].ecRequired > 0 && reqResource != EC && prt.ResourceAvailable(EC) < reqAmount)
+            {
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", "1", ResourceDisplayName(EC)));
+                Log.Debug(expId + " not started: no " + EC + " available");
 
                 return;
             }
@@ -525,10 +747,8 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
         expStatuses[key] = es;
 
-        activeExperiment = newExperiment;
-        pauseReason = null;
-        _resourcePaused = false;
-        lastUpdateTime = es.lastTimeUpdated;
+        newExperiment.lastUpdateTime = es.lastTimeUpdated;
+        running.Add(newExperiment);
     }
 
     /// <summary>
@@ -536,96 +756,104 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// </summary>
     internal void RestoreActiveExperiment(ExpStatus status)
     {
-        if (activeExperiment != null)
+        if (!CanStart(status.expId))
         {
-            Log.Warning("More than one active experiment saved in this Skylab; only " + activeExperiment.activeExpid + " continues.");
-            
+            Log.Warning("More than one active experiment saved in this Skylab; " + status.expId + " does not continue.");
+
             return;
         }
 
-        activeExperiment = new ActiveExperiment(status.expId, status.bodyName, status.vesselSit, status.biome);
-        pauseReason = null;
-        _resourcePaused = false;
+        ActiveExperiment run = new(status.expId, status.bodyName, status.vesselSit, status.biome);
 
         // Older saves could store a key that no longer matches; the status is filed under the current key
-        if (status.key != activeExperiment.Key && activeExperiment.Key != null)
-            status.key = activeExperiment.Key;
+        if (status.key != run.Key && run.Key != null)
+            status.key = run.Key;
 
         // Catch up from the last update (in flight or in the background); never from the future
         double now = Planetarium.GetUniversalTime();
-        lastUpdateTime = status.lastTimeUpdated > 0 && status.lastTimeUpdated <= now ? status.lastTimeUpdated : now;
+        run.lastUpdateTime = status.lastTimeUpdated > 0 && status.lastTimeUpdated <= now ? status.lastTimeUpdated : now;
+        running.Add(run);
     }
 
     /// <summary>
-    /// Stops the active experiment; the resources used so far are lost.
+    /// Stops a running experiment; the resources used so far are lost.
     /// </summary>
-    internal void CancelExperiment()
+    /// <param name="run"></param>
+    internal void CancelExperiment(ActiveExperiment run)
     {
-        if (activeExperiment == null)
+        if (run == null)
             return;
 
-        string key = activeExperiment.Key;
+        string key = run.Key;
 
-        if (key != null && expStatuses.TryGetValue(key, out ExpStatus status) && experiments.TryGetValue(activeExperiment.activeExpid, out Experiment experiment))
-            Log.Debug(activeExperiment.activeExpid + " cancelled at " + (experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100).ToString("0") + "%");
+        if (key != null && expStatuses.TryGetValue(key, out ExpStatus status) && experiments.TryGetValue(run.activeExpid, out Experiment experiment))
+            Log.Debug(run.activeExpid + " cancelled at " + (experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100).ToString("0") + "%");
 
         if (key != null)
             expStatuses.Remove(key);
 
-        activeExperiment = null;
+        running.Remove(run);
     }
 
     /// <summary>
-    /// Turns the completed experiment into science data for its subject (experiment, body, situation and, if relevant, biome), stores it and shows the result dialog.
+    /// Turns a completed experiment into science data for its subject (experiment, body, situation and, if relevant, biome), stores it and shows the result dialog.
     /// </summary>
-    internal void FinalizeExperiment()
+    /// <param name="run"></param>
+    internal void FinalizeExperiment(ActiveExperiment run)
     {
-        if (activeExperiment == null)
+        if (run == null)
             return;
 
-        ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(activeExperiment.activeExpid);
+        ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(run.activeExpid);
 
         if (labExp == null)
         {
-            Log.Error("FinalizeExperiment: experiment " + activeExperiment.activeExpid + " is not defined.");
+            Log.Error("FinalizeExperiment: experiment " + run.activeExpid + " is not defined.");
 
             return;
         }
 
         // The body the experiment ran at, not where the vessel is now (it can be finalized anywhere later)
-        CelestialBody body = FlightGlobals.GetBodyByName(activeExperiment.bodyName) ?? vessel.mainBody;
+        CelestialBody body = FlightGlobals.GetBodyByName(run.bodyName) ?? vessel.mainBody;
 
         // Use the biome the experiment started in, and only when the experiment's biomeMask makes it relevant
-        var biome = "";
-        var displayBiome = "";
+        string biome = "";
+        string displayBiome = "";
 
-        if (ActiveExperiment.IsBiomeRelevant(activeExperiment.activeExpid, activeExperiment.expSit) && !string.IsNullOrEmpty(activeExperiment.biomeSit))
+        if (ActiveExperiment.IsBiomeRelevant(run.activeExpid, run.expSit) && !string.IsNullOrEmpty(run.biomeSit))
         {
-            biome = activeExperiment.biomeSit;
+            biome = run.biomeSit;
             displayBiome = ScienceUtil.GetBiomedisplayName(body, biome);
         }
 
-        ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, activeExperiment.expSit, body, biome, displayBiome);
+        ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, run.expSit, body, biome, displayBiome);
 
         if (biome != "")
-            labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, body, biome, displayBiome);
+            labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, run.expSit, body, biome, displayBiome);
         else
-            labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, activeExperiment.expSit, body);
+            labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, run.expSit, body);
 
         labSub.scienceCap = labExp.scienceCap * labSub.subjectValue;
 
         // Data amount like a stock experiment: baseValue * dataScale (R&D turns it into science points)
         float sciencePoints = labExp.baseValue * labExp.dataScale;
 
-        ScienceData labData = new(sciencePoints, ActiveExperiment.XmitDataScalar(activeExperiment.activeExpid), 0, labSub.id, labSub.title, false, part.flightID);
+        ScienceData labData = new(sciencePoints, ActiveExperiment.XmitDataScalar(run.activeExpid), 0, labSub.id, labSub.title, false, part.flightID);
 
         // The experiment is done: remove it before showing anything, so it cannot be finalized twice
-        string key = activeExperiment.Key;
+        string key = run.Key;
+
+        // Microbe cultures: the total dose goes with the result
+        if (key != null && experiments.TryGetValue(run.activeExpid, out Experiment finished) && finished.radiationDose && expStatuses.TryGetValue(key, out ExpStatus finishedStatus))
+        {
+            _doses[labData] = finishedStatus.dose;
+            Log.Info(string.Format(CultureInfo.InvariantCulture, "Skylab {0}: total dose {1:0.####} rad", run.activeExpid, finishedStatus.dose));
+        }
 
         if (key != null)
             expStatuses.Remove(key);
 
-        activeExperiment = null;
+        running.Remove(run);
 
         _storedData.Add(labData);
         Log.Debug("Finalized: " + labSub.id + ", " + labData.dataAmount.ToString("0.##") + " data");
@@ -644,7 +872,21 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// <param name="data"></param>
     private void ShowResultDialog(ScienceData data)
     {
-        _expDialog = ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab);
+        _expDialog = ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab, DoseText(data));
+    }
+
+    /// <summary>
+    /// For a microbe culture result: the total dose and what it did to the cultures (low, medium or high); null for other results
+    /// </summary>
+    /// <param name="data"></param>
+    private string DoseText(ScienceData data)
+    {
+        if (!_doses.TryGetValue(data, out double dose))
+            return null;
+
+        string key = dose < DoseLow ? "#autoLOC_LTech_Microbe_Low" : dose < DoseHigh ? "#autoLOC_LTech_Microbe_Medium" : "#autoLOC_LTech_Microbe_High";
+
+        return Localizer.Format(key, dose.ToString(dose < 1 ? "0.###" : dose < 10 ? "0.#" : "0", CultureInfo.CurrentCulture));
     }
 
     public void ReviewData()
@@ -730,6 +972,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     public void DumpData(ScienceData data)
     {
         _storedData.Remove(data);
+        _doses.Remove(data);
     }
 
     #endregion

@@ -30,6 +30,9 @@ internal class ExpStatus
     internal string biome;
     internal string bodyName;
 
+    // Radiation received so far in rad, for experiments that add it up (see Experiment.radiationDose)
+    internal double dose;
+
     internal string expId;
     internal string key;
     internal double lastTimeUpdated;
@@ -86,6 +89,7 @@ internal class ExpStatus
         node.TryGetValue("reqAmount", ref expStatus.reqAmount);
         node.TryGetValue("active", ref expStatus.active);
         node.TryGetValue("lastTimeUpdated", ref expStatus.lastTimeUpdated);
+        node.TryGetValue("dose", ref expStatus.dose);
 
         // Restore from the saved values only: during OnLoad the vessel may not exist or be in place yet
         if (expStatus.active && instance != null)
@@ -111,5 +115,6 @@ internal class ExpStatus
         node.SetValue("reqAmount", reqAmount, true);
         node.SetValue("active", active, true);
         node.SetValue("lastTimeUpdated", lastTimeUpdated, true);
+        node.SetValue("dose", dose, true);
     }
 }

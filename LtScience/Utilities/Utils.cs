@@ -101,7 +101,7 @@ internal static class Utils
     #region Resources
 
     /// <summary>
-    /// Amount of a resource the part can reach through the vessel's resource flow (0 for an unknown resource)
+    /// Amount of a resource the part can reach through the vessel's resource flow, plus its own tank when its flow is off (0 for an unknown resource)
     /// </summary>
     /// <param name="part"></param>
     /// <param name="resourceName"></param>
@@ -116,9 +116,10 @@ internal static class Utils
         if (resource == null)
             return 0;
 
+        // Only the flowing amounts: a tank with its flow off is not counted
         part.GetConnectedResourceTotals(resource.id, out double amount, out double maxAmount);
 
-        return amount;
+        return amount + LockedAmount(part, resourceName);
     }
 
     /// <summary>
@@ -132,7 +133,8 @@ internal static class Utils
     }
 
     /// <summary>
-    /// RequestResource that honours the Infinite Electricity cheat: free electric charge is handed out without draining anything
+    /// RequestResource that honours the Infinite Electricity cheat: free electric charge is handed out without draining anything.
+    /// The part's own tank is used first when its flow is off (the Skylab's LiquidFuel: engines cannot reach it, the Skylab can).
     /// </summary>
     /// <param name="part"></param>
     /// <param name="resourceName"></param>
@@ -140,7 +142,33 @@ internal static class Utils
     /// <returns>The amount received</returns>
     internal static double TakeResource(this Part part, string resourceName, double amount)
     {
-        return IsFreeResource(resourceName) ? amount : part.RequestResource(resourceName, amount);
+        if (IsFreeResource(resourceName))
+            return amount;
+
+        double taken = 0;
+        PartResource own = part.Resources.Get(resourceName);
+
+        if (own != null && !own.flowState && own.amount > 0)
+        {
+            taken = Math.Min(own.amount, amount);
+            own.amount -= taken;
+            amount -= taken;
+        }
+
+        return amount > 0 ? taken + part.RequestResource(resourceName, amount) : taken;
+    }
+
+    /// <summary>
+    /// What the part holds itself of a resource whose flow is off (0 when the flow is on)
+    /// </summary>
+    /// <param name="part"></param>
+    /// <param name="resourceName"></param>
+    /// <returns></returns>
+    private static double LockedAmount(Part part, string resourceName)
+    {
+        PartResource own = part.Resources.Get(resourceName);
+
+        return own != null && !own.flowState ? own.amount : 0;
     }
 
     #endregion

@@ -45,8 +45,23 @@ Changelog
 		Kerb-I film camera: infrared film (16 pictures, new resource CameraFilmIR) as an upgrade in Advanced Science Tech, in false colors.
 		Its pictures of the ground from a low orbit or flying high are a new experiment, Multispectral Survey (per body and biome).
 		New part: Film Magazine (IR) (Advanced Science Tech)
-		New Skylab experiment: Crystal Growth (in space), uses only ElectricCharge (600 EC over about 7 hours)
+		Skylab experiments can use ElectricCharge next to their own resource (ecRequired, only while the vessel is loaded);
+		without power the experiment pauses. Plant Growth uses 250 EC for its grow lamps.
+		New Skylab experiments (in space): Crystal Growth (5 Reagents and 600 EC, about 7 hours), Long Duration Stay
+		(5 ClipBoards and 3000 EC, about 30 Kerbin days), Fluid Physics (5 ClipBoards and 300 EC, about 3 hours),
+		Microgravity Chemistry (5 Reagents and 400 EC, about 4 hours) and Lab Centrifuge (5 ClipBoards and 500 EC, about 3 hours)
+		New Skylab experiment: Microbe Culture (in space, landed or splashed; 5 Cultures and 200 EC, about 2 Kerbin days).
+		The cultures add up the radiation they receive, also while paused; the result says the total dose and what it did (low, medium or high)
+		New resources Reagents and Cultures: in the Skylab (10 and 5) and as variants of the L-Tech tanks (same looks as ClipBoards and Seeds for now)
+		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 5 LiquidFuel for it,
+		with its flow off so engines do not burn it (the Skylab still uses it)
+		A Skylab experiment pauses while the crew requirements are not met (a Kerbal on EVA) and goes on when they are back
+		Skylab texts: Microgravity, Fire Combustion (now "Study flames"), Crystal Growth and Chemistry each study their own thing
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
+		The Skylab window lists the experiments by theme (physics and materials, exploration, life sciences) and is wider, so the buttons fit on one line
+		The Skylab part menu shows the running experiment, its progress and why it is paused
+		Long Duration Stay runs next to another Skylab experiment: it follows the crew, so the lab stays free (one other experiment at a time)
+		A Skylab experiment in time warp uses the ElectricCharge up to the last bit instead of pausing while some is left
 		Radiation sensor: measures the radiation at the vessel over time instead of at once, from 10 s in a radiation belt
 		to 10 min on a sheltered surface; the result shows the dose in rad/h and whether the vessel is inside a belt or a magnetic field
 		The radiation sensor uses 0.1 EC/s while measuring (shown under "Requires:" in the part info) and stops without power
@@ -62,7 +77,7 @@ Changelog
 		The Skylab needs 3 scientist levels instead of 2 (one scientist who went past the Mun, or two with a Mun landing each)
 		Resources: 5 litres a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)
 		and lower unit costs; CameraFilm is one picture (100 g); old tanks and Skylabs keep their saved amounts
-		Skylab experiments need less: Micro Gravity 5, Kerbal Habitation 10, Fire Combustion 20 ClipBoards,
+		Skylab experiments need less: Micro Gravity 5, Kerbal Habitation 10 ClipBoards,
 		Model Rockets 10 ModelRockets, Plant Growth 10 Seeds; a full Skylab can now run every experiment at least once
 		(Fire Combustion stalled at 40 %); they use the same amount per second, so they finish sooner
 		Science values closer to stock (cap at most 1.3 x the base value): Micro Gravity 25/32, Model Rockets 20/25,
@@ -106,7 +121,7 @@ Changelog
 		Part info: radios and cameras show what they use under an orange "Requires:" like stock experiments (EC per second, film or EC per picture)
 		New descriptions for the cameras, the Handy Radio Receiver, the radiation sensor and the science container, to match their models
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
-		The Skylab window shows what each experiment uses, for example "Grow crystals (600 Electric Charge)"
+		The Skylab window shows what each experiment uses, for example "Grow crystals (5 Lab Reagents + 600 EC)"
 		A Skylab experiment that runs out of its resource says so and shows "paused" with the reason in the Skylab window
 		A radio that stops listening says what changed (other situation, biome or body); radio astronomy names its target on the button
 		and checks the target before the antenna extends

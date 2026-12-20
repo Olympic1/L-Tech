@@ -15,6 +15,7 @@
  */
 
 using System.Collections.Generic;
+using System.Linq;
 using KSP.Localization;
 using LtScience.Modules;
 using LtScience.Utilities;
@@ -29,13 +30,13 @@ namespace LtScience.Windows;
 /// </summary>
 internal class WindowSkylab : MonoBehaviour
 {
-    private const float Width = 360f;
+    private const float Width = 460f;
     private const float ButtonHeight = 30f;
 
     /// <summary>
-    /// Cancel takes two clicks: the first arms it for 5 seconds (real time, so warp does not skip it)
+    /// Cancel takes two clicks: the first arms it for 5 seconds (real time, so warp does not skip it), for that experiment only
     /// </summary>
-    private bool _clickToCancel;
+    private string _clickToCancel;
     private float _clickToCancelTime;
 
     private PopupDialog _dialog;
@@ -82,10 +83,24 @@ internal class WindowSkylab : MonoBehaviour
             new DialogGUISpace(6)
         };
 
-        // One button per experiment
-        foreach (Experiment e in Addon.experiments.Values)
+        // One button per experiment, under a heading per theme (themes in the order of the config; without a theme at the end)
+        List<Experiment> all = [.. Addon.experiments.Values];
+        List<string> groups = [.. all.Select(e => e.group).Where(g => !string.IsNullOrEmpty(g)).Distinct()];
+        string lastGroup = null;
+
+        foreach (Experiment e in all.OrderBy(e => string.IsNullOrEmpty(e.group) ? groups.Count : groups.IndexOf(e.group)))
         {
             Experiment experiment = e;
+
+            if (!string.IsNullOrEmpty(e.group) && e.group != lastGroup)
+            {
+                if (lastGroup != null)
+                    rows.Add(new DialogGUISpace(4));
+
+                rows.Add(new DialogGUILabel("<b>" + e.group + "</b>", true));
+                lastGroup = e.group;
+            }
+
             rows.Add(new DialogGUIButton(() => ButtonText(experiment), () => OnExperimentClicked(experiment), () => ButtonEnabled(experiment), Width - 20, ButtonHeight, false)
             {
                 tooltipText = experiment.tooltip
@@ -148,15 +163,16 @@ internal class WindowSkylab : MonoBehaviour
     }
 
     /// <summary>
-    /// Status of the experiment that is running in this Skylab, if it is this one
+    /// Status of experiment <paramref name="e"/> if it is running in this Skylab, else null
     /// </summary>
     /// <param name="e"></param>
+    /// <param name="active">The running experiment</param>
     /// <returns></returns>
-    private ExpStatus RunningStatus(Experiment e)
+    private ExpStatus RunningStatus(Experiment e, out ActiveExperiment active)
     {
-        ActiveExperiment active = LabExp.activeExperiment;
+        active = LabExp.Running(e.name);
 
-        if (active == null || active.activeExpid != e.name)
+        if (active == null)
             return null;
 
         string key = active.Key;
@@ -173,26 +189,30 @@ internal class WindowSkylab : MonoBehaviour
     }
 
     /// <summary>
-    /// Without an active experiment every button starts its experiment; with one, only that one is enabled
+    /// A running experiment's button stays enabled (finalize or cancel); the others only when they can start
+    /// (one experiment at a time, and the long stay next to it)
     /// </summary>
     /// <param name="e"></param>
     /// <returns></returns>
     private bool ButtonEnabled(Experiment e)
     {
-        return LabExp.activeExperiment == null || RunningStatus(e) != null;
+        return RunningStatus(e, out _) != null || LabExp.CanStart(e.name);
     }
 
     private string ButtonText(Experiment e)
     {
-        if (_clickToCancel && Time.realtimeSinceStartup - _clickToCancelTime > 5)
-            _clickToCancel = false;
+        if (_clickToCancel != null && Time.realtimeSinceStartup - _clickToCancelTime > 5)
+            _clickToCancel = null;
 
-        ExpStatus status = RunningStatus(e);
+        ExpStatus status = RunningStatus(e, out ActiveExperiment active);
 
-        // Not running: what it will use, e.g. "Grow crystals (600 Electric Charge)"
+        // Not running: what it will use, e.g. "Study fluids (5 Clip Boards + 300 EC)"; ElectricCharge as EC, so the text fits on one line
         if (status == null)
         {
             string resourceName = PartResourceLibrary.Instance.GetDefinition(e.neededResourceName)?.displayName ?? e.neededResourceName;
+
+            if (e.ecRequired > 0 && e.neededResourceName != "ElectricCharge")
+                return Localizer.Format("#autoLOC_LTech_Skylab_025", e.label, e.resourceAmtRequired.ToString("0.##"), resourceName, e.ecRequired.ToString("0"), Localizer.Format(PartResourceLibrary.Instance.GetDefinition("ElectricCharge")?.abbreviation ?? "EC"));
 
             return Localizer.Format("#autoLOC_LTech_Skylab_017", e.label, e.resourceAmtRequired.ToString("0.##"), resourceName);
         }
@@ -202,12 +222,12 @@ internal class WindowSkylab : MonoBehaviour
         if (percent >= 100)
             return Localizer.Format("#autoLOC_LTech_Skylab_012", e.label);
 
-        if (_clickToCancel)
+        if (_clickToCancel == e.name)
             return Localizer.Format("#autoLOC_LTech_Skylab_010", e.label, percent.ToString("F2"));
 
-        // Paused: say why, e.g. "Grow crystals - 12.50 % - paused: no Electric Charge"
-        if (LabExp.pauseReason != null)
-            return Localizer.Format("#autoLOC_LTech_Skylab_018", e.label, percent.ToString("F2"), LabExp.pauseReason);
+        // Paused: say why, e.g. "Grow crystals - 12.50 % (paused: no Electric Charge)"
+        if (active.pauseReason != null)
+            return Localizer.Format("#autoLOC_LTech_Skylab_018", e.label, percent.ToString("F2"), active.pauseReason);
 
         return Localizer.Format("#autoLOC_LTech_Skylab_011", e.label, percent.ToString("F2"));
     }
@@ -218,11 +238,11 @@ internal class WindowSkylab : MonoBehaviour
     /// <param name="e"></param>
     private void OnExperimentClicked(Experiment e)
     {
-        ExpStatus status = RunningStatus(e);
+        ExpStatus status = RunningStatus(e, out ActiveExperiment active);
 
         if (status == null)
         {
-            if (LabExp.activeExperiment == null)
+            if (LabExp.CanStart(e.name))
                 LabExp.DoScience(e.name);
 
             return;
@@ -230,16 +250,16 @@ internal class WindowSkylab : MonoBehaviour
 
         if (Percent(e, status) >= 100)
         {
-            LabExp.FinalizeExperiment();
+            LabExp.FinalizeExperiment(active);
         }
-        else if (_clickToCancel)
+        else if (_clickToCancel == e.name)
         {
-            LabExp.CancelExperiment();
-            _clickToCancel = false;
+            LabExp.CancelExperiment(active);
+            _clickToCancel = null;
         }
         else
         {
-            _clickToCancel = true;
+            _clickToCancel = e.name;
             _clickToCancelTime = Time.realtimeSinceStartup;
         }
     }

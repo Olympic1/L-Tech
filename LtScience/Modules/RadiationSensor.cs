@@ -79,7 +79,7 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
     private double _lastDose = -1;      // result of the last finished measurement, rad/h (-1 = none yet)
 
     // Line in the part menu: ready, progress, or the last result
-    [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Radiation_Status")]
+    [KSPField(guiActive = true, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radiation_Status")]
     public string status = string.Empty;
 
     #region Config
@@ -189,7 +189,7 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
     {
         Events[nameof(MeasureEvent)].guiActive = !_measuring;
         Events[nameof(MeasureExternalEvent)].active = !_measuring && evaStart;
-        Events[nameof(StopEvent)].guiActive = _measuring;
+        Events[nameof(StopEvent)].active = _measuring;
         Events[nameof(ReviewDataEvent)].active = _storedData.Count > 0;
         Events[nameof(EvaCollect)].active = _storedData.Count > 0;
     }
@@ -271,7 +271,10 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
         StartMeasuring();
     }
 
-    [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radiation_Stop")]
+    /// <summary>
+    /// Also for a Kerbal on EVA next to the part, who can start a measurement too
+    /// </summary>
+    [KSPEvent(active = false, guiActive = true, guiActiveUnfocused = true, externalToEVAOnly = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radiation_Stop")]
     public void StopEvent()
     {
         Stop(Localizer.Format("#autoLOC_LTech_Radiation_StopManual"));

@@ -52,7 +52,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     private bool _toggleRequested;
     private bool _autoDeployed;
 
-    [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Radio_Status")]
+    [KSPField(guiActive = true, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radio_Status")]
     public string status = string.Empty;
 
     /// <summary>
@@ -220,7 +220,7 @@ public class RadioExperiment : PartModule, IScienceDataContainer
         Events["SearchSignalsEvent"].guiActive = signalFinder;
         // Without CommNet radio traffic still works, like stock transmitting: only the vessels around, no ground stations
         Events["RadioTrafficEvent"].guiActive = idle && !string.IsNullOrEmpty(trafficExperimentID);
-        Events["StopListeningEvent"].guiActive = !idle;
+        Events["StopListeningEvent"].active = !idle;
         Events["ReviewDataEvent"].active = _storedData.Count > 0;
         Events["EvaCollect"].active = _storedData.Count > 0;
     }
@@ -435,7 +435,10 @@ public class RadioExperiment : PartModule, IScienceDataContainer
             WithAntenna(SearchSignals);
     }
 
-    [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Radio_Stop")]
+    /// <summary>
+    /// Also for a Kerbal on EVA next to the part, who can start listening too
+    /// </summary>
+    [KSPEvent(active = false, guiActive = true, guiActiveUnfocused = true, externalToEVAOnly = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radio_Stop")]
     public void StopListeningEvent()
     {
         StopScan(Localizer.Format("#autoLOC_LTech_Radio_StopManual"));

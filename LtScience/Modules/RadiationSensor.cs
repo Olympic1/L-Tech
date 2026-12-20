@@ -336,6 +336,13 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
         _measuring = true;
         _progress = 0;
         _duration = RadiationModel.MeasureTime(reading.dose);
+
+        // Measuring time setting (L-Tech tab, Radio column)
+        LTech_3 settings = LTech_3.Current;
+
+        if (settings != null)
+            _duration *= settings.measuringTime / 100.0;
+
         _doseSum = 0;
         _bodyName = vessel.mainBody.bodyName;
         _situation = situation;

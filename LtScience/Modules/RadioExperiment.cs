@@ -52,7 +52,8 @@ public class RadioExperiment : PartModule, IScienceDataContainer
     private bool _toggleRequested;
     private bool _autoDeployed;
 
-    [KSPField(guiActive = true, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radio_Status")]
+    // Also in the editor: while the antenna moves, the animation module hides its button, and a part menu without any line closes itself
+    [KSPField(guiActive = true, guiActiveEditor = true, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radio_Status")]
     public string status = string.Empty;
 
     /// <summary>
@@ -227,6 +228,12 @@ public class RadioExperiment : PartModule, IScienceDataContainer
 
     public void Update()
     {
+        if (HighLogic.LoadedSceneIsEditor)
+        {
+            status = Localizer.Format(_antenna != null && _antenna.IsMoving() ? "#autoLOC_LTech_Radio_Moving" : IsDeployed() ? "#autoLOC_LTech_Radio_Ready" : "#autoLOC_LTech_Radio_Retracted");
+            return;
+        }
+
         if (!HighLogic.LoadedSceneIsFlight)
             return;
 

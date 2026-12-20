@@ -55,6 +55,7 @@ Changelog
 		with Kerbalism installed, its radiation is used. A BODY block in Radiation.cfg can change one body
 		A body that a star orbits is the center of a binary system, not a planet: no field (Eternal)
 		A Kerbal on EVA can start a radiation measurement, sees how long it still takes and can stop it; the same for listening with a radio
+		Radios: the part menu in the editor no longer closes when the antenna is extended or retracted; it shows the antenna status
 		Removed the AirBrake part (disabled since KSP 1.3)
 	Balance (compared with the stock and DLC parts):
 		The Skylab needs 3 scientist levels instead of 2 (one scientist who went past the Mun, or two with a Mun landing each)

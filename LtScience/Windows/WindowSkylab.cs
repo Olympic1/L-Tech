@@ -104,6 +104,7 @@ internal class WindowSkylab : MonoBehaviour
 
         var spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
         _dialog = spawned;
+        Utils.AddTooltips(dialog.Options);
         spawned.onDestroy.AddListener(() => OnDialogDestroyed(spawned));
     }
 

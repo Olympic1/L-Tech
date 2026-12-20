@@ -14,7 +14,10 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
+using System;
+using System.Collections.Generic;
 using KSP.Localization;
+using KSP.UI.TooltipTypes;
 
 namespace LtScience.Utilities;
 
@@ -59,6 +62,38 @@ internal static class Utils
     {
         ScreenMessage sMsg = new(msg, 6f, ScreenMessageStyle.UPPER_CENTER);
         ScreenMessages.PostScreenMessage(sMsg);
+    }
+
+    #endregion
+
+    #region Dialogs
+
+    /// <summary>
+    /// Makes the tooltipText of dialog items show: the stock buttons and toggles have no tooltip controller of their own.
+    /// Call after the dialog is spawned (the items then have their uiItem).
+    /// </summary>
+    /// <param name="items"></param>
+    internal static void AddTooltips(IEnumerable<DialogGUIBase> items)
+    {
+        if (items == null)
+            return;
+
+        Tooltip_Text prefab = AssetBase.GetPrefab<Tooltip_Text>("Tooltip_Text");
+
+        foreach (DialogGUIBase item in items)
+        {
+            if (item == null)
+                continue;
+
+            if (!string.IsNullOrEmpty(item.tooltipText) && item.uiItem != null && prefab != null)
+            {
+                TooltipController_Text tooltip = item.uiItem.GetComponent<TooltipController_Text>() ?? item.uiItem.AddComponent<TooltipController_Text>();
+                tooltip.prefab = prefab;
+                tooltip.textString = item.tooltipText;
+            }
+
+            AddTooltips(item.children);
+        }
     }
 
     #endregion

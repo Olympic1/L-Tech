@@ -153,6 +153,7 @@ internal static class WindowSettings
 
         var spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
         _dialog = spawned;
+        Utils.AddTooltips(dialog.Options);
 
         if (_position.HasValue)
             _dialog.RTrf.position = _position.Value;

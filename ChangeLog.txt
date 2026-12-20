@@ -58,6 +58,7 @@ Changelog
 		A Skylab experiment pauses while the crew requirements are not met (a Kerbal on EVA) and goes on when they are back
 		Skylab texts: Microgravity, Fire Combustion (now "Study flames"), Crystal Growth and Chemistry each study their own thing
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
+		Model Rockets: results per biome when landed, and now also splashed down
 		The Skylab window lists the experiments by theme (physics and materials, exploration, life sciences) and is wider, so the buttons fit on one line
 		The Skylab part menu shows the running experiment, its progress and why it is paused
 		Long Duration Stay runs next to another Skylab experiment: it follows the crew, so the lab stays free (one other experiment at a time)

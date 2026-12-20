@@ -64,6 +64,7 @@ Changelog
 		Long Duration Stay runs next to another Skylab experiment: it follows the crew, so the lab stays free (one other experiment at a time)
 		A Skylab experiment in time warp uses the ElectricCharge up to the last bit instead of pausing while some is left
 		B/W and IR film have their own resource icons
+		L-Tech resources have a heat capacity (hsp), like the stock resources
 		Radiation sensor: measures the radiation at the vessel over time instead of at once, from 10 s in a radiation belt
 		to 10 min on a sheltered surface; the result shows the dose in rad/h and whether the vessel is inside a belt or a magnetic field
 		The radiation sensor uses 0.1 EC/s while measuring (shown under "Requires:" in the part info) and stops without power

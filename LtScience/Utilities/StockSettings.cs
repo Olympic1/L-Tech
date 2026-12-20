@@ -205,7 +205,7 @@ public class LTech_2 : GameParameters.CustomParameterNode
 }
 
 /// <summary>
-/// Column "Radio" of the L-Tech tab: how long listening takes with the radio parts.
+/// Column "Radio" of the L-Tech tab: how long listening takes with the radio parts, and measuring with the radiation sensor.
 /// </summary>
 public class LTech_3 : GameParameters.CustomParameterNode
 {
@@ -223,7 +223,13 @@ public class LTech_3 : GameParameters.CustomParameterNode
     public int listeningTime = 100;
 
     /// <summary>
-    /// Values for the difficulty chosen for a new game: shorter listening (and less power) on Easy, longer on Moderate and Hard,
+    /// Percentage of the normal measuring time of the radiation sensor
+    /// </summary>
+    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_014", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_014")]
+    public int measuringTime = 100;
+
+    /// <summary>
+    /// Values for the difficulty chosen for a new game: shorter listening (and less power) and measuring on Easy, longer on Moderate and Hard,
     /// roughly the inverse of the stock Science Rewards steps (2 / 1 / 0.9 / 0.6)
     /// </summary>
     /// <param name="preset"></param>
@@ -239,6 +245,8 @@ public class LTech_3 : GameParameters.CustomParameterNode
             GameParameters.Preset.Hard => 170,
             _ => 100
         };
+
+        measuringTime = listeningTime;
     }
 
     public override bool Enabled(MemberInfo member, GameParameters parameters)

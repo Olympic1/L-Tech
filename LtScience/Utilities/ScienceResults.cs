@@ -35,11 +35,17 @@ internal static class ScienceResults
     /// <param name="onKeepData"></param>
     /// <param name="onTransmitData"></param>
     /// <param name="onSendToLab"></param>
-    internal static ExperimentsResultDialog Show(Part part, ScienceData experimentData, Callback<ScienceData> onDiscardData, Callback<ScienceData> onKeepData, Callback<ScienceData> onTransmitData, Callback<ScienceData> onSendToLab)
+    /// <param name="extraText">Optional line added below the experiment's result text (a measured value, for example)</param>
+    internal static ExperimentsResultDialog Show(Part part, ScienceData experimentData, Callback<ScienceData> onDiscardData, Callback<ScienceData> onKeepData, Callback<ScienceData> onTransmitData, Callback<ScienceData> onSendToLab, string extraText = null)
     {
         var labSearch = new ScienceLabSearch(part.vessel, experimentData);
+        var page = new ExperimentResultDialogPage(part, experimentData, experimentData.baseTransmitValue, experimentData.transmitBonus, false, string.Empty, false, labSearch, onDiscardData, onKeepData, onTransmitData, onSendToLab);
 
-        return ExperimentsResultDialog.DisplayResult(new ExperimentResultDialogPage(part, experimentData, experimentData.baseTransmitValue, experimentData.transmitBonus, false, string.Empty, false, labSearch, onDiscardData, onKeepData, onTransmitData, onSendToLab));
+        // The page fills resultText from the experiment's RESULTS in its constructor; the dialog shows it later
+        if (!string.IsNullOrEmpty(extraText))
+            page.resultText = string.IsNullOrEmpty(page.resultText) ? extraText : page.resultText + "\n\n" + extraText;
+
+        return ExperimentsResultDialog.DisplayResult(page);
     }
 
     /// <summary>

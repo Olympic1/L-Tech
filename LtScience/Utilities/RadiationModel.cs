@@ -607,7 +607,8 @@ internal static class RadiationModel
         var r = new Reading();
         Vector3d pos = v.GetWorldPos3D();
 
-        // Background: cosmic + sunlight. solarFlux is 0 in a planet's shadow and works with any star
+        // Background: cosmic + sunlight. solarFlux is 0 in a planet's shadow and works with any star.
+        // In an atmosphere it is already a bit lower (0.89 on Kerbin's surface); the atmosphere factor below is far stronger, so that hardly counts
         double sunlight = PhysicsGlobals.SolarLuminosityAtHome > 0 ? v.solarFlux / PhysicsGlobals.SolarLuminosityAtHome : 0;
 
         // Cosmic rays come from all directions, but the body below blocks part of the sky:
@@ -661,8 +662,6 @@ internal static class RadiationModel
             }
 
             belts += inner + outer;
-
-            Log.Debug(string.Format(CultureInfo.InvariantCulture, "Radiation at {0}: {1:0.###} R, latitude {2:0.#}", b.bodyName, rel, lat * 180 / Math.PI));
         }
 
         // Atmosphere, much stronger with oxygen or an ocean (like Kerbalism)
@@ -688,16 +687,11 @@ internal static class RadiationModel
 
         r.dose = Math.Max(MinDose, (background * pass + belts + surface) * atm);
 
-        // Only for the log: compares the vessel's own pressure with the body's, to check GetPressureAtm during time warp
-        if (main != null && main.atmosphere)
-            parts.Add(string.Format(CultureInfo.InvariantCulture, "pressure check: vessel {0:0.###} kPa, body {1:0.###} kPa at {2:0} m, sea level {3:0.###} kPa",
-                v.staticPressurekPa, main.GetPressure(v.altitude), v.altitude, main.atmospherePressureSeaLevel));
-
         r.detail = string.Format(CultureInfo.InvariantCulture,
-            "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}, distance-based {7:0.###}, directSunlight {8}) (open sky {17:0.###}) x pass {9:0.###} + belts {10:0.####} + surface {11:0.#####}, x atmosphere {12:0.#####} ({13:0.####} atm, air {16:0.####}{14}){15}",
-            r.dose, background, CosmicDose, SolarDose, sunlight, v.solarFlux, PhysicsGlobals.SolarLuminosityAtHome, DistanceSunlight(v), v.directSunlight,
-            pass, belts, surface, atm, pressure, main != null && (main.atmosphereContainsOxygen || main.ocean) ? ", oxygen/ocean" : "",
-            parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "", air, openSky);
+            "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}) (open sky {7:0.###}) x pass {8:0.###} + belts {9:0.####} + surface {10:0.#####}, x atmosphere {11:0.#####} ({12:0.####} atm, air {13:0.####}{14}){15}",
+            r.dose, background, CosmicDose, SolarDose, sunlight, v.solarFlux, PhysicsGlobals.SolarLuminosityAtHome, openSky,
+            pass, belts, surface, atm, pressure, air, main != null && (main.atmosphereContainsOxygen || main.ocean) ? ", oxygen/ocean" : "",
+            parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "");
 
         return r;
     }
@@ -713,22 +707,6 @@ internal static class RadiationModel
         double ratio = Math.Min(1, body.Radius / (pos - body.position).magnitude);
 
         return (1 - Math.Sqrt(1 - ratio * ratio)) / 2;
-    }
-
-    /// <summary>
-    /// The old (d_home / d)² sunlight, only logged to check whether solarFlux already holds the atmosphere
-    /// </summary>
-    private static double DistanceSunlight(Vessel v)
-    {
-        CelestialBody home = FlightGlobals.GetHomeBody();
-        CelestialBody sun = Planetarium.fetch?.Sun;
-
-        if (home == null || sun == null || home.orbit == null || v.distanceToSun <= 0)
-            return double.NaN;
-
-        double ratio = home.orbit.semiMajorAxis / v.distanceToSun;
-
-        return ratio * ratio;
     }
 
     /// <summary>

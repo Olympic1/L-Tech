@@ -52,7 +52,7 @@ Changelog
 		Microgravity Chemistry (5 Reagents and 400 EC, about 4 hours) and Lab Centrifuge (5 ClipBoards and 500 EC, about 3 hours)
 		New Skylab experiment: Microbe Culture (in space, landed or splashed; 5 Cultures and 200 EC, about 2 Kerbin days).
 		The cultures add up the radiation they receive, also while paused; the result says the total dose and what it did (low, medium or high)
-		New resources Reagents and Cultures: in the Skylab (10 and 5) and as variants of the L-Tech tanks (same looks as ClipBoards and Seeds for now)
+		New resources Reagents and Cultures: in the Skylab (10 and 5) and as variants of the L-Tech tanks, with their own tank labels (a flask and a petri dish) and resource icons
 		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 5 LiquidFuel for it,
 		with its flow off so engines do not burn it (the Skylab still uses it)
 		A Skylab experiment pauses while the crew requirements are not met (a Kerbal on EVA) and goes on when they are back

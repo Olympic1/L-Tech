@@ -37,6 +37,7 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
 {
     private const string SCIENCE_DATA = "ScienceData";
     private const string MEASUREMENT = "RadiationMeasurement";
+    private const string EC = "ElectricCharge";
 
     // Saved with each result, so the dose is still shown when the result is reviewed later
     private const string DOSE = "radiationDose";
@@ -95,6 +96,10 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
     // A Kerbal on EVA next to the part can start a measurement
     [KSPField]
     public bool evaStart = true;
+
+    // ElectricCharge per second while measuring
+    [KSPField]
+    public float ecPerSecond = 0.1f;
 
     #endregion
 
@@ -179,7 +184,7 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
     /// </summary>
     public override string GetInfo()
     {
-        return Localizer.Format("#autoLOC_LTech_Radiation_Info");
+        return Localizer.Format("#autoLOC_LTech_Radiation_Info") + "\n" + Utils.Requires(Utils.PerSecond(EC, ecPerSecond));
     }
 
     /// <summary>
@@ -227,6 +232,14 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
         if (reason != null)
         {
             Stop(reason);
+            return;
+        }
+
+        double needed = ecPerSecond * dt;
+
+        if (needed > 0 && part.TakeResource(EC, needed) < needed * 0.99)
+        {
+            Stop(Localizer.Format("#autoLOC_LTech_Radiation_StopPower"));
             return;
         }
 
@@ -333,6 +346,12 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
             return;
         }
 
+        if (part.ResourceAvailable(EC) < ecPerSecond)
+        {
+            Message(Localizer.Format("#autoLOC_LTech_Radiation_NoPower"));
+            return;
+        }
+
         // The dose now sets the measuring time; the result is the average over all of it
         RadiationModel.Reading reading = RadiationModel.Measure(vessel);
 
@@ -357,7 +376,7 @@ public class ModuleRadiationSensor : PartModule, IScienceDataContainer
             vessel.vesselName, _bodyName, _situation, _biome.Length > 0 ? ", " + _biome : "", vessel.altitude, vessel.latitude, _duration));
         Log.Debug("Radiation at start: " + reading.detail);
 
-        Message(Localizer.Format("#autoLOC_LTech_Radiation_Started", FormatDuration(_duration)));
+        Message(Localizer.Format("#autoLOC_LTech_Radiation_Started", FormatDuration(_duration), (ecPerSecond * _duration).ToString("0.#", CultureInfo.InvariantCulture)));
         UpdateEvents();
     }
 

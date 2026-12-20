@@ -49,6 +49,7 @@ Changelog
 		Plant Growth gives a normal amount of data, like the other Skylab experiments (dataScale 10 -> 0.04)
 		Radiation sensor: measures the radiation at the vessel over time instead of at once, from 10 s in a radiation belt
 		to 10 min on a sheltered surface; the result shows the dose in rad/h and whether the vessel is inside a belt or a magnetic field
+		The radiation sensor uses 0.1 EC/s while measuring (shown under "Requires:" in the part info) and stops without power
 		A "Measuring time (%)" setting in the Radio column of the L-Tech difficulty settings, also set by the difficulty presets
 		Own radiation model: every body, also of planet packs, gets its magnetic field, radiation belts and shielding from its own data;
 		with Kerbalism installed, its radiation is used. A BODY block in Radiation.cfg can change one body

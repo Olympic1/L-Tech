@@ -80,7 +80,7 @@ public class SkylabCore : PartModule
 
         if (requiredCrew > 0 && part.protoModuleCrew.Count < requiredCrew)
         {
-            status = Localizer.Format("#autoLOC_LTech_LabCore_005", part.protoModuleCrew.Count, requiredCrew);
+            status = Localizer.Format("#autoLOC_LTech_LabCore_002", part.protoModuleCrew.Count, requiredCrew);
             return;
         }
 
@@ -89,19 +89,19 @@ public class SkylabCore : PartModule
 
         if (total < requiredLevels)
         {
-            status = Localizer.Format("#autoLOC_LTech_LabCore_013", total, requiredLevels);
+            status = Localizer.Format("#autoLOC_LTech_LabCore_006", total, requiredLevels);
             return;
         }
 
         if (Utils.CheckBoring(vessel))
-            status = Localizer.Format("#autoLOC_LTech_LabCore_006");
+            status = Localizer.Format("#autoLOC_LTech_LabCore_003");
         else
             DummyStatus();
     }
 
     protected virtual void DummyStatus()
     {
-        status = Localizer.Format("#autoLOC_LTech_LabCore_012");
+        status = Localizer.Format("#autoLOC_LTech_LabCore_005");
     }
 
     internal float GetCrewScientistTotals()
@@ -158,7 +158,7 @@ public class SkylabCore : PartModule
     public override string GetInfo()
     {
         // Made once when the parts load: the part's own values; the settings can turn them off or override them per game
-        return Localizer.Format("#autoLOC_LTech_LabCore_011", minimumCrew) + "\n" + Localizer.Format("#autoLOC_LTech_LabCore_014", minCrewScienceExp.ToString("0.#"));
+        return Localizer.Format("#autoLOC_LTech_LabCore_004", minimumCrew) + "\n" + Localizer.Format("#autoLOC_LTech_LabCore_007", minCrewScienceExp.ToString("0.#"));
     }
 
     #endregion

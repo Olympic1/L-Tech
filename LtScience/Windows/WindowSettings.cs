@@ -98,54 +98,54 @@ internal static class WindowSettings
             HighLogic.UISkin, Width,
             new DialogGUIVerticalLayout(
                 // Screenshot
-                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_004") + "</b>", true),
-                new DialogGUIToggle(() => Settings.hideUiOnScreenshot, Localizer.Format("#autoLOC_LTech_Settings_005"), b => Settings.hideUiOnScreenshot = b)
+                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_002") + "</b>", true),
+                new DialogGUIToggle(() => Settings.hideUiOnScreenshot, Localizer.Format("#autoLOC_LTech_Settings_003"), b => Settings.hideUiOnScreenshot = b)
                 {
-                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005")
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_003")
                 },
                 new DialogGUISpace(6),
 
                 // Camera: resolution in whole steps (the only sizes a screenshot can be taken at) and shutter time
-                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_006") + "</b>", true),
+                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_004") + "</b>", true),
                 new DialogGUILabel(ResolutionText, true)
                 {
-                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_007a")
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005a")
                 },
                 new DialogGUISlider(() => Settings.resolution, Settings.minResolution, Settings.maxResolution, true, Width - 20, SliderHeight, v => Settings.resolution = v)
                 {
-                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_007b")
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005b")
                 },
-                new DialogGUILabel(() => Localizer.Format("#autoLOC_LTech_Settings_008", Settings.shuttertime.ToString("0.#")), true)
+                new DialogGUILabel(() => Localizer.Format("#autoLOC_LTech_Settings_006", Settings.shuttertime.ToString("0.#")), true)
                 {
-                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_008a")
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_006a")
                 },
                 new DialogGUISlider(() => Settings.shuttertime, Settings.minShuttertime, Settings.maxShuttertime, false, Width - 20, SliderHeight, v => Settings.shuttertime = Mathf.Round(v * 10f) / 10f)
                 {
-                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_008b")
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_006b")
                 },
                 new DialogGUISpace(6),
 
                 // Skylab
-                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_013") + "</b>", true),
-                new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_012"), b => Settings.exitWarpWhenDone = b)
+                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_011") + "</b>", true),
+                new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_010"), b => Settings.exitWarpWhenDone = b)
                 {
-                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_012")
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_010")
                 },
                 new DialogGUISpace(6),
 
                 // Buttons
                 new DialogGUIHorizontalLayout(
-                    new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_009"), OnSave, false)
+                    new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_007"), OnSave, false)
+                    {
+                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_007")
+                    },
+                    new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_008"), OnCancel, false)
+                    {
+                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_008")
+                    },
+                    new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_009"), OnReset, false)
                     {
                         tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_009")
-                    },
-                    new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_010"), OnCancel, false)
-                    {
-                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_010")
-                    },
-                    new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_011"), OnReset, false)
-                    {
-                        tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_011")
                     }
                 )
             )
@@ -177,7 +177,7 @@ internal static class WindowSettings
 
     private static string ResolutionText()
     {
-        return Localizer.Format("#autoLOC_LTech_Settings_007", (100 * Settings.resolution).ToString("0"), (Settings.resolution * Screen.width).ToString("0"), (Settings.resolution * Screen.height).ToString("0"));
+        return Localizer.Format("#autoLOC_LTech_Settings_005", (100 * Settings.resolution).ToString("0"), (Settings.resolution * Screen.width).ToString("0"), (Settings.resolution * Screen.height).ToString("0"));
     }
 
     /// <summary>

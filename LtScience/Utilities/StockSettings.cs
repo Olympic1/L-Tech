@@ -39,22 +39,22 @@ public class LTech_1 : GameParameters.CustomParameterNode
     public override bool HasPresets => true;
 
     // Done as soon as the resource is there: the whole amount is used at once
-    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_007", toolTip = "#autoLOC_LTech_Stock_tt_007")]
+    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_002", toolTip = "#autoLOC_LTech_Stock_tt_002")]
     public bool instantExperiments = false;
 
     // Percentage of the normal resource use per second: 200 = twice as fast
-    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_008", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_008")]
+    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_003", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_003")]
     public int experimentSpeed = 100;
 
     // Off: the Skylab part's own crew requirements (its cfg: 3 Kerbals, 3 scientist levels). On: the two values below
     // (0 and 0 means any crew will do)
-    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_013", toolTip = "#autoLOC_LTech_Stock_tt_013")]
+    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_004", toolTip = "#autoLOC_LTech_Stock_tt_004")]
     public bool overrideRequirements = false;
 
-    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_010", minValue = 0, maxValue = 6, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_010")]
+    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_005", minValue = 0, maxValue = 6, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_005")]
     public int minimumCrew = 3;
 
-    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_011", minValue = 0, maxValue = 15, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_011")]
+    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_006", minValue = 0, maxValue = 15, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_006")]
     public int minimumScientistLevels = 3;
 
     /// <summary>
@@ -153,10 +153,10 @@ public class LTech_2 : GameParameters.CustomParameterNode
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_001", toolTip = "#autoLOC_LTech_Stock_tt_001")]
     public bool useEfficiencyMultiplier = true;
 
-    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_004")]
+    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_009")]
     public bool useKCTResearch = true;
 
-    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_005")]
+    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_010")]
     public bool useKCTDevelopment = true;
 
     /// <summary>
@@ -164,7 +164,7 @@ public class LTech_2 : GameParameters.CustomParameterNode
     /// </summary>
     public float efficiencyMultiplierAdjustment = 1f;
 
-    [GameParameters.CustomFloatParameterUI("#autoLOC_LTech_Stock_006", minValue = 10f, maxValue = 100.0f, toolTip = "#autoLOC_LTech_Stock_tt_006")]
+    [GameParameters.CustomFloatParameterUI("#autoLOC_LTech_Stock_011", minValue = 10f, maxValue = 100.0f, toolTip = "#autoLOC_LTech_Stock_tt_011")]
     public float CostAdj
     {
         get => efficiencyMultiplierAdjustment * 100;
@@ -219,13 +219,13 @@ public class LTech_3 : GameParameters.CustomParameterNode
     /// <summary>
     /// Percentage of the normal listening time; power use follows, as it is used per second
     /// </summary>
-    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_012", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_012")]
+    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_007", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_007")]
     public int listeningTime = 100;
 
     /// <summary>
     /// Percentage of the normal measuring time of the radiation sensor
     /// </summary>
-    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_014", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_014")]
+    [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_008", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_008")]
     public int measuringTime = 100;
 
     /// <summary>

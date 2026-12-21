@@ -338,7 +338,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
         _anomalyShown = anomaly;
         Log.Debug("Anomaly in view: " + vessel.mainBody.name + "-" + anomaly.SurfaceObjectName);
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_013"));
+        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_009"));
     }
 
     /// <summary>
@@ -588,7 +588,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
                 best = new PhotoShot { Situation = situation, Name = other.GetDisplayName(), Composition = composition };
         }
 
-        return best ?? new PhotoShot { Situation = situation, Name = Localizer.Format("#autoLOC_LTech_Hullcam_012") };
+        return best ?? new PhotoShot { Situation = situation, Name = Localizer.Format("#autoLOC_LTech_Hullcam_008") };
     }
 
     /// <summary>
@@ -656,7 +656,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
         if (shot.Exp == null)
         {
-            Utils.DisplayScreenMsg(shot.Composition > 0 ? Localizer.Format("#autoLOC_LTech_Hullcam_016", shot.Name, shot.Score) : Localizer.Format("#autoLOC_LTech_Hullcam_017"));
+            Utils.DisplayScreenMsg(shot.Composition > 0 ? Localizer.Format("#autoLOC_LTech_Hullcam_012", shot.Name, shot.Score) : Localizer.Format("#autoLOC_LTech_Hullcam_013"));
             return;
         }
 
@@ -678,7 +678,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
         if (reach <= have || perData <= 0)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_015", shot.Name, shot.Score));
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_011", shot.Name, shot.Score));
             return;
         }
 
@@ -690,7 +690,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         UpdateEvents();
 
         float value = ResearchAndDevelopment.GetScienceValue(data.dataAmount, subject, 1f);
-        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_004", shot.Name, shot.Score, value.ToString("0.#", CultureInfo.InvariantCulture)));
+        Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_001", shot.Name, shot.Score, value.ToString("0.#", CultureInfo.InvariantCulture)));
         ShowResult(data);
     }
 
@@ -701,7 +701,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     {
         if (usesFilm && part.RequestResource(HasFilms ? film : DefaultFilm, 1f, ResourceFlowMode.NO_FLOW) < 1)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_005"));
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_002"));
             return;
         }
 
@@ -901,14 +901,14 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
     #region KSP Events
 
-    [KSPEvent(guiActive = true, guiName = "#autoLOC_LTech_Hullcam_006")]
+    [KSPEvent(guiActive = true, guiName = "#autoLOC_LTech_Hullcam_003")]
     public void ActivateCameraEvent()
     {
         ActivateCamera();
     }
 
     // Own name: reusing the stock DeployExperiment / DeployAction names registers both versions (log: "already defined")
-    [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Hullcam_007")]
+    [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Hullcam_004")]
     public void TakePictureEvent()
     {
         BeginPic();
@@ -1004,13 +1004,13 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
 
     #region KSP Actions
 
-    [KSPAction("#autoLOC_LTech_Hullcam_006")]
+    [KSPAction("#autoLOC_LTech_Hullcam_003")]
     public void ActivateCameraAction(KSPActionParam param)
     {
         ActivateCamera();
     }
 
-    [KSPAction("#autoLOC_LTech_Hullcam_007")]
+    [KSPAction("#autoLOC_LTech_Hullcam_004")]
     public void TakePictureAction(KSPActionParam param)
     {
         BeginPic();
@@ -1109,7 +1109,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
         if (GameSettings.CAMERA_RESET.GetKeyDown() || GameSettings.CAMERA_NEXT.GetKeyDown())
             LeaveCamera();
 
-        Events["ActivateCameraEvent"].guiName = ltCamActive ? Localizer.Format("#autoLOC_LTech_Hullcam_009") : Localizer.Format("#autoLOC_LTech_Hullcam_006");
+        Events["ActivateCameraEvent"].guiName = ltCamActive ? Localizer.Format("#autoLOC_LTech_Hullcam_005") : Localizer.Format("#autoLOC_LTech_Hullcam_003");
         Events["TakePictureEvent"].guiActive = ltCamActive;
 
         if (!ltCamActive)
@@ -1260,7 +1260,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     /// </summary>
     public override string GetInfo()
     {
-        string info = $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format("#autoLOC_LTech_Camera_Experiment")}</color>\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_010") : Localizer.Format("#autoLOC_LTech_Hullcam_011"));
+        string info = $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format("#autoLOC_LTech_Camera_Experiment")}</color>\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_006") : Localizer.Format("#autoLOC_LTech_Hullcam_007"));
 
         if (HasLenses)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Lenses", string.Join(", ", LensList().Where(l => string.IsNullOrEmpty(PairText(lensUpgrades, l)))));
@@ -1815,7 +1815,7 @@ internal class HullCamera : PartModule, IScienceDataContainer, IPartCostModifier
     {
         if (xmitDataScalar <= 0)
         {
-            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_014"));
+            Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_010"));
             return;
         }
 

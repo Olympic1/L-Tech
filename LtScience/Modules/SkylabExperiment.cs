@@ -62,13 +62,13 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
     /// <summary>
     /// Part menu (PAW): the running experiment and its progress; hidden without one
     /// </summary>
-    [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_028")]
+    [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_016")]
     public string experimentStatus = string.Empty;
 
     /// <summary>
     /// Part menu (PAW): the experiment that runs next to it (the long stay)
     /// </summary>
-    [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_031")]
+    [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_019")]
     public string parallelStatus = string.Empty;
 
     private SkylabCore skylabcoreModule;
@@ -250,12 +250,12 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         double percent = experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100;
 
         if (percent >= 100)
-            return Localizer.Format("#autoLOC_LTech_Skylab_029", experiment.label);
+            return Localizer.Format("#autoLOC_LTech_Skylab_017", experiment.label);
 
         if (run.pauseReason != null)
-            return Localizer.Format("#autoLOC_LTech_Skylab_018", experiment.label, percent.ToString("F1"), run.pauseReason);
+            return Localizer.Format("#autoLOC_LTech_Skylab_011", experiment.label, percent.ToString("F1"), run.pauseReason);
 
-        return Localizer.Format("#autoLOC_LTech_Skylab_030", experiment.label, percent.ToString("F1"));
+        return Localizer.Format("#autoLOC_LTech_Skylab_018", experiment.label, percent.ToString("F1"));
     }
 
     /// <summary>
@@ -345,7 +345,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         {
             windowSkylab = gameObject.AddComponent<WindowSkylab>();
             windowSkylab.LabExp = this;
-            Events["OpenGui"].guiName = "#autoLOC_LTech_Experiment_008";
+            Events["OpenGui"].guiName = "#autoLOC_LTech_Experiment_002";
         }
         else
         {
@@ -442,7 +442,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             if (crewPaused)
             {
                 run.starvedResource = null;
-                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_024");
+                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_014");
             }
             else
             {
@@ -486,10 +486,10 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
             if (!run.pausedMsgShown)
             {
                 Log.Debug(run.activeExpid + " paused: the vessel left the situation it started in (" + key + "), now " + curExp.Key);
-                Say(Localizer.Format("#autoLOC_LTech_Experiment_009"));
+                Say(Localizer.Format("#autoLOC_LTech_Experiment_008"));
                 run.pausedMsgShown = true;
                 run.starvedResource = null;
-                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_019");
+                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_012");
             }
         }
 
@@ -511,16 +511,16 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
                 return;
 
             run.starvedResource = resource;
-            run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_020", ResourceDisplayName(resource));
+            run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_013", ResourceDisplayName(resource));
             Log.Debug(run.activeExpid + " paused: no " + resource + " available");
-            Say(Localizer.Format("#autoLOC_LTech_Experiment_010", ResourceDisplayName(resource)));
+            Say(Localizer.Format("#autoLOC_LTech_Experiment_009", ResourceDisplayName(resource)));
         }
         else if (run.starvedResource != null || run.pauseReason != null)
         {
             if (run.starvedResource != null)
             {
                 Log.Debug(run.activeExpid + " continues: " + run.starvedResource + " available again");
-                Say(Localizer.Format("#autoLOC_LTech_Experiment_011", ResourceDisplayName(run.starvedResource)));
+                Say(Localizer.Format("#autoLOC_LTech_Experiment_010", ResourceDisplayName(run.starvedResource)));
             }
 
             run.starvedResource = null;
@@ -541,7 +541,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
                 _crewPaused = true;
                 string status = skylabcoreModule != null ? skylabcoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001");
                 Log.Debug("Skylab experiments paused: crew requirements not met (" + status + ")");
-                Say(Localizer.Format("#autoLOC_LTech_Experiment_012", status));
+                Say(Localizer.Format("#autoLOC_LTech_Experiment_011", status));
             }
 
             return true;
@@ -551,7 +551,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
         {
             _crewPaused = false;
             Log.Debug("Skylab experiments continue: crew requirements met again");
-            Say(Localizer.Format("#autoLOC_LTech_Experiment_013"));
+            Say(Localizer.Format("#autoLOC_LTech_Experiment_012"));
         }
 
         return false;
@@ -655,7 +655,7 @@ public class SkylabExperiment : PartModule, IScienceDataContainer
 
             if (!Utils.CanRunExperiment(vessel, expId, ref msg))
             {
-                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_002", msg));
+                Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_003", msg));
                 Log.Debug(expId + " not started: " + msg);
 
                 return;

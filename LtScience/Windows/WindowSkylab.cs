@@ -79,7 +79,7 @@ internal class WindowSkylab : MonoBehaviour
             new DialogGUILabel(SituationText, true),
 
             // Same setting as in the L-Tech settings window; saved at once
-            new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Skylab_009"), Settings.SetExitWarpWhenDone),
+            new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Skylab_003"), Settings.SetExitWarpWhenDone),
             new DialogGUISpace(6)
         };
 
@@ -110,9 +110,9 @@ internal class WindowSkylab : MonoBehaviour
         rows.Add(new DialogGUISpace(6));
 
         // ToggleGUI destroys this component, which closes the window and resets the part menu text
-        rows.Add(new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Skylab_006"), () => LabExp.ToggleGUI(), false)
+        rows.Add(new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Skylab_020"), () => LabExp.ToggleGUI(), false)
         {
-            tooltipText = Localizer.Format("#autoLOC_LTech_Skylab_tt_006")
+            tooltipText = Localizer.Format("#autoLOC_LTech_Skylab_tt_020")
         });
 
         var dialog = new MultiOptionDialog("LTechSkylab_" + LabExp.part.flightID, "", Localizer.Format("#autoLOC_LTech_Skylab_001"), HighLogic.UISkin, Width, new DialogGUIVerticalLayout([.. rows]));
@@ -154,12 +154,12 @@ internal class WindowSkylab : MonoBehaviour
 
         string result = vesselSit switch
         {
-            ExperimentSituations.InSpaceHigh => Localizer.Format("#autoLOC_LTech_Skylab_013", labVessel.mainBody.displayName),
-            ExperimentSituations.InSpaceLow => Localizer.Format("#autoLOC_LTech_Skylab_014", labVessel.mainBody.displayName),
-            _ => Localizer.Format("#autoLOC_LTech_Skylab_015", vesselSit.displayDescription(), labVessel.mainBody.displayName)
+            ExperimentSituations.InSpaceHigh => Localizer.Format("#autoLOC_LTech_Skylab_007", labVessel.mainBody.displayName),
+            ExperimentSituations.InSpaceLow => Localizer.Format("#autoLOC_LTech_Skylab_008", labVessel.mainBody.displayName),
+            _ => Localizer.Format("#autoLOC_LTech_Skylab_009", vesselSit.displayDescription(), labVessel.mainBody.displayName)
         };
 
-        return Localizer.Format("#autoLOC_LTech_Skylab_008", result);
+        return Localizer.Format("#autoLOC_LTech_Skylab_002", result);
     }
 
     /// <summary>
@@ -212,24 +212,24 @@ internal class WindowSkylab : MonoBehaviour
             string resourceName = PartResourceLibrary.Instance.GetDefinition(e.neededResourceName)?.displayName ?? e.neededResourceName;
 
             if (e.ecRequired > 0 && e.neededResourceName != "ElectricCharge")
-                return Localizer.Format("#autoLOC_LTech_Skylab_025", e.label, e.resourceAmtRequired.ToString("0.##"), resourceName, e.ecRequired.ToString("0"), Localizer.Format(PartResourceLibrary.Instance.GetDefinition("ElectricCharge")?.abbreviation ?? "EC"));
+                return Localizer.Format("#autoLOC_LTech_Skylab_015", e.label, e.resourceAmtRequired.ToString("0.##"), resourceName, e.ecRequired.ToString("0"), Localizer.Format(PartResourceLibrary.Instance.GetDefinition("ElectricCharge")?.abbreviation ?? "EC"));
 
-            return Localizer.Format("#autoLOC_LTech_Skylab_017", e.label, e.resourceAmtRequired.ToString("0.##"), resourceName);
+            return Localizer.Format("#autoLOC_LTech_Skylab_010", e.label, e.resourceAmtRequired.ToString("0.##"), resourceName);
         }
 
         double percent = Percent(e, status);
 
         if (percent >= 100)
-            return Localizer.Format("#autoLOC_LTech_Skylab_012", e.label);
+            return Localizer.Format("#autoLOC_LTech_Skylab_006", e.label);
 
         if (_clickToCancel == e.name)
-            return Localizer.Format("#autoLOC_LTech_Skylab_010", e.label, percent.ToString("F2"));
+            return Localizer.Format("#autoLOC_LTech_Skylab_004", e.label, percent.ToString("F2"));
 
         // Paused: say why, e.g. "Grow crystals - 12.50 % (paused: no Electric Charge)"
         if (active.pauseReason != null)
-            return Localizer.Format("#autoLOC_LTech_Skylab_018", e.label, percent.ToString("F2"), active.pauseReason);
+            return Localizer.Format("#autoLOC_LTech_Skylab_011", e.label, percent.ToString("F2"), active.pauseReason);
 
-        return Localizer.Format("#autoLOC_LTech_Skylab_011", e.label, percent.ToString("F2"));
+        return Localizer.Format("#autoLOC_LTech_Skylab_005", e.label, percent.ToString("F2"));
     }
 
     /// <summary>

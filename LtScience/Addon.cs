@@ -17,9 +17,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using KSP.UI.Screens;
-using LtScience.Modules;
+using LtScience.Modules.Skylab;
 using LtScience.Utilities;
+using LtScience.Utilities.Radiation;
 using LtScience.Windows;
 using UnityEngine;
 
@@ -47,6 +49,9 @@ internal class Addon : MonoBehaviour
     #region Event Handlers
 
     // Loads the settings
+    /// <summary>
+    /// Reads the L-Tech settings file
+    /// </summary>
     internal void Awake()
     {
         try
@@ -60,6 +65,9 @@ internal class Addon : MonoBehaviour
     }
 
     // Hooks up game events and the toolbar button, and starts the background processing
+    /// <summary>
+    /// Hooks up the toolbar button, the scene and UI events and the background processing of the Skylab experiments
+    /// </summary>
     internal void Start()
     {
         try
@@ -79,7 +87,7 @@ internal class Addon : MonoBehaviour
             GameEvents.onHideUI.Add(OnHideUi);
             InitExperiments();
 
-            StartCoroutine("SlowUpdate");
+            StartCoroutine(nameof(SlowUpdate));
         }
         catch (Exception ex)
         {
@@ -103,24 +111,13 @@ internal class Addon : MonoBehaviour
         if (!_experimentsLoaded && GameDatabase.Instance != null)
         {
             _experimentsLoaded = true;
-            var allExperiment = GameDatabase.Instance.GetConfigNodes("EXPERIMENT_DEFINITION");
+            ConfigNode[] allExperiment = GameDatabase.Instance.GetConfigNodes(Experiment.EXPERIMENT_DEFINITION);
 
             foreach (ConfigNode n in allExperiment)
             {
-                if (n.HasNode("LTECH"))
+                if (n.HasNode(Experiment.LTECH))
                 {
-                    var id = "";
-                    uint biomeMask = 0, situationMask = 0;
-
-                    n.TryGetValue("id", ref id);
-                    n.TryGetValue("biomeMask", ref biomeMask);
-                    n.TryGetValue("situationMask", ref situationMask);
-
-                    ConfigNode node = n.GetNode("LTECH");
-                    Experiment data = new Experiment().Load(id, node);
-                    data.biomeMask = biomeMask;
-                    data.situationMask = situationMask;
-
+                    Experiment data = Experiment.Load(n);
                     experiments[data.name] = data;
                 }
             }
@@ -144,7 +141,7 @@ internal class Addon : MonoBehaviour
 
             GameEvents.onHideUI.Remove(OnHideUi);
             GameEvents.onShowUI.Remove(OnShowUi);
-            StopCoroutine("SlowUpdate");
+            StopCoroutine(nameof(SlowUpdate));
 
             // Handle toolbars
             GameEvents.onGUIApplicationLauncherReady.Remove(CreateToolbar);
@@ -159,6 +156,9 @@ internal class Addon : MonoBehaviour
     }
 
     // Adds the L-Tech button to the stock toolbar (Space Center and Flight); it opens the settings window
+    /// <summary>
+    /// Adds the settings button to the stock toolbar, once the toolbar is ready
+    /// </summary>
     private void CreateToolbar()
     {
         if (_appButton != null || ApplicationLauncher.Instance == null)
@@ -180,11 +180,17 @@ internal class Addon : MonoBehaviour
             _appButton.SetTrue(false);
     }
 
+    /// <summary>
+    /// The toolbar is going away (scene change): removes the button
+    /// </summary>
     private void OnAppLauncherUnreadifying(GameScenes scene)
     {
         DestroyAppIcon();
     }
 
+    /// <summary>
+    /// Removes the settings button from the toolbar
+    /// </summary>
     private static void DestroyAppIcon()
     {
         if (_appButton != null && ApplicationLauncher.Instance != null)
@@ -193,11 +199,17 @@ internal class Addon : MonoBehaviour
         _appButton = null;
     }
 
+    /// <summary>
+    /// The toolbar button was switched on: opens the settings window
+    /// </summary>
     private static void OnAppButtonTrue()
     {
         SetSettingsWindow(true);
     }
 
+    /// <summary>
+    /// The toolbar button was switched off: closes the settings window
+    /// </summary>
     private static void OnAppButtonFalse()
     {
         SetSettingsWindow(false);
@@ -207,7 +219,7 @@ internal class Addon : MonoBehaviour
     /// Shows or hides the settings window and swaps the button icon.
     /// Closing with the button reverts unsaved changes, as the window's Cancel does.
     /// </summary>
-    /// <param name="show"></param>
+    /// <param name="show">True to show the window</param>
     private static void SetSettingsWindow(bool show)
     {
         if (show)
@@ -218,6 +230,9 @@ internal class Addon : MonoBehaviour
         SetIcon(show);
     }
 
+    /// <summary>
+    /// The button icon for an open (on) or closed settings window
+    /// </summary>
     private static void SetIcon(bool on)
     {
         _appButton?.SetTexture(on ? _iconOn : _iconOff);
@@ -245,6 +260,9 @@ internal class Addon : MonoBehaviour
     /// </summary>
     private int _lastSkylabVesselCount = -1;
 
+    /// <summary>
+    /// Collects the unloaded vessels that have a Skylab experiment part
+    /// </summary>
     private void FindVesselsWithSkylab()
     {
         vesselsWithSkylab.Clear();
@@ -259,7 +277,7 @@ internal class Addon : MonoBehaviour
 
             foreach (ProtoPartSnapshot t in v.protoVessel.protoPartSnapshots)
             {
-                if (t.FindModule("SkylabExperiment") != null)
+                if (t.FindModule(nameof(SkylabExperiment)) != null)
                 {
                     vesselsWithSkylab.Add(v);
                     break;
@@ -268,6 +286,9 @@ internal class Addon : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Every few seconds: progresses the experiments of the Skylabs on unloaded vessels
+    /// </summary>
     private IEnumerator SlowUpdate()
     {
         while (true)
@@ -307,7 +328,7 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// Advances every active experiment in the vessel's Skylab parts, working on the saved snapshot
     /// </summary>
-    /// <param name="v"></param>
+    /// <param name="v">An unloaded vessel with a Skylab</param>
     private static void ProcessUnloadedVessel(Vessel v)
     {
         double now = Planetarium.GetUniversalTime();
@@ -315,7 +336,7 @@ internal class Addon : MonoBehaviour
 
         foreach (ProtoPartSnapshot ppsSkylab in v.protoVessel.protoPartSnapshots)
         {
-            ProtoPartModuleSnapshot pms = ppsSkylab.FindModule("SkylabExperiment");
+            ProtoPartModuleSnapshot pms = ppsSkylab.FindModule(nameof(SkylabExperiment));
 
             if (pms == null)
                 continue;
@@ -329,7 +350,7 @@ internal class Addon : MonoBehaviour
 
                 // Unloaded vessels keep the biome they had; only body and situation can change
                 // In space low and high count as one (see SituationAsStarted)
-                var current = new ActiveExperiment(data.expId, v.mainBody.bodyName, ActiveExperiment.SituationAsStarted(data.expId, situation, data.vesselSit), data.biome);
+                ActiveExperiment current = new(data.expId, v.mainBody.bodyName, ActiveExperiment.SituationAsStarted(data.expId, situation, data.vesselSit), data.biome);
 
                 if (current.KeyUnpacked(data.expId) == data.key && data.processedResource < experiment.resourceAmtRequired)
                 {
@@ -351,7 +372,7 @@ internal class Addon : MonoBehaviour
                     }
 
                     data.processedResource += amtNeeded - remaining;
-                    Log.Debug("Background " + v.vesselName + ", " + data.expId + ": " + data.processedResource.ToString("0.###") + " of " + experiment.resourceAmtRequired + " " + experiment.neededResourceName);
+                    Log.Debug("Background " + v.vesselName + ", " + data.expId + ": " + data.processedResource.ToString("0.###", CultureInfo.InvariantCulture) + " of " + experiment.resourceAmtRequired + " " + experiment.neededResourceName);
                 }
 
                 // Microbe cultures keep receiving radiation while they are aboard, also while the experiment is paused
@@ -368,7 +389,11 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// Takes up to <paramref name="amount"/> of a resource from a part snapshot; returns what is still missing.
     /// </summary>
+    /// <param name="pps">The part snapshot</param>
+    /// <param name="resourceName">The resource</param>
+    /// <param name="amount">The amount wanted</param>
     /// <param name="ownPart">The Skylab itself: it also uses its own tank when the flow is off, as in flight</param>
+    /// <returns>The amount it could not take</returns>
     private static double DrainResource(ProtoPartSnapshot pps, string resourceName, double amount, bool ownPart = false)
     {
         foreach (ProtoPartResourceSnapshot resource in pps.resources)
@@ -390,7 +415,7 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// Save settings on scene changes
     /// </summary>
-    /// <param name="requestedScene"></param>
+    /// <param name="requestedScene">The scene that loads next</param>
     private void OnGameSceneLoadRequested(GameScenes requestedScene)
     {
         Settings.SaveSettings();
@@ -400,7 +425,7 @@ internal class Addon : MonoBehaviour
     /// Closes the settings window before the scene changes; unsaved changes are dropped.
     /// Skylab windows belong to their part and close with it.
     /// </summary>
-    /// <param name="sceneData"></param>
+    /// <param name="sceneData">The scene it comes from and goes to</param>
     private void OnGameSceneSwitchRequested(GameEvents.FromToAction<GameScenes, GameScenes> sceneData)
     {
         WindowSettings.Close();
@@ -415,6 +440,9 @@ internal class Addon : MonoBehaviour
         WindowSettings.SetVisible(true);
     }
 
+    /// <summary>
+    /// F2 hides the UI: also the settings window
+    /// </summary>
     private void OnHideUi()
     {
         WindowSettings.SetVisible(false);

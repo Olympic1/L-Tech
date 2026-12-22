@@ -14,7 +14,6 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
-using System.Collections;
 using System.Reflection;
 using KSP.Localization;
 
@@ -27,7 +26,7 @@ namespace LtScience.Utilities;
 /// Stock settings for mods (KSP 1.2+): every CustomParameterNode with the same Section is one column of that tab, ordered by SectionOrder, with Title as its heading.
 /// 
 /// Access the current game's L-Tech parameters:
-/// <code>var lTechSettings = HighLogic.CurrentGame.Parameters.CustomParams&lt;LTech_1&gt;();</code>
+/// <code>LTech_1 lTechSettings = HighLogic.CurrentGame.Parameters.CustomParams&lt;LTech_1&gt;();</code>
 /// </summary>
 public class LTech_1 : GameParameters.CustomParameterNode
 {
@@ -46,8 +45,8 @@ public class LTech_1 : GameParameters.CustomParameterNode
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_003", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_003")]
     public int experimentSpeed = 100;
 
-    // Off: the Skylab part's own crew requirements (its cfg: 3 Kerbals, 3 scientist levels). On: the two values below
-    // (0 and 0 means any crew will do)
+    // Off: the Skylab part's own crew requirements (its cfg: 3 Kerbals, 3 scientist levels).
+    // On: the two values below
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_004", toolTip = "#autoLOC_LTech_Stock_tt_004")]
     public bool overrideRequirements = false;
 
@@ -61,7 +60,7 @@ public class LTech_1 : GameParameters.CustomParameterNode
     /// Values for the difficulty chosen for a new game. The speed follows the steps of the stock Science Rewards (2 / 1 / 0.9 / 0.6).
     /// Normal and Moderate keep the Skylab's own crew requirements; Easy needs fewer Kerbals and levels, Hard needs more experience.
     /// </summary>
-    /// <param name="preset"></param>
+    /// <param name="preset">The chosen difficulty</param>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
     {
         // Custom keeps whatever the player set
@@ -102,17 +101,12 @@ public class LTech_1 : GameParameters.CustomParameterNode
         }
     }
 
-    public override bool Enabled(MemberInfo member, GameParameters parameters)
-    {
-        return true;
-    }
-
     /// <summary>
-    /// The speed does not matter with instant experiments; the crew values only with custom crew requirements
+    /// The speed does not matter with instant experiments; the crew values only with custom crew requirements.
     /// </summary>
-    /// <param name="member"></param>
-    /// <param name="parameters"></param>
-    /// <returns></returns>
+    /// <param name="member">The setting</param>
+    /// <param name="parameters">The settings as edited in the window</param>
+    /// <returns>True when the player can change it</returns>
     public override bool Interactible(MemberInfo member, GameParameters parameters)
     {
         // The settings window edits a copy: read the switches from there, not from this node (it only changes on Accept)
@@ -130,15 +124,11 @@ public class LTech_1 : GameParameters.CustomParameterNode
     /// The current game's Skylab settings, or null outside a game (part loading).
     /// </summary>
     internal static LTech_1 Current => HighLogic.CurrentGame?.Parameters.CustomParams<LTech_1>();
-
-    public override IList ValidValues(MemberInfo member)
-    {
-        return null;
-    }
 }
 
 /// <summary>
-/// Column "Kerbal Construction Time" of the L-Tech tab: whether and how KCT's research and development points speed up Skylab experiments. Hidden when KCT is not installed.
+/// Column "Kerbal Construction Time" of the L-Tech tab: whether and how KCT's research and development points speed up Skylab experiments.
+/// Hidden when KCT is not installed.
 /// </summary>
 public class LTech_2 : GameParameters.CustomParameterNode
 {
@@ -160,10 +150,13 @@ public class LTech_2 : GameParameters.CustomParameterNode
     public bool useKCTDevelopment = true;
 
     /// <summary>
-    /// Stored as a fraction; the settings screen shows and edits it as a percentage through CostAdj
+    /// Stored as a fraction; the settings screen shows and edits it as a percentage through CostAdj.
     /// </summary>
     public float efficiencyMultiplierAdjustment = 1f;
 
+    /// <summary>
+    /// The efficiency multiplier adjustment as a percentage, for the slider.
+    /// </summary>
     [GameParameters.CustomFloatParameterUI("#autoLOC_LTech_Stock_011", minValue = 10f, maxValue = 100.0f, toolTip = "#autoLOC_LTech_Stock_tt_011")]
     public float CostAdj
     {
@@ -171,41 +164,39 @@ public class LTech_2 : GameParameters.CustomParameterNode
         set => efficiencyMultiplierAdjustment = value / 100.0f;
     }
 
+    /// <summary>
+    /// The KCT options are the same for every difficulty: nothing to set.
+    /// </summary>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
     {
     }
 
     /// <summary>
-    /// Without KCT none of these options do anything: hide them
+    /// Without KCT none of these options do anything: hide them.
     /// </summary>
-    /// <param name="member"></param>
-    /// <param name="parameters"></param>
-    /// <returns></returns>
+    /// <param name="member">The setting</param>
+    /// <param name="parameters">The settings as edited in the window</param>
+    /// <returns>True when the setting is shown</returns>
     public override bool Enabled(MemberInfo member, GameParameters parameters)
     {
         return KCT_Interface.HasKCT;
     }
 
     /// <summary>
-    /// The details only matter while the multiplier is used
+    /// The details only matter while the multiplier is used.
     /// </summary>
-    /// <param name="member"></param>
-    /// <param name="parameters"></param>
-    /// <returns></returns>
+    /// <param name="member">The setting</param>
+    /// <param name="parameters">The settings as edited in the window</param>
+    /// <returns>True when the player can change it</returns>
     public override bool Interactible(MemberInfo member, GameParameters parameters)
     {
         // The settings window edits a copy: read the switch from there, not from this node (it only changes on Accept)
         return member.Name == nameof(useEfficiencyMultiplier) || parameters.CustomParams<LTech_2>().useEfficiencyMultiplier;
     }
-
-    public override IList ValidValues(MemberInfo member)
-    {
-        return null;
-    }
 }
 
 /// <summary>
-/// Column "Radio" of the L-Tech tab: how long listening takes with the radio parts, and measuring with the radiation sensor.
+/// Column "Radio and radiation" of the L-Tech tab: how long listening takes with the radio parts, and measuring with the radiation sensor.
 /// </summary>
 public class LTech_3 : GameParameters.CustomParameterNode
 {
@@ -217,22 +208,22 @@ public class LTech_3 : GameParameters.CustomParameterNode
     public override bool HasPresets => true;
 
     /// <summary>
-    /// Percentage of the normal listening time; power use follows, as it is used per second
+    /// Percentage of the normal listening time; power use follows, as it is used per second.
     /// </summary>
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_007", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_007")]
     public int listeningTime = 100;
 
     /// <summary>
-    /// Percentage of the normal measuring time of the radiation sensor
+    /// Percentage of the normal measuring time of the radiation sensor.
     /// </summary>
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_008", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_008")]
     public int measuringTime = 100;
 
     /// <summary>
     /// Values for the difficulty chosen for a new game: shorter listening (and less power) and measuring on Easy, longer on Moderate and Hard,
-    /// roughly the inverse of the stock Science Rewards steps (2 / 1 / 0.9 / 0.6)
+    /// roughly the inverse of the stock Science Rewards steps (2 / 1 / 0.9 / 0.6).
     /// </summary>
-    /// <param name="preset"></param>
+    /// <param name="preset">The chosen difficulty</param>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
     {
         if (preset == GameParameters.Preset.Custom)
@@ -247,21 +238,6 @@ public class LTech_3 : GameParameters.CustomParameterNode
         };
 
         measuringTime = listeningTime;
-    }
-
-    public override bool Enabled(MemberInfo member, GameParameters parameters)
-    {
-        return true;
-    }
-
-    public override bool Interactible(MemberInfo member, GameParameters parameters)
-    {
-        return true;
-    }
-
-    public override IList ValidValues(MemberInfo member)
-    {
-        return null;
     }
 
     /// <summary>

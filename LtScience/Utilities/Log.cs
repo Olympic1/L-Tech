@@ -20,17 +20,17 @@ namespace LtScience.Utilities;
 
 /// <summary>
 /// Minimal logger writing to KSP.log / Player.log with an [L-Tech] prefix.
-/// Release builds only log warnings and errors (and the few Info lines worth having in a player's log);
-/// Debug lines are compiled into Debug builds only, so they can be as detailed as testing needs.
+/// Release builds only log warnings and errors (and the few info lines worth having in a player's log);
+/// the Debug lines are compiled into Debug builds only.
 /// </summary>
 internal static class Log
 {
     private const string Prefix = "[L-Tech] ";
 
     /// <summary>
-    /// Detail for testing and debugging; the calls are removed from Release builds
+    /// Detail for testing and debugging; the calls are removed from Release builds.
     /// </summary>
-    /// <param name="message"></param>
+    /// <param name="message">The text to log</param>
     [Conditional("DEBUG")]
     internal static void Debug(string message)
     {
@@ -38,19 +38,25 @@ internal static class Log
     }
 
     /// <summary>
-    /// Always logged, also in Release builds: keep it to rare, useful lines
+    /// Always logged, also in Release builds: keep it to rare, useful lines.
     /// </summary>
-    /// <param name="message"></param>
+    /// <param name="message">The text to log</param>
     internal static void Info(string message)
     {
         UnityEngine.Debug.Log(Prefix + message);
     }
 
+    /// <summary>
+    /// Logs a warning, always.
+    /// </summary>
     internal static void Warning(string message)
     {
         UnityEngine.Debug.LogWarning(Prefix + message);
     }
 
+    /// <summary>
+    /// Logs an error, always.
+    /// </summary>
     internal static void Error(string message)
     {
         UnityEngine.Debug.LogError(Prefix + message);

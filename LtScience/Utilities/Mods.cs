@@ -26,17 +26,17 @@ internal static class Mods
     /// <summary>
     /// Finds a type in a loaded plugin assembly, or null when that mod is not installed.
     /// </summary>
-    internal static Type FindType(string assemblyName, string typeName)
+    internal static Type FindType(string assemblyName, string className)
     {
-        foreach (AssemblyLoader.LoadedAssembly a in AssemblyLoader.loadedAssemblies)
+        foreach (AssemblyLoader.LoadedAssembly modDll in AssemblyLoader.loadedAssemblies)
         {
-            if (a.name != assemblyName)
+            if (modDll.name != assemblyName)
                 continue;
 
-            Type t = a.assembly.GetType(typeName, false);
+            Type modClass = modDll.assembly.GetType(className, false);
 
-            if (t != null)
-                return t;
+            if (modClass != null)
+                return modClass;
         }
 
         return null;

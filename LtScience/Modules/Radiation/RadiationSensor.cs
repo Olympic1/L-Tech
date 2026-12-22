@@ -1,0 +1,284 @@
+/*
+ * L-Tech Scientific Industries Continued
+ * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ * Copyright © 2016-2026, Jonathan Bayer (linuxgurugamer)
+ *
+ * Kerbal Space Program is Copyright © 2011-2022 Squad. See https://kerbalspaceprogram.com/.
+ * This project is in no way associated with nor endorsed by Squad.
+ *
+ * This file is part of Olympic1's L-Tech (Continued). Original author of L-Tech is 'ludsoe' on the KSP Forums.
+ * This file was not part of the original L-Tech but was written by Arne Peirs.
+ * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ *
+ * Continues to be licensed under the MIT License.
+ * See <https://opensource.org/licenses/MIT> for full details.
+ */
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using KSP.Localization;
+using LtScience.Utilities;
+using LtScience.Utilities.Radiation;
+
+namespace LtScience.Modules.Radiation;
+
+/// <summary>
+/// Radiation sensor. Measuring takes time: weak radiation longer than strong (RadiationModel.MeasureTime).
+/// The result is the average dose over the whole measurement; it is stored in the part as science data,
+/// like a science container, and shown in the result dialog below the experiment's own text.
+/// </summary>
+/// <remarks>
+/// Flow: Measure (button, action group or a Kerbal on EVA) checks the situation and sets the measuring time from the current dose.
+/// While measuring, FixedUpdate adds up dose x time. Leaving the body, situation or biome stops it.
+/// A running measurement and the stored results are saved in OnSave and restored in OnLoad, like the radio.
+/// </remarks>
+public partial class ModuleRadiationSensor : ScienceDataModule
+{
+    private const string MEASUREMENT = "RadiationMeasurement";
+    private const string BODY = "body";
+    private const string BIOME = "biome";
+    private const string SITUATION = "situation";
+    private const string PROGRESS = "progress";
+    private const string DURATION = "duration";
+    private const string LAST_DOSE = "lastDose";
+    private const string DOSE_SUM = "doseSum";
+
+    // Saved with each result, so the dose is still shown when the result is reviewed later
+    private const string DOSE = "radiationDose";
+    private const string ZONE = "radiationZone";
+
+    private readonly Dictionary<ScienceData, RadiationNote> _notes = [];
+
+    // Running measurement; _measuring false = idle. Saved in OnSave, so it continues after a save or vessel switch.
+    private bool _measuring;
+    private double _progress;           // s measured so far
+    private double _duration;           // s needed
+    private double _doseSum;            // rad/h x s, divided by _progress at the end
+    private string _bodyName = string.Empty;
+    private ExperimentSituations _situation;
+    private string _biome = string.Empty;   // empty when the biome doesn't matter in this situation
+
+    private double _lastUT;             // universal time of the last FixedUpdate
+    private double _nextLog;            // universal time of the next sample in the log
+    private double _lastDose = -1;      // result of the last finished measurement, rad/h (-1 = none yet)
+
+    // Line in the part menu: ready, progress, or the last result
+    [KSPField(guiActive = true, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radiation_Status")]
+    public string status = string.Empty;
+
+    #region Config
+
+    // Experiment the results are stored for
+    [KSPField]
+    public string experimentID = "radiationScan";
+
+    // Share of the science value a transmission gives
+    [KSPField]
+    public float xmitDataScalar = 1f;
+
+    // A Kerbal on EVA next to the part can start a measurement
+    [KSPField]
+    public bool evaStart = true;
+
+    // ElectricCharge per second while measuring
+    [KSPField]
+    public float ecPerSecond = 0.1f;
+
+    #endregion
+
+    #region Part module
+
+    /// <summary>
+    /// Starts counting time from now (time unloaded does not count) and sets up the part menu
+    /// </summary>
+    public override void OnStart(StartState state)
+    {
+        // Time while the vessel was not loaded does not count, like the radio
+        _lastUT = Planetarium.GetUniversalTime();
+        UpdateEvents();
+
+        if (HighLogic.LoadedSceneIsFlight)
+            Log.Debug(FormattableString.Invariant($"Radiation sensor {part.partInfo?.title} on {vessel?.vesselName}: started, measuring {_measuring} ({_progress:0}/{_duration:0} s), {_storedData.Count} result(s), model: {(RadiationModel.UsesKerbalism ? "Kerbalism" : "L-Tech")}"));
+    }
+
+    /// <summary>
+    /// Saves the stored results with their notes, the last dose and a running measurement
+    /// </summary>
+    public override void OnSave(ConfigNode node)
+    {
+        foreach (ScienceData data in _storedData)
+        {
+            ConfigNode dataNode = node.AddNode(SCIENCE_DATA);
+            data.Save(dataNode);
+
+            if (_notes.TryGetValue(data, out RadiationNote note))
+            {
+                dataNode.AddValue(DOSE, note.dose.ToString("R", CultureInfo.InvariantCulture));
+                dataNode.AddValue(ZONE, note.zone.ToString());
+            }
+        }
+
+        node.AddValue(LAST_DOSE, _lastDose.ToString("R", CultureInfo.InvariantCulture));
+
+        if (_measuring)
+        {
+            ConfigNode m = node.AddNode(MEASUREMENT);
+            m.AddValue(PROGRESS, _progress.ToString("R", CultureInfo.InvariantCulture));
+            m.AddValue(DURATION, _duration.ToString("R", CultureInfo.InvariantCulture));
+            m.AddValue(DOSE_SUM, _doseSum.ToString("R", CultureInfo.InvariantCulture));
+            m.AddValue(BODY, _bodyName);
+            m.AddValue(SITUATION, _situation.ToString());
+            m.AddValue(BIOME, _biome);
+        }
+    }
+
+    /// <summary>
+    /// Reads the stored results with their notes, the last dose and a running measurement
+    /// </summary>
+    public override void OnLoad(ConfigNode node)
+    {
+        _storedData.Clear();
+        _notes.Clear();
+
+        foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
+        {
+            ScienceData data = new(dataNode);
+            _storedData.Add(data);
+
+            RadiationNote note = new();
+
+            if (dataNode.TryGetValue(DOSE, ref note.dose))
+            {
+                dataNode.TryGetEnum(ZONE, ref note.zone, RadiationZone.None);
+                _notes[data] = note;
+            }
+        }
+
+        node.TryGetValue(LAST_DOSE, ref _lastDose);
+
+        _measuring = false;
+        ConfigNode m = node.GetNode(MEASUREMENT);
+
+        if (m != null)
+        {
+            _measuring = true;
+            m.TryGetValue(PROGRESS, ref _progress);
+            m.TryGetValue(DURATION, ref _duration);
+            m.TryGetValue(DOSE_SUM, ref _doseSum);
+            m.TryGetValue(BODY, ref _bodyName);
+            m.TryGetEnum(SITUATION, ref _situation, ExperimentSituations.InSpaceHigh);
+            m.TryGetValue(BIOME, ref _biome);
+        }
+    }
+
+    /// <summary>
+    /// Text in the part's info in the editor
+    /// </summary>
+    public override string GetInfo()
+    {
+        return Localizer.Format("#autoLOC_LTech_Radiation_Info") + "\n" + Utils.Requires(Utils.EcPerSecond(Utils.EC, ecPerSecond));
+    }
+
+    /// <summary>
+    /// Part menu: only the actions that make sense right now
+    /// </summary>
+    private void UpdateEvents()
+    {
+        Events[nameof(MeasureEvent)].guiActive = !_measuring;
+        Events[nameof(MeasureExternalEvent)].active = !_measuring && evaStart;
+        Events[nameof(StopEvent)].active = _measuring;
+        Events[nameof(ReviewDataEvent)].active = _storedData.Count > 0;
+        Events[nameof(EvaCollect)].active = _storedData.Count > 0;
+    }
+
+    /// <summary>
+    /// Keeps the part menu and its status line up to date
+    /// </summary>
+    public void Update()
+    {
+        if (!HighLogic.LoadedSceneIsFlight)
+            return;
+
+        UpdateEvents();
+
+        // The status line is only seen in the part menu: no new text every frame while it is closed
+        if (part.PartActionWindow == null)
+            return;
+
+        if (_measuring)
+            status = Localizer.Format("#autoLOC_LTech_Radiation_Measuring", Utils.FormatDuration(Math.Max(0, _duration - _progress)));
+        else
+            status = _lastDose >= 0 ? Localizer.Format("#autoLOC_LTech_Radiation_Last", FormatDose(_lastDose)) : Localizer.Format("#autoLOC_LTech_Radiation_Idle");
+    }
+
+    /// <summary>
+    /// Advances the measurement by the game time since the last update (so time warp counts), sampling the dose
+    /// </summary>
+    public void FixedUpdate()
+    {
+        if (!HighLogic.LoadedSceneIsFlight || vessel == null)
+            return;
+
+        double now = Planetarium.GetUniversalTime();
+        double dt = now - _lastUT;
+        _lastUT = now;
+
+        if (!_measuring || dt <= 0)
+            return;
+
+        string reason = LeftMeasuringPlace();
+
+        if (reason != null)
+        {
+            Stop(reason);
+            return;
+        }
+
+        double needed = ecPerSecond * dt;
+
+        if (needed > 0 && part.TakeResource(Utils.EC, needed) < needed * 0.99)
+        {
+            Stop(Localizer.Format("#autoLOC_LTech_Radiation_StopPower"));
+            return;
+        }
+
+        RadiationReading reading = RadiationModel.Measure(vessel);
+
+        _doseSum += reading.dose * dt;
+        _progress += dt;
+
+        if (now >= _nextLog)
+        {
+            _nextLog = now + 10;
+            Log.Debug(string.Format(CultureInfo.InvariantCulture, "Radiation sample at {0:0} m, {1:0.#}/{2:0} s: {3}",
+                vessel.altitude, _progress, _duration, reading.detail));
+        }
+
+        if (_progress >= _duration)
+            Complete(reading);
+    }
+
+    #endregion
+
+    #region Results
+
+    /// <summary>
+    /// The dose and the zone of the measurement, under the result
+    /// </summary>
+    protected override string ResultText(ScienceData data)
+    {
+        return _notes.TryGetValue(data, out RadiationNote note) ? NoteText(note) : null;
+    }
+
+    /// <summary>
+    /// Forgets the note of a result that left the part
+    /// </summary>
+    protected override void StoredDataChanged(ScienceData removed)
+    {
+        if (removed != null)
+            _notes.Remove(removed);
+    }
+
+    #endregion
+}

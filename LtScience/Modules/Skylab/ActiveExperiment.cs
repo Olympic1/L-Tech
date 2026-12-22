@@ -16,7 +16,7 @@
 
 using static LtScience.Addon;
 
-namespace LtScience.Modules;
+namespace LtScience.Modules.Skylab;
 
 /// <summary>
 /// An experiment that is running in a Skylab, with the body, situation and biome it was started in.
@@ -42,6 +42,9 @@ internal class ActiveExperiment
     // Universal time of its last update
     internal double lastUpdateTime;
 
+    /// <summary>
+    /// A running experiment, started at this body, in this situation and biome
+    /// </summary>
     internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit)
     {
         activeExpid = expId;
@@ -55,8 +58,8 @@ internal class ActiveExperiment
     /// <summary>
     /// Share of the science value a transmission gives: the experiment's own, else the stock default
     /// </summary>
-    /// <param name="expId"></param>
-    /// <returns></returns>
+    /// <param name="expId">The experiment id</param>
+    /// <returns>The share, 0 to 1</returns>
     internal static float XmitDataScalar(string expId)
     {
         return experiments.TryGetValue(expId, out Experiment e) && e.xmitDataScalar > 0 ? e.xmitDataScalar : 0.5f;
@@ -66,7 +69,7 @@ internal class ActiveExperiment
     /// Identifies where an experiment runs: experiment, body, situation and (only when the experiment's biomeMask makes the biome relevant in this situation) biome.
     /// Returns null when the experiment cannot run in this situation at all.
     /// </summary>
-    /// <param name="expId"></param>
+    /// <param name="expId">The experiment id</param>
     public string KeyUnpacked(string expId)
     {
         InitExperiments();
@@ -74,7 +77,7 @@ internal class ActiveExperiment
         if (!experiments.TryGetValue(expId, out Experiment e))
             return null;
 
-        var sit = "";
+        string sit = "";
 
         if (e.situationMask > 0)
         {
@@ -92,8 +95,8 @@ internal class ActiveExperiment
     /// <summary>
     /// True for in space low and in space high
     /// </summary>
-    /// <param name="sit"></param>
-    /// <returns></returns>
+    /// <param name="sit">A situation</param>
+    /// <returns>True in space</returns>
     internal static bool IsSpace(ExperimentSituations sit)
     {
         return sit is ExperimentSituations.InSpaceLow or ExperimentSituations.InSpaceHigh;
@@ -104,10 +107,10 @@ internal class ActiveExperiment
     /// so crossing that boundary (an elliptical orbit, on the way out) does not pause it; it keeps the situation it started in.
     /// Only when the experiment may also run in the current situation.
     /// </summary>
-    /// <param name="expId"></param>
-    /// <param name="current"></param>
-    /// <param name="started"></param>
-    /// <returns></returns>
+    /// <param name="expId">The experiment id</param>
+    /// <param name="current">The vessel's situation now</param>
+    /// <param name="started">The situation the experiment started in</param>
+    /// <returns>The situation the experiment counts as running in</returns>
     internal static ExperimentSituations SituationAsStarted(string expId, ExperimentSituations current, ExperimentSituations started)
     {
         if (current == started || !IsSpace(current) || !IsSpace(started))
@@ -121,6 +124,9 @@ internal class ActiveExperiment
         return started;
     }
 
+    /// <summary>
+    /// Whether the biome matters for this experiment in this situation
+    /// </summary>
     internal static bool IsBiomeRelevant(string expId, ExperimentSituations sit)
     {
         return experiments.TryGetValue(expId, out Experiment e) && (e.biomeMask & (uint)sit) != 0;

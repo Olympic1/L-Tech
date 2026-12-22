@@ -4,13 +4,14 @@
  *
  * Original is (C) Copyright Majiir.
  * CC0 Public Domain (http://creativecommons.org/publicdomain/zero/1.0/)
- * http://forum.kerbalspaceprogram.com/threads/65395-CompatibilityChecker-Discussion-Thread?p=899895&viewfull=1#post899895
+ * https://forum.kerbalspaceprogram.com/topic/59388-compatibilitychecker-discussion-thread/
  *
  * This file has been modified extensively and is released under the same license.
  */
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using KSP.Localization;
@@ -30,11 +31,14 @@ internal class InstallChecker : MonoBehaviour
     private const string FOLDERNAME = "LTech";
     private const string EXPECTEDPATH = FOLDERNAME + "/Plugins";
 
+    /// <summary>
+    /// Warns when this DLL is loaded from another folder than GameData/LTech/Plugins (a wrong or double install).
+    /// </summary>
     protected void Start()
     {
         // This DLL anywhere else than the expected folder; also catches duplicate copies, since only one can be in the right place
-        string asmName = Assembly.GetExecutingAssembly().GetName().Name;
-        var badAssemblies = AssemblyLoader.loadedAssemblies.Where(a => a.assembly.GetName().Name == asmName && a.url != EXPECTEDPATH).ToList();
+        string dllName = Assembly.GetExecutingAssembly().GetName().Name;
+        List<AssemblyLoader.LoadedAssembly> badAssemblies = [.. AssemblyLoader.loadedAssemblies.Where(a => a.assembly.GetName().Name == dllName && a.url != EXPECTEDPATH)];
 
         if (badAssemblies.Count == 0)
             return;

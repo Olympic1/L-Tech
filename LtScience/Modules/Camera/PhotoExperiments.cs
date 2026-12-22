@@ -21,7 +21,7 @@ using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
 
-namespace LtScience.Modules;
+namespace LtScience.Modules.Camera;
 
 /// <summary>
 /// One photo experiment per celestial body ("photo-body-Mun", titled "Photo of Mun"), copied from the photo-body definition once the bodies exist.
@@ -33,13 +33,22 @@ internal class PhotoExperiments : MonoBehaviour
 {
     internal const string BodyPrefix = "photo-body-";
     private const string Template = "photo-body";
+    private const string EXPERIMENT_DEFINITION = "EXPERIMENT_DEFINITION";
+    private const string ID = "id";
+    private const string TITLE = "title";
     private static bool _registered;
 
+    /// <summary>
+    /// Registers the photo experiments once the game is loaded
+    /// </summary>
     private void Start()
     {
         Register();
     }
 
+    /// <summary>
+    /// The photo experiment of a body ("Photo of ...")
+    /// </summary>
     internal static ScienceExperiment ForBody(CelestialBody body)
     {
         Register();
@@ -47,13 +56,16 @@ internal class PhotoExperiments : MonoBehaviour
         return ResearchAndDevelopment.GetExperiment(BodyPrefix + body.name);
     }
 
+    /// <summary>
+    /// Makes a photo experiment for every body from the template, once
+    /// </summary>
     private static void Register()
     {
         if (_registered || FlightGlobals.Bodies == null || FlightGlobals.Bodies.Count == 0)
             return;
 
         _registered = true;
-        ConfigNode template = GameDatabase.Instance.GetConfigNodes("EXPERIMENT_DEFINITION").FirstOrDefault(n => n.GetValue("id") == Template);
+        ConfigNode template = GameDatabase.Instance.GetConfigNodes(EXPERIMENT_DEFINITION).FirstOrDefault(n => n.GetValue(ID) == Template);
 
         if (template == null)
         {
@@ -78,8 +90,8 @@ internal class PhotoExperiments : MonoBehaviour
                 continue;
 
             ConfigNode node = template.CreateCopy();
-            node.SetValue("id", id);
-            node.SetValue("title", Localizer.Format("#autoLOC_LTech_Photo_Body_Title", body.displayName.LocalizeRemoveGender()));
+            node.SetValue(ID, id);
+            node.SetValue(TITLE, Localizer.Format("#autoLOC_LTech_Photo_Body_Title", body.displayName.LocalizeRemoveGender()));
 
             ScienceExperiment exp = new();
             exp.Load(node);

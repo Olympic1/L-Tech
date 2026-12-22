@@ -23,30 +23,36 @@ namespace LtScience.Utilities;
 /// Keeps the hidden L-Tech parts out of every filter of the editor's part list.
 /// </summary>
 /// <remarks>
-/// TechHidden and "category = none" only hide a part from the tech tree and the category filters:
-/// searching or filtering by manufacturer, module or tech still lists it. The hidden parts are only kept so saved craft and vessels still load.
+/// TechHidden and "category = none" only hide a part from the tech tree and the category filters: searching or filtering by manufacturer, module or tech still lists it.
+/// The hidden parts are only kept so saved craft and vessels still load.
 /// </remarks>
 [KSPAddon(KSPAddon.Startup.EditorAny, false)]
 internal class HiddenParts : MonoBehaviour
 {
     private const string FilterId = "LTech_HiddenParts";
 
+    /// <summary>
+    /// Adds the filter that hides the hidden L-Tech parts from the editor part list, also from the search.
+    /// </summary>
     private void Start()
     {
         if (EditorPartList.Instance == null)
             return;
 
-        EditorPartList.Instance.ExcludeFilters.AddFilter(new EditorPartListFilter<AvailablePart>(FilterId, Shown, string.Empty));
+        EditorPartList.Instance.ExcludeFilters.AddFilter(new EditorPartListFilter<AvailablePart>(FilterId, Shown));
         EditorPartList.Instance.Refresh();
     }
 
+    /// <summary>
+    /// Removes the filter again.
+    /// </summary>
     private void OnDestroy()
     {
         EditorPartList.Instance?.ExcludeFilters.RemoveFilter(FilterId);
     }
 
     /// <summary>
-    /// False for a hidden L-Tech part
+    /// False for a hidden L-Tech part.
     /// </summary>
     private static bool Shown(AvailablePart part)
     {

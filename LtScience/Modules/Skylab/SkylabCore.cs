@@ -1,3 +1,4 @@
+using System.Globalization;
 /*
  * L-Tech Scientific Industries Continued
  * Copyright © 2015-2026, Arne Peirs (Olympic1)
@@ -19,7 +20,7 @@ using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
 
-namespace LtScience.Modules;
+namespace LtScience.Modules.Skylab;
 
 /// <summary>
 /// Crew requirements of the Skylab, shown as a status line in the part menu.
@@ -38,6 +39,9 @@ public class SkylabCore : PartModule
     public float minCrewScienceExp = 0;
 
     // The part's own values, unless the stock settings (L-Tech tab, Skylab column) set custom crew requirements
+    /// <summary>
+    /// Kerbals needed: from the difficulty settings when they set their own, else the part's own
+    /// </summary>
     internal int RequiredCrew
     {
         get
@@ -51,6 +55,9 @@ public class SkylabCore : PartModule
         }
     }
 
+    /// <summary>
+    /// Scientist levels needed: from the difficulty settings when they set their own, else the part's own
+    /// </summary>
     internal float RequiredScientistLevels
     {
         get
@@ -96,14 +103,12 @@ public class SkylabCore : PartModule
         if (Utils.CheckBoring(vessel))
             status = Localizer.Format("#autoLOC_LTech_LabCore_003");
         else
-            DummyStatus();
+            status = Localizer.Format("#autoLOC_LTech_LabCore_005");
     }
 
-    protected virtual void DummyStatus()
-    {
-        status = Localizer.Format("#autoLOC_LTech_LabCore_005");
-    }
-
+    /// <summary>
+    /// Sum of the experience levels of the scientists in this part
+    /// </summary>
     internal float GetCrewScientistTotals()
     {
         return GetCrewTraitTotals(KerbalRoster.scientistTrait);
@@ -112,8 +117,8 @@ public class SkylabCore : PartModule
     /// <summary>
     /// Sum of the experience levels of the crew in this part with the given trait
     /// </summary>
-    /// <param name="kerbalTrait"></param>
-    /// <returns></returns>
+    /// <param name="kerbalTrait">The trait, e.g. Scientist</param>
+    /// <returns>The sum of their levels</returns>
     private float GetCrewTraitTotals(string kerbalTrait)
     {
         float experienceTotals = 0;
@@ -136,6 +141,9 @@ public class SkylabCore : PartModule
 
     #region Event Handlers
 
+    /// <summary>
+    /// In flight: activates the part, so its modules run without being staged, and starts updating the status
+    /// </summary>
     public void Start()
     {
         if (HighLogic.LoadedSceneIsEditor)
@@ -143,9 +151,12 @@ public class SkylabCore : PartModule
 
         // Activate the part so its modules run without being staged
         part.force_activate();
-        StartCoroutine("SlowUpdate");
+        StartCoroutine(nameof(SlowUpdate));
     }
 
+    /// <summary>
+    /// Updates the status four times a second
+    /// </summary>
     private IEnumerator SlowUpdate()
     {
         while (true)
@@ -155,10 +166,13 @@ public class SkylabCore : PartModule
         }
     }
 
+    /// <summary>
+    /// Part info: the crew and scientist levels the Skylab needs
+    /// </summary>
     public override string GetInfo()
     {
         // Made once when the parts load: the part's own values; the settings can turn them off or override them per game
-        return Localizer.Format("#autoLOC_LTech_LabCore_004", minimumCrew) + "\n" + Localizer.Format("#autoLOC_LTech_LabCore_007", minCrewScienceExp.ToString("0.#"));
+        return Localizer.Format("#autoLOC_LTech_LabCore_004", minimumCrew) + "\n" + Localizer.Format("#autoLOC_LTech_LabCore_007", minCrewScienceExp.ToString("0.#", CultureInfo.CurrentCulture));
     }
 
     #endregion

@@ -29,17 +29,17 @@ internal static class ScienceResults
     /// <summary>
     /// Shows the result dialog with discard, keep, transmit and lab buttons.
     /// </summary>
-    /// <param name="part"></param>
-    /// <param name="experimentData"></param>
-    /// <param name="onDiscardData"></param>
-    /// <param name="onKeepData"></param>
-    /// <param name="onTransmitData"></param>
-    /// <param name="onSendToLab"></param>
+    /// <param name="part">The part that holds the data</param>
+    /// <param name="experimentData">The data to show</param>
+    /// <param name="onDiscardData">Called by the discard button</param>
+    /// <param name="onKeepData">Called by the keep button</param>
+    /// <param name="onTransmitData">Called by the transmit button</param>
+    /// <param name="onSendToLab">Called by the lab button</param>
     /// <param name="extraText">Optional line added below the experiment's result text (a measured value, for example)</param>
     internal static ExperimentsResultDialog Show(Part part, ScienceData experimentData, Callback<ScienceData> onDiscardData, Callback<ScienceData> onKeepData, Callback<ScienceData> onTransmitData, Callback<ScienceData> onSendToLab, string extraText = null)
     {
-        var labSearch = new ScienceLabSearch(part.vessel, experimentData);
-        var page = new ExperimentResultDialogPage(part, experimentData, experimentData.baseTransmitValue, experimentData.transmitBonus, false, string.Empty, false, labSearch, onDiscardData, onKeepData, onTransmitData, onSendToLab);
+        ScienceLabSearch labSearch = new(part.vessel, experimentData);
+        ExperimentResultDialogPage page = new(part, experimentData, experimentData.baseTransmitValue, experimentData.transmitBonus, false, string.Empty, false, labSearch, onDiscardData, onKeepData, onTransmitData, onSendToLab);
 
         // The page fills resultText from the experiment's RESULTS in its constructor; the dialog shows it later
         if (!string.IsNullOrEmpty(extraText))
@@ -51,8 +51,8 @@ internal static class ScienceResults
     /// <summary>
     /// Sends the data with the vessel's best antenna. Without one, explains why (CommNet or not) and returns false.
     /// </summary>
-    /// <param name="vessel"></param>
-    /// <param name="experimentData"></param>
+    /// <param name="vessel">The vessel that sends it</param>
+    /// <param name="experimentData">The data to send</param>
     internal static bool Transmit(Vessel vessel, ScienceData experimentData)
     {
         IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(vessel);
@@ -71,12 +71,12 @@ internal static class ScienceResults
     /// <summary>
     /// Hands the data to a Mobile Processing Lab on the vessel that accepts it; false (with the stock message) if there is none.
     /// </summary>
-    /// <param name="owner"></param>
-    /// <param name="vessel"></param>
-    /// <param name="experimentData"></param>
+    /// <param name="owner">The module that starts the lab's coroutine</param>
+    /// <param name="vessel">The vessel with the lab</param>
+    /// <param name="experimentData">The data to process</param>
     internal static bool SendToLab(MonoBehaviour owner, Vessel vessel, ScienceData experimentData)
     {
-        var labSearch = new ScienceLabSearch(vessel, experimentData);
+        ScienceLabSearch labSearch = new(vessel, experimentData);
 
         if (!labSearch.NextLabForDataFound)
         {

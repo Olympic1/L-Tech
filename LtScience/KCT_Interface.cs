@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Globalization;
 using System.Reflection;
 using LtScience.Utilities;
 
@@ -34,6 +35,9 @@ public static class KCT_Interface
     private static PropertyInfo _sciencePointsAllocated;
     private static PropertyInfo _techUpgradePointsAllocated;
 
+    /// <summary>
+    /// Kerbal Construction Time is installed.
+    /// </summary>
     public static bool HasKCT
     {
         get
@@ -43,6 +47,9 @@ public static class KCT_Interface
         }
     }
 
+    /// <summary>
+    /// Finds the KCT values by reflection, once.
+    /// </summary>
     private static void Init()
     {
         if (_initialized)
@@ -72,17 +79,23 @@ public static class KCT_Interface
         Log.Info("Kerbal Construction Time found, KCT integration enabled.");
     }
 
+    /// <summary>
+    /// The value of a static KCT property as a number.
+    /// </summary>
     private static double GetDouble(PropertyInfo property)
     {
-        return Convert.ToDouble(property.GetValue(null, null));
+        return Convert.ToDouble(property.GetValue(null, null), CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// The experiment speed from the KCT research and development points, as the L-Tech settings choose them; 1 when KCT is off.
+    /// </summary>
     private static double KCTAdjustment()
     {
         if (!(bool)_enabled.GetValue(null, null))
             return 1f;
 
-        var settings = HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>();
+        LTech_2 settings = HighLogic.CurrentGame.Parameters.CustomParams<LTech_2>();
 
         // Neither KCT value used: no multiplier
         if (!settings.useKCTDevelopment && !settings.useKCTResearch)
@@ -99,6 +112,9 @@ public static class KCT_Interface
         return settings.efficiencyMultiplierAdjustment * (kctTotals + 1) * Math.Log(1 + 1 / (0.1 * (kctTotals + 1)));
     }
 
+    /// <summary>
+    /// The speed factor for the Skylab experiments: from KCT when it is used, else 1.
+    /// </summary>
     public static double ResearchTimeAdjustment()
     {
         try

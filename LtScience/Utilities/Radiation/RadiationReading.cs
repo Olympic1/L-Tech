@@ -14,25 +14,17 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
-using UnityEngine;
-
-namespace LtScience.Modules;
+namespace LtScience.Utilities.Radiation;
 
 /// <summary>
-/// The subject of a camera picture and how good the picture is (composition 0 to 1). Without an experiment it gives no science, only a score.
+/// What the sensor sees, with the parts that make it up (for the log and the result text)
 /// </summary>
-internal sealed class PhotoShot
+internal struct RadiationReading
 {
-    public ScienceExperiment Exp;
-    public ExperimentSituations Situation;
-    public string Biome = string.Empty;
-    public string DisplayBiome = string.Empty;
-    public string AnomalyName;
-    public string Name;
-    public float Composition;
-
-    // Why the picture gives no science, shown instead of the usual message (a survey in the wrong place)
-    public string Message;
-
-    public int Score => Mathf.RoundToInt(Composition * 100f);
+    internal double dose;           // rad/h
+    internal bool kerbalism;
+    internal bool innerBelt;
+    internal bool outerBelt;
+    internal bool magnetosphere;
+    internal string detail;
 }

@@ -1,0 +1,123 @@
+/*
+ * L-Tech Scientific Industries Continued
+ * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ * Copyright © 2016-2026, Jonathan Bayer (linuxgurugamer)
+ *
+ * Kerbal Space Program is Copyright © 2011-2022 Squad. See https://kerbalspaceprogram.com/.
+ * This project is in no way associated with nor endorsed by Squad.
+ *
+ * This file is part of Olympic1's L-Tech (Continued). Original author of L-Tech is 'ludsoe' on the KSP Forums.
+ * This file was not part of the original L-Tech but was written by Arne Peirs.
+ * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ *
+ * Continues to be licensed under the MIT License.
+ * See <https://opensource.org/licenses/MIT> for full details.
+ */
+
+using System;
+using System.Reflection;
+
+namespace LtScience.Utilities.Radiation;
+
+// RadiationModel: using Kerbalism's radiation when it is installed
+internal static partial class RadiationModel
+{
+    #region Kerbalism
+
+    // Kerbalism's API, bound once by reflection so L-Tech has no hard dependency on it; null = not available
+    private static bool kerbalismChecked;
+    private static Func<bool> kerbalismEnabled;
+    private static Func<Vessel, double> kerbalismRadiation;     // rad/s
+    private static Func<Vessel, bool> kerbalismInnerBelt;
+    private static Func<Vessel, bool> kerbalismOuterBelt;
+    private static Func<Vessel, bool> kerbalismMagnetosphere;
+
+    /// <summary>
+    /// Finds KERBALISM.API in any loaded assembly (the plugin is named Kerbalism, but don't rely on it)
+    /// </summary>
+    private static void FindKerbalism()
+    {
+        if (kerbalismChecked)
+            return;
+
+        kerbalismChecked = true;
+
+        Type api = null;
+
+        foreach (AssemblyLoader.LoadedAssembly a in AssemblyLoader.loadedAssemblies)
+        {
+            try
+            {
+                api = a.assembly.GetType("KERBALISM.API", false);
+            }
+            catch (Exception e)
+            {
+                Log.Debug($"Radiation: could not search {a.name} for Kerbalism: {e.Message}");
+            }
+
+            if (api != null)
+            {
+                Log.Debug($"Radiation: KERBALISM.API found in {a.name} ({a.assembly.GetName().Version})");
+                break;
+            }
+        }
+
+        if (api == null)
+        {
+            Log.Info("Radiation: Kerbalism not found, using L-Tech's own radiation model");
+            return;
+        }
+
+        try
+        {
+            kerbalismEnabled = Bind<Func<bool>>(api, "RadiationEnabled", Type.EmptyTypes);
+            kerbalismRadiation = Bind<Func<Vessel, double>>(api, "Radiation", [typeof(Vessel)]);
+            kerbalismInnerBelt = Bind<Func<Vessel, bool>>(api, "InnerBelt", [typeof(Vessel)]);
+            kerbalismOuterBelt = Bind<Func<Vessel, bool>>(api, "OuterBelt", [typeof(Vessel)]);
+            kerbalismMagnetosphere = Bind<Func<Vessel, bool>>(api, "Magnetosphere", [typeof(Vessel)]);
+        }
+        catch (Exception e)
+        {
+            Log.Warning("Radiation: Kerbalism found, but its API could not be used: " + e.Message);
+        }
+
+        if (kerbalismRadiation == null)
+        {
+            Log.Warning("Radiation: Kerbalism has no usable API.Radiation(Vessel), using L-Tech's own radiation model");
+            return;
+        }
+
+        Log.Info("Radiation: Kerbalism found, its radiation is used" + (kerbalismEnabled == null ? "" : kerbalismEnabled() ? "" : " (radiation feature off in its profile: L-Tech's own model is used)"));
+    }
+
+    /// <summary>
+    /// A fast delegate to a public static method of the API, or null when this Kerbalism version doesn't have it
+    /// </summary>
+    private static T Bind<T>(Type type, string name, Type[] args) where T : Delegate
+    {
+        MethodInfo m = type.GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, args, null);
+
+        if (m == null)
+        {
+            Log.Debug($"Radiation: KERBALISM.API.{name} not found");
+            return null;
+        }
+
+        return (T)Delegate.CreateDelegate(typeof(T), m);
+    }
+
+    /// <summary>
+    /// True when Kerbalism decides the radiation
+    /// </summary>
+    internal static bool UsesKerbalism
+    {
+        get
+        {
+            FindKerbalism();
+
+            return kerbalismRadiation != null && (kerbalismEnabled == null || kerbalismEnabled());
+        }
+    }
+
+    #endregion
+}

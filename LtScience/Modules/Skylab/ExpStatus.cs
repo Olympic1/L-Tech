@@ -17,7 +17,7 @@
 using LtScience.Utilities;
 using static LtScience.Addon;
 
-namespace LtScience.Modules;
+namespace LtScience.Modules.Skylab;
 
 /// <summary>
 /// Progress of an experiment in one Skylab part.
@@ -26,6 +26,17 @@ namespace LtScience.Modules;
 internal class ExpStatus
 {
     internal const string EXPERIMENT_STATUS = "ExpStatus";
+    private const string EXP_ID = "expId";
+    private const string KEY = "key";
+    private const string BODY_NAME = "bodyName";
+    private const string VESSEL_SIT = "vesselSit";
+    private const string BIOME = "biome";
+    private const string PROCESSED_RESOURCE = "processedResource";
+    private const string REQ_RESOURCE = "reqResource";
+    private const string REQ_AMOUNT = "reqAmount";
+    private const string ACTIVE = "active";
+    private const string LAST_TIME_UPDATED = "lastTimeUpdated";
+    private const string DOSE = "dose";
     internal bool active;
     internal string biome;
     internal string bodyName;
@@ -41,6 +52,9 @@ internal class ExpStatus
     internal string reqResource;
     internal ExperimentSituations vesselSit;
 
+    /// <summary>
+    /// The progress of a new experiment: nothing used yet
+    /// </summary>
     public ExpStatus(string expId, string key, string bodyName, ExperimentSituations vesselSit, string biome, string reqResource, double reqAmount)
     {
         this.expId = expId;
@@ -55,7 +69,10 @@ internal class ExpStatus
         lastTimeUpdated = 0;
     }
 
-    protected internal ExpStatus() // internal use only
+    /// <summary>
+    /// An empty progress, for Load to fill in
+    /// </summary>
+    private ExpStatus()
     {
         expId = "";
         key = "";
@@ -72,24 +89,24 @@ internal class ExpStatus
     /// Reads a saved status.
     /// With an <paramref name="instance"/> (loading a part), an active experiment also continues in that part; without one (background processing) it is only read.
     /// </summary>
-    /// <param name="node"></param>
-    /// <param name="instance"></param>
+    /// <param name="node">The saved status node</param>
+    /// <param name="instance">The part module that loads it, or null</param>
     public static ExpStatus Load(ConfigNode node, SkylabExperiment instance = null)
     {
         InitExperiments();
-        var expStatus = new ExpStatus();
+        ExpStatus expStatus = new();
 
-        node.TryGetValue("expId", ref expStatus.expId);
-        node.TryGetValue("key", ref expStatus.key);
-        node.TryGetValue("bodyName", ref expStatus.bodyName);
-        node.TryGetEnum<ExperimentSituations>("vesselSit", ref expStatus.vesselSit, 0);
-        node.TryGetValue("biome", ref expStatus.biome);
-        node.TryGetValue("processedResource", ref expStatus.processedResource);
-        node.TryGetValue("reqResource", ref expStatus.reqResource);
-        node.TryGetValue("reqAmount", ref expStatus.reqAmount);
-        node.TryGetValue("active", ref expStatus.active);
-        node.TryGetValue("lastTimeUpdated", ref expStatus.lastTimeUpdated);
-        node.TryGetValue("dose", ref expStatus.dose);
+        node.TryGetValue(EXP_ID, ref expStatus.expId);
+        node.TryGetValue(KEY, ref expStatus.key);
+        node.TryGetValue(BODY_NAME, ref expStatus.bodyName);
+        node.TryGetEnum<ExperimentSituations>(VESSEL_SIT, ref expStatus.vesselSit, 0);
+        node.TryGetValue(BIOME, ref expStatus.biome);
+        node.TryGetValue(PROCESSED_RESOURCE, ref expStatus.processedResource);
+        node.TryGetValue(REQ_RESOURCE, ref expStatus.reqResource);
+        node.TryGetValue(REQ_AMOUNT, ref expStatus.reqAmount);
+        node.TryGetValue(ACTIVE, ref expStatus.active);
+        node.TryGetValue(LAST_TIME_UPDATED, ref expStatus.lastTimeUpdated);
+        node.TryGetValue(DOSE, ref expStatus.dose);
 
         // Restore from the saved values only: during OnLoad the vessel may not exist or be in place yet
         if (expStatus.active && instance != null)
@@ -103,18 +120,21 @@ internal class ExpStatus
         return expStatus;
     }
 
+    /// <summary>
+    /// Saves the progress
+    /// </summary>
     public void Save(ConfigNode node)
     {
-        node.SetValue("expId", expId, true);
-        node.SetValue("key", key, true);
-        node.SetValue("bodyName", bodyName, true);
-        node.SetValue("vesselSit", vesselSit.ToString(), true);
-        node.SetValue("biome", biome, true);
-        node.SetValue("processedResource", processedResource, true);
-        node.SetValue("reqResource", reqResource, true);
-        node.SetValue("reqAmount", reqAmount, true);
-        node.SetValue("active", active, true);
-        node.SetValue("lastTimeUpdated", lastTimeUpdated, true);
-        node.SetValue("dose", dose, true);
+        node.SetValue(EXP_ID, expId, true);
+        node.SetValue(KEY, key, true);
+        node.SetValue(BODY_NAME, bodyName, true);
+        node.SetValue(VESSEL_SIT, vesselSit.ToString(), true);
+        node.SetValue(BIOME, biome, true);
+        node.SetValue(PROCESSED_RESOURCE, processedResource, true);
+        node.SetValue(REQ_RESOURCE, reqResource, true);
+        node.SetValue(REQ_AMOUNT, reqAmount, true);
+        node.SetValue(ACTIVE, active, true);
+        node.SetValue(LAST_TIME_UPDATED, lastTimeUpdated, true);
+        node.SetValue(DOSE, dose, true);
     }
 }

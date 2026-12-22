@@ -30,7 +30,14 @@ namespace LtScience.Modules;
 public class ModuleTankVariant : PartModule
 {
     private const string ResourceKey = "resourceName";
+    private const string RESOURCE = "RESOURCE";
+    private const string NAME = "name";
+    private const string AMOUNT = "amount";
+    private const string MAX_AMOUNT = "maxAmount";
 
+    /// <summary>
+    /// Gives the tank the resource of its variant (a loaded craft can still hold the prefab's) and follows variant changes in the editor
+    /// </summary>
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
@@ -43,6 +50,9 @@ public class ModuleTankVariant : PartModule
             GameEvents.onEditorVariantApplied.Add(OnVariantApplied);
     }
 
+    /// <summary>
+    /// Unhooks the variant event
+    /// </summary>
     private void OnDestroy()
     {
         GameEvents.onEditorVariantApplied.Remove(OnVariantApplied);
@@ -116,10 +126,10 @@ public class ModuleTankVariant : PartModule
 
         if (!part.Resources.Contains(wanted) && capacity > 0)
         {
-            var node = new ConfigNode("RESOURCE");
-            node.AddValue("name", wanted);
-            node.AddValue("amount", (fill ? amount : 0).ToString(CultureInfo.InvariantCulture));
-            node.AddValue("maxAmount", capacity.ToString(CultureInfo.InvariantCulture));
+            ConfigNode node = new(RESOURCE);
+            node.AddValue(NAME, wanted);
+            node.AddValue(AMOUNT, (fill ? amount : 0).ToString(CultureInfo.InvariantCulture));
+            node.AddValue(MAX_AMOUNT, capacity.ToString(CultureInfo.InvariantCulture));
             part.AddResource(node);
             changed = true;
         }

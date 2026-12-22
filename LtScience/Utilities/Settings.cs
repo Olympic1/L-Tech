@@ -14,6 +14,7 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
+using System;
 using System.Globalization;
 using System.IO;
 using UnityEngine;
@@ -21,12 +22,20 @@ using UnityEngine;
 namespace LtScience.Utilities;
 
 /// <summary>
-/// Player settings that are not per savegame (camera screenshot options, stopping warp), stored in GameData/LTech/PluginData/Settings.cfg.
+/// Player settings that are not per savegame (camera screenshot options, stopping warp, detailed logging), stored in GameData/LTech/PluginData/Settings.cfg.
 /// Per-savegame options are in StockSettings.
 /// </summary>
 internal static class Settings
 {
     #region Properties
+
+    // Node and value names in Settings.cfg
+    private const string LT_SETTINGS = "LT_Settings";
+    private const string LT_WINDOWS = "LT_Windows";
+    private const string RESOLUTION = "Resolution";
+    private const string SHUTTERTIME = "Shuttertime";
+    private const string HIDE_UI = "HideUIOnScreenshot";
+    private const string EXIT_WARP = "ExitWarpWhenDone";
 
     internal static bool loaded;
 
@@ -35,18 +44,18 @@ internal static class Settings
     private static readonly string settingsPath = $"{KSPUtil.ApplicationRootPath}GameData/LTech/PluginData";
     private static readonly string settingsFile = $"{settingsPath}/Settings.cfg";
 
-
-    // Settings: screenshot size multiplier, seconds the camera view stays after a picture, and hiding the UI for it.
-    // The resolution is a whole multiple of the screen size (Unity's screenshot "superSize").
+    // Screenshot size multiplier. The resolution is a whole multiple of the screen size (Unity's screenshot "superSize").
     internal static float resolution = 1f;
     internal const float minResolution = 1f;
     internal const float maxResolution = 4f;
 
+    // Shutter time for the camera, in seconds. The camera takes a picture for this long, then the picture is processed and saved.
     internal static float shuttertime = 0.2f;
     internal const float minShuttertime = 0.2f;
     internal const float maxShuttertime = 3f;
 
-    internal static bool hideUiOnScreenshot;
+    // Hide the UI when taking a screenshot
+    internal static bool hideUiOnScreenshot = true;
 
     // Stop time warp when a Skylab experiment is completed; also switched in the Skylab window
     internal static bool exitWarpWhenDone = true;
@@ -56,14 +65,17 @@ internal static class Settings
     #region Methods
 
     /// <summary>
-    /// Reads the file once; an empty node when it does not exist yet
+    /// Reads the file once; an empty node when it does not exist yet.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The settings node of the file</returns>
     private static ConfigNode LoadSettingsFile()
     {
         return settings ??= ConfigNode.Load(settingsFile) ?? new ConfigNode();
     }
 
+    /// <summary>
+    /// Reads the settings file once; missing values keep their defaults.
+    /// </summary>
     internal static void LoadSettings()
     {
         if (settings == null)
@@ -71,23 +83,22 @@ internal static class Settings
 
         if (settings != null)
         {
-            ConfigNode settingsNode = settings.HasNode("LT_Settings") ? settings.GetNode("LT_Settings") : settings.AddNode("LT_Settings");
+            ConfigNode settingsNode = settings.HasNode(LT_SETTINGS) ? settings.GetNode(LT_SETTINGS) : settings.AddNode(LT_SETTINGS);
 
-            // Invariant culture: the file always uses a decimal point, whatever the system language
-            if (settingsNode.HasValue("Resolution") && float.TryParse(settingsNode.GetValue("Resolution"), NumberStyles.Float, CultureInfo.InvariantCulture, out float res))
+            if (settingsNode.HasValue(RESOLUTION) && float.TryParse(settingsNode.GetValue(RESOLUTION), NumberStyles.Float, CultureInfo.InvariantCulture, out float res))
                 resolution = res;
 
-            if (settingsNode.HasValue("Shuttertime") && float.TryParse(settingsNode.GetValue("Shuttertime"), NumberStyles.Float, CultureInfo.InvariantCulture, out float shutter))
+            if (settingsNode.HasValue(SHUTTERTIME) && float.TryParse(settingsNode.GetValue(SHUTTERTIME), NumberStyles.Float, CultureInfo.InvariantCulture, out float shutter))
                 shuttertime = shutter;
 
             // Older versions allowed 0.5x and fractions; keep the values within the current range
             resolution = Mathf.Clamp(Mathf.Round(resolution), minResolution, maxResolution);
             shuttertime = Mathf.Clamp(shuttertime, minShuttertime, maxShuttertime);
 
-            if (settingsNode.HasValue("HideUIOnScreenshot") && bool.TryParse(settingsNode.GetValue("HideUIOnScreenshot"), out bool hideUi))
+            if (settingsNode.HasValue(HIDE_UI) && bool.TryParse(settingsNode.GetValue(HIDE_UI), out bool hideUi))
                 hideUiOnScreenshot = hideUi;
 
-            if (settingsNode.HasValue("ExitWarpWhenDone") && bool.TryParse(settingsNode.GetValue("ExitWarpWhenDone"), out bool exitWarp))
+            if (settingsNode.HasValue(EXIT_WARP) && bool.TryParse(settingsNode.GetValue(EXIT_WARP), out bool exitWarp))
                 exitWarpWhenDone = exitWarp;
 
             loaded = true;
@@ -95,7 +106,7 @@ internal static class Settings
     }
 
     /// <summary>
-    /// Writes the settings, but only after they were loaded and from the scenes where they can change
+    /// Writes the settings, but only after they were loaded and from the scenes where they can change.
     /// </summary>
     internal static void SaveSettings()
     {
@@ -104,14 +115,14 @@ internal static class Settings
             settings ??= LoadSettingsFile();
 
             // Window positions were saved by older versions; the stock dialog opens centered
-            settings.RemoveNode("LT_Windows");
-            ConfigNode settingsNode = settings.HasNode("LT_Settings") ? settings.GetNode("LT_Settings") : settings.AddNode("LT_Settings");
+            settings.RemoveNode(LT_WINDOWS);
+            ConfigNode settingsNode = settings.HasNode(LT_SETTINGS) ? settings.GetNode(LT_SETTINGS) : settings.AddNode(LT_SETTINGS);
 
-            WriteValue(settingsNode, "Resolution", resolution.ToString("0", CultureInfo.InvariantCulture));
-            WriteValue(settingsNode, "Shuttertime", shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
+            WriteValue(settingsNode, RESOLUTION, resolution.ToString("0", CultureInfo.InvariantCulture));
+            WriteValue(settingsNode, SHUTTERTIME, shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
 
-            WriteValue(settingsNode, "HideUIOnScreenshot", hideUiOnScreenshot);
-            WriteValue(settingsNode, "ExitWarpWhenDone", exitWarpWhenDone);
+            WriteValue(settingsNode, HIDE_UI, hideUiOnScreenshot);
+            WriteValue(settingsNode, EXIT_WARP, exitWarpWhenDone);
 
             if (!Directory.Exists(settingsPath))
                 Directory.CreateDirectory(settingsPath);
@@ -123,9 +134,12 @@ internal static class Settings
     // Values from when the settings window was opened, for its Cancel button
     private static float _snapResolution = 1f;
     private static float _snapShuttertime = 0.2f;
-    private static bool _snapHideUi;
+    private static bool _snapHideUi = true;
     private static bool _snapExitWarp = true;
 
+    /// <summary>
+    /// Remembers the current values, so Cancel can put them back.
+    /// </summary>
     internal static void TakeSnapshot()
     {
         _snapResolution = resolution;
@@ -134,6 +148,9 @@ internal static class Settings
         _snapExitWarp = exitWarpWhenDone;
     }
 
+    /// <summary>
+    /// Puts back the values of the last snapshot.
+    /// </summary>
     internal static void RestoreSnapshot()
     {
         resolution = _snapResolution;
@@ -153,22 +170,25 @@ internal static class Settings
     }
 
     /// <summary>
-    /// Back to the defaults; like the sliders, kept with Save and undone by Cancel or closing
+    /// Back to the defaults; like the sliders, kept with Save and undone by Cancel or closing.
     /// </summary>
     internal static void ResetSettings()
     {
         resolution = 1f;
         shuttertime = 0.2f;
-        hideUiOnScreenshot = false;
+        hideUiOnScreenshot = true;
         exitWarpWhenDone = true;
     }
 
+    /// <summary>
+    /// Sets a value in the node, written in the invariant culture.
+    /// </summary>
     private static void WriteValue(ConfigNode node, string name, object value)
     {
         if (node.HasValue(name))
             node.RemoveValue(name);
 
-        node.AddValue(name, value.ToString());
+        node.AddValue(name, Convert.ToString(value, CultureInfo.InvariantCulture));
     }
 
     #endregion

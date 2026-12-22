@@ -15,6 +15,7 @@
  */
 
 using System.Collections.Generic;
+using System.Globalization;
 using KSP.Localization;
 using KSP.UI.Screens.Editor;
 using UnityEngine;
@@ -36,11 +37,17 @@ public class TankVariantTooltip : MonoBehaviour
     // The prefabs changed here, with the resource they had
     private readonly Dictionary<Part, string> _original = [];
 
+    /// <summary>
+    /// Follows the variant changes in the editor
+    /// </summary>
     private void Start()
     {
         GameEvents.onEditorVariantApplied.Add(OnVariantApplied);
     }
 
+    /// <summary>
+    /// Unhooks the event and puts the original resource back in the part prefabs
+    /// </summary>
     private void OnDestroy()
     {
         GameEvents.onEditorVariantApplied.Remove(OnVariantApplied);
@@ -52,6 +59,9 @@ public class TankVariantTooltip : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// A variant chosen on a part in the part list: the tooltip shows its resource, mass and resource panel
+    /// </summary>
     private void OnVariantApplied(Part p, PartVariant variant)
     {
         AvailablePart info = p?.partInfo;
@@ -113,15 +123,15 @@ public class TankVariantTooltip : MonoBehaviour
     /// </summary>
     private static AvailablePart.ResourceInfo ResourceInfo(PartResource resource)
     {
-        var info = new AvailablePart.ResourceInfo
+        AvailablePart.ResourceInfo info = new()
         {
             resourceName = resource.resourceName,
             displayName = resource.info.displayName.LocalizeRemoveGender(),
-            info = Localizer.Format("#autoLOC_166269", resource.amount.ToString("F1"))
-                + (resource.amount == resource.maxAmount ? "" : " " + Localizer.Format("#autoLOC_6004042", resource.maxAmount.ToString("F1")))
-                + Localizer.Format("#autoLOC_166270", (resource.amount * resource.info.density).ToString("F2"))
+            info = Localizer.Format("#autoLOC_166269", resource.amount.ToString("F1", CultureInfo.CurrentCulture))
+                + (resource.amount == resource.maxAmount ? "" : " " + Localizer.Format("#autoLOC_6004042", resource.maxAmount.ToString("F1", CultureInfo.CurrentCulture)))
+                + Localizer.Format("#autoLOC_166270", (resource.amount * resource.info.density).ToString("F2", CultureInfo.CurrentCulture))
                 + Localizer.Format("#autoLOC_7001407")
-                + (resource.info.unitCost > 0f ? Localizer.Format("#autoLOC_166271", (resource.amount * resource.info.unitCost).ToString("F2")) : "")
+                + (resource.info.unitCost > 0f ? Localizer.Format("#autoLOC_166271", (resource.amount * resource.info.unitCost).ToString("F2", CultureInfo.CurrentCulture)) : "")
         };
 
         if (resource.maxAmount > 0)

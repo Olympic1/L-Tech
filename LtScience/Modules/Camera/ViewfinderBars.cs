@@ -18,7 +18,7 @@ using KSP.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LtScience.Modules;
+namespace LtScience.Modules.Camera;
 
 /// <summary>
 /// Black bars beside the picture while looking through a camera, like the viewfinder of a real camera: what is between them is on the picture.
@@ -58,6 +58,9 @@ internal static class ViewfinderBars
         Place(_right, 1f - bar, 1f);
     }
 
+    /// <summary>
+    /// Hides the black bars
+    /// </summary>
     internal static void Hide()
     {
         _left?.SetActive(false);
@@ -65,9 +68,12 @@ internal static class ViewfinderBars
         _right?.SetActive(false);
     }
 
+    /// <summary>
+    /// A black bar on the canvas, hidden until Show places it
+    /// </summary>
     private static GameObject MakeBar(Canvas canvas, string name)
     {
-        var bar = new GameObject(name, typeof(RectTransform), typeof(Image));
+        GameObject bar = new(name, typeof(RectTransform), typeof(Image));
         bar.transform.SetParent(canvas.transform, false);
 
         Image image = bar.GetComponent<Image>();
@@ -82,7 +88,7 @@ internal static class ViewfinderBars
     /// </summary>
     private static void Place(GameObject bar, float from, float to)
     {
-        var rect = (RectTransform)bar.transform;
+        RectTransform rect = (RectTransform)bar.transform;
         rect.anchorMin = new Vector2(from, 0f);
         rect.anchorMax = new Vector2(to, 1f);
         rect.offsetMin = Vector2.zero;

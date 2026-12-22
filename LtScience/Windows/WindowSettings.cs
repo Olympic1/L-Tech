@@ -14,6 +14,7 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
+using System.Globalization;
 using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
@@ -33,17 +34,17 @@ internal static class WindowSettings
     private static PopupDialog _dialog;
 
     /// <summary>
-    /// Where the window was last, so it opens there again (screen position, for this game session)
+    /// Where the window was last, so it opens there again (screen position, for this game session).
     /// </summary>
     private static Vector3? _position;
 
     /// <summary>
-    /// Lets Addon switch the toolbar button off when Save or Cancel closes the window
+    /// Lets Addon switch the toolbar button off when Save or Cancel closes the window.
     /// </summary>
     internal static Callback OnClosedByWindow;
 
     /// <summary>
-    /// Destroyed dialogs (scene change) compare equal to null in Unity
+    /// Destroyed dialogs (scene change) compare equal to null in Unity.
     /// </summary>
     internal static bool IsOpen => _dialog != null;
 
@@ -60,7 +61,7 @@ internal static class WindowSettings
     }
 
     /// <summary>
-    /// Closes the window
+    /// Closes the window.
     /// </summary>
     /// <param name="keepChanges">If true, keeps the changes; otherwise, reverts them.</param>
     internal static void Close(bool keepChanges = false)
@@ -75,15 +76,18 @@ internal static class WindowSettings
     }
 
     /// <summary>
-    /// Hidden with the rest of the UI (F2)
+    /// Hidden with the rest of the UI (F2).
     /// </summary>
-    /// <param name="visible"></param>
+    /// <param name="visible">False to hide the window</param>
     internal static void SetVisible(bool visible)
     {
         if (IsOpen)
             _dialog.gameObject.SetActive(visible);
     }
 
+    /// <summary>
+    /// Closes the window and remembers where it was.
+    /// </summary>
     private static void Dismiss()
     {
         _position = _dialog.RTrf.position;
@@ -92,12 +96,15 @@ internal static class WindowSettings
         dialog.Dismiss();
     }
 
+    /// <summary>
+    /// Builds and opens the window: screenshot, camera and Skylab settings, with Save, Cancel and Reset.
+    /// </summary>
     private static void Spawn()
     {
-        var dialog = new MultiOptionDialog(DialogName, "", Localizer.Format("#autoLOC_LTech_Settings_001"),
+        MultiOptionDialog dialog = new(DialogName, "", Localizer.Format("#autoLOC_LTech_Settings_001"),
             HighLogic.UISkin, Width,
             new DialogGUIVerticalLayout(
-                // Screenshot
+                // Screenshot: hide UI
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_002") + "</b>", true),
                 new DialogGUIToggle(() => Settings.hideUiOnScreenshot, Localizer.Format("#autoLOC_LTech_Settings_003"), b => Settings.hideUiOnScreenshot = b)
                 {
@@ -115,7 +122,7 @@ internal static class WindowSettings
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005b")
                 },
-                new DialogGUILabel(() => Localizer.Format("#autoLOC_LTech_Settings_006", Settings.shuttertime.ToString("0.#")), true)
+                new DialogGUILabel(() => Localizer.Format("#autoLOC_LTech_Settings_006", Settings.shuttertime.ToString("0.#", CultureInfo.CurrentCulture)), true)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_006a")
                 },
@@ -125,7 +132,7 @@ internal static class WindowSettings
                 },
                 new DialogGUISpace(6),
 
-                // Skylab
+                // Skylab: stop warp
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_011") + "</b>", true),
                 new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_010"), b => Settings.exitWarpWhenDone = b)
                 {
@@ -135,14 +142,17 @@ internal static class WindowSettings
 
                 // Buttons
                 new DialogGUIHorizontalLayout(
+                    // Save
                     new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_007"), OnSave, false)
                     {
                         tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_007")
                     },
+                    // Cancel
                     new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_008"), OnCancel, false)
                     {
                         tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_008")
                     },
+                    // Reset to defaults
                     new DialogGUIButton(Localizer.Format("#autoLOC_LTech_Settings_009"), OnReset, false)
                     {
                         tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_009")
@@ -151,7 +161,7 @@ internal static class WindowSettings
             )
         );
 
-        var spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
+        PopupDialog spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
         _dialog = spawned;
         Utils.AddTooltips(dialog.Options);
 
@@ -164,7 +174,7 @@ internal static class WindowSettings
     /// <summary>
     /// Closed by the game itself (Escape): same as Cancel. Our own Dismiss clears _dialog first, so it does not count.
     /// </summary>
-    /// <param name="dialog"></param>
+    /// <param name="dialog">The closed dialog</param>
     private static void OnDialogDestroyed(PopupDialog dialog)
     {
         if (!ReferenceEquals(_dialog, dialog))
@@ -175,13 +185,16 @@ internal static class WindowSettings
         OnClosedByWindow?.Invoke();
     }
 
+    /// <summary>
+    /// The resolution line: the percentage and the picture size in pixels.
+    /// </summary>
     private static string ResolutionText()
     {
-        return Localizer.Format("#autoLOC_LTech_Settings_005", (100 * Settings.resolution).ToString("0"), (Settings.resolution * Screen.width).ToString("0"), (Settings.resolution * Screen.height).ToString("0"));
+        return Localizer.Format("#autoLOC_LTech_Settings_005", (100 * Settings.resolution).ToString("0", CultureInfo.CurrentCulture), (Settings.resolution * Screen.width).ToString("0", CultureInfo.CurrentCulture), (Settings.resolution * Screen.height).ToString("0", CultureInfo.CurrentCulture));
     }
 
     /// <summary>
-    /// Save: write the file and close; the saved values stay
+    /// Save: write the file and close; the saved values stay.
     /// </summary>
     private static void OnSave()
     {
@@ -191,7 +204,7 @@ internal static class WindowSettings
     }
 
     /// <summary>
-    /// Cancel: back to the values from when the window was opened
+    /// Cancel: back to the values from when the window was opened.
     /// </summary>
     private static void OnCancel()
     {

@@ -30,13 +30,13 @@ namespace LtScience.Modules.Camera;
 internal partial class HullCamera
 {
     /// <summary>
-    /// Starts taking a picture (LateUpdate continues it), if there is film when needed
+    /// Starts taking a picture (LateUpdate continues it), if there is film when needed (free with the Infinite Propellant cheat)
     /// </summary>
     private void BeginPic()
     {
         string filmResource = HasFilms ? film : DefaultFilm;
 
-        if (usesFilm && part.RequestResource(filmResource, 1f, ResourceFlowMode.NO_FLOW) < 1)
+        if (usesFilm && !Utils.IsFreeResource(filmResource) && part.RequestResource(filmResource, 1f, ResourceFlowMode.NO_FLOW) < 1)
         {
             Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_002"));
             return;

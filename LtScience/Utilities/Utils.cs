@@ -137,17 +137,18 @@ internal static class Utils
     }
 
     /// <summary>
-    /// True when the Infinite Electricity cheat (Alt+F12) makes this resource free.
+    /// True when a cheat (Alt+F12) makes this resource free: Infinite Electricity for ElectricCharge,
+    /// Infinite Propellant for every other resource (the L-Tech resources and the Skylab's own LiquidFuel, which stock does not cover).
     /// </summary>
     /// <param name="resourceName">The resource</param>
     /// <returns>True when it costs nothing now</returns>
     internal static bool IsFreeResource(string resourceName)
     {
-        return CheatOptions.InfiniteElectricity && resourceName == EC;
+        return resourceName == EC ? CheatOptions.InfiniteElectricity : CheatOptions.InfinitePropellant;
     }
 
     /// <summary>
-    /// RequestResource that honours the Infinite Electricity cheat: free electric charge is handed out without draining anything.
+    /// RequestResource that honours the Infinite Electricity and Infinite Propellant cheats: a free resource is handed out without draining anything.
     /// The part's own tank is used first when its flow is off (the Skylab's LiquidFuel: engines cannot reach it, the Skylab can).
     /// </summary>
     /// <param name="part">The part</param>

@@ -90,6 +90,7 @@ Changelog
 	Tanks and resources:
 		One inline and one radial tank instead of three each: pick ClipBoards, ModelRockets, Seeds, Reagents or Cultures with the stock variant switcher.
 		The part list tooltip of a tank follows its variant: the mass, the resource and the resource panel. The tank descriptions name all five
+		Filter by Resource lists the tanks under every resource of their variants, not only under ClipBoards
 		The old tanks are hidden (also from searching and the manufacturer, module and tech filters), so saved craft and vessels that use them still load
 		New resources Reagents and Cultures: in the Skylab (10 and 5) and as tank variants, with their own tank labels (a flask and a petri dish) and resource icons
 		Resources: 5 litres a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)

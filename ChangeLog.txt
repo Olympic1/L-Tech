@@ -10,7 +10,7 @@ Changelog
 		Long Duration Stay runs next to another experiment: it follows the crew, so the lab stays free (one other experiment at a time)
 		Experiments can use ElectricCharge next to their own resource (ecRequired, only while the vessel is loaded); without power
 		the experiment pauses, and in time warp it uses the charge up to the last bit. Plant Growth uses 250 EC for its grow lamps
-		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 5 LiquidFuel for it,
+		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 2 LiquidFuel for it,
 		with its flow off so engines do not burn it (the Skylab still uses it)
 		An experiment pauses while the crew requirements are not met (a Kerbal on EVA) and goes on when they are back
 		Results of their own per body: Kerbal Habitation and Model Rockets on every body you can land on, Plant Growth around every body,
@@ -23,9 +23,10 @@ Changelog
 		The part menu shows the running experiments, their progress and why they are paused
 	Skylab balance (compared with the stock and DLC parts):
 		The Skylab needs 3 scientist levels instead of 2 (one scientist who went past the Mun, or two with a Mun landing each)
-		3.5 t like the Mobile Processing Lab; holds 40 ClipBoards and 1000 ElectricCharge (was 20 and 5000)
+		3.5 t empty like the Mobile Processing Lab; holds 1000 ElectricCharge (was 5000)
 		Experiments need less: Micro Gravity 5, Kerbal Habitation 10 ClipBoards, Model Rockets 10 ModelRockets, Plant Growth 10 Seeds;
-		a full Skylab can now run every experiment at least once (Fire Combustion stalled at 40 %); they use the same amount per second, so they finish sooner
+		a full Skylab holds exactly enough to run every experiment once: 30 ClipBoards, 10 ModelRockets, 10 Seeds, 10 Reagents, 5 Cultures and 2 LiquidFuel
+		(Fire Combustion used to stall at 40 %); they use the same amount per second, so they finish sooner
 		Science values closer to stock (cap at most 1.3 x the base value): Micro Gravity 25/32, Model Rockets 20/25,
 		Kerbal Habitation 30/40, Fire Combustion and Plant Growth 40/50
 		Plant Growth gives a normal amount of data, like the other experiments (dataScale 10 -> 0.04)

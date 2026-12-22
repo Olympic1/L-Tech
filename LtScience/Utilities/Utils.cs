@@ -190,13 +190,17 @@ internal static class Utils
     #region Condition methods
 
     /// <summary>
-    /// True when the vessel is on the home world or still inside its atmosphere: too "boring" for the Skylab.
+    /// True when the vessel is on the home world or still inside its atmosphere: too "boring" for the Skylab, unless the savegame setting allows it.
     /// </summary>
     /// <param name="vessel">The vessel</param>
     /// <param name="msg">Also show the reason as a screen message</param>
     /// <returns>True when the Skylab cannot work here</returns>
     internal static bool CheckBoring(Vessel vessel, bool msg = false)
     {
+        // The savegame setting lets the Skylab work at home too
+        if (LTech_1.Current?.skylabAtHome == true)
+            return false;
+
         if (vessel.orbit.referenceBody == Planetarium.fetch.Home &&
             (vessel.situation == Vessel.Situations.PRELAUNCH ||
              vessel.situation == Vessel.Situations.LANDED ||

@@ -97,15 +97,19 @@ internal static class WindowSettings
     }
 
     /// <summary>
-    /// Builds and opens the window: screenshot, camera and Skylab settings, with Save, Cancel and Reset.
+    /// Builds and opens the window: screenshot, camera, Skylab and troubleshooting settings, with Save, Cancel and Reset.
     /// </summary>
     private static void Spawn()
     {
         MultiOptionDialog dialog = new(DialogName, "", Localizer.Format("#autoLOC_LTech_Settings_001"),
             HighLogic.UISkin, Width,
             new DialogGUIVerticalLayout(
-                // Screenshot: hide UI
+                // Screenshot: save the pictures, hide UI
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_002") + "</b>", true),
+                new DialogGUIToggle(() => Settings.savePictures, Localizer.Format("#autoLOC_LTech_Settings_012"), b => Settings.savePictures = b)
+                {
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_012")
+                },
                 new DialogGUIToggle(() => Settings.hideUiOnScreenshot, Localizer.Format("#autoLOC_LTech_Settings_003"), b => Settings.hideUiOnScreenshot = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_003")
@@ -137,6 +141,14 @@ internal static class WindowSettings
                 new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_010"), b => Settings.exitWarpWhenDone = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_010")
+                },
+                new DialogGUISpace(6),
+
+                // Troubleshooting: detailed logging
+                new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_013") + "</b>", true),
+                new DialogGUIToggle(() => Settings.detailedLogging, Localizer.Format("#autoLOC_LTech_Settings_014"), b => Settings.detailedLogging = b)
+                {
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_014")
                 },
                 new DialogGUISpace(6),
 

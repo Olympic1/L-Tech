@@ -35,7 +35,9 @@ internal static class Settings
     private const string RESOLUTION = "Resolution";
     private const string SHUTTERTIME = "Shuttertime";
     private const string HIDE_UI = "HideUIOnScreenshot";
+    private const string SAVE_PICTURES = "SavePictures";
     private const string EXIT_WARP = "ExitWarpWhenDone";
+    private const string DETAILED_LOGGING = "DetailedLogging";
 
     internal static bool loaded;
 
@@ -57,8 +59,14 @@ internal static class Settings
     // Hide the UI when taking a screenshot
     internal static bool hideUiOnScreenshot = true;
 
+    // Save the pictures of the cameras as screenshots in Screenshots/LTech; the science does not need them
+    internal static bool savePictures = true;
+
     // Stop time warp when a Skylab experiment is completed; also switched in the Skylab window
     internal static bool exitWarpWhenDone = true;
+
+    // Detailed logging (Log.Debug) also in Release builds, for bug reports; Debug builds always log it
+    internal static bool detailedLogging = false;
 
     #endregion
 
@@ -98,8 +106,14 @@ internal static class Settings
             if (settingsNode.HasValue(HIDE_UI) && bool.TryParse(settingsNode.GetValue(HIDE_UI), out bool hideUi))
                 hideUiOnScreenshot = hideUi;
 
+            if (settingsNode.HasValue(SAVE_PICTURES) && bool.TryParse(settingsNode.GetValue(SAVE_PICTURES), out bool save))
+                savePictures = save;
+
             if (settingsNode.HasValue(EXIT_WARP) && bool.TryParse(settingsNode.GetValue(EXIT_WARP), out bool exitWarp))
                 exitWarpWhenDone = exitWarp;
+
+            if (settingsNode.HasValue(DETAILED_LOGGING) && bool.TryParse(settingsNode.GetValue(DETAILED_LOGGING), out bool detailed))
+                detailedLogging = detailed;
 
             loaded = true;
         }
@@ -122,7 +136,9 @@ internal static class Settings
             WriteValue(settingsNode, SHUTTERTIME, shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
 
             WriteValue(settingsNode, HIDE_UI, hideUiOnScreenshot);
+            WriteValue(settingsNode, SAVE_PICTURES, savePictures);
             WriteValue(settingsNode, EXIT_WARP, exitWarpWhenDone);
+            WriteValue(settingsNode, DETAILED_LOGGING, detailedLogging);
 
             if (!Directory.Exists(settingsPath))
                 Directory.CreateDirectory(settingsPath);
@@ -135,7 +151,9 @@ internal static class Settings
     private static float _snapResolution = 1f;
     private static float _snapShuttertime = 0.2f;
     private static bool _snapHideUi = true;
+    private static bool _snapSavePictures = true;
     private static bool _snapExitWarp = true;
+    private static bool _snapDetailedLogging;
 
     /// <summary>
     /// Remembers the current values, so Cancel can put them back.
@@ -145,7 +163,9 @@ internal static class Settings
         _snapResolution = resolution;
         _snapShuttertime = shuttertime;
         _snapHideUi = hideUiOnScreenshot;
+        _snapSavePictures = savePictures;
         _snapExitWarp = exitWarpWhenDone;
+        _snapDetailedLogging = detailedLogging;
     }
 
     /// <summary>
@@ -156,7 +176,9 @@ internal static class Settings
         resolution = _snapResolution;
         shuttertime = _snapShuttertime;
         hideUiOnScreenshot = _snapHideUi;
+        savePictures = _snapSavePictures;
         exitWarpWhenDone = _snapExitWarp;
+        detailedLogging = _snapDetailedLogging;
     }
 
     /// <summary>
@@ -177,7 +199,9 @@ internal static class Settings
         resolution = 1f;
         shuttertime = 0.2f;
         hideUiOnScreenshot = true;
+        savePictures = true;
         exitWarpWhenDone = true;
+        detailedLogging = false;
     }
 
     /// <summary>

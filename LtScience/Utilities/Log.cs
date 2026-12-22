@@ -14,27 +14,31 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
-using System.Diagnostics;
-
 namespace LtScience.Utilities;
 
 /// <summary>
 /// Minimal logger writing to KSP.log / Player.log with an [L-Tech] prefix.
-/// Release builds only log warnings and errors (and the few info lines worth having in a player's log);
-/// the Debug lines are compiled into Debug builds only.
+/// Release builds log warnings and errors (and the few info lines worth having in a player's log);
+/// the Debug lines only with Detailed logging on in the settings window, so a player can send a full log with a bug report.
 /// </summary>
 internal static class Log
 {
     private const string Prefix = "[L-Tech] ";
 
+#if DEBUG
+    private const bool DebugBuild = true;
+#else
+    private const bool DebugBuild = false;
+#endif
+
     /// <summary>
-    /// Detail for testing and debugging; the calls are removed from Release builds.
+    /// Detail for testing and debugging: always in Debug builds, in Release builds only with Detailed logging on in the settings window.
     /// </summary>
     /// <param name="message">The text to log</param>
-    [Conditional("DEBUG")]
     internal static void Debug(string message)
     {
-        UnityEngine.Debug.Log(Prefix + message);
+        if (DebugBuild || Settings.detailedLogging)
+            UnityEngine.Debug.Log(Prefix + message);
     }
 
     /// <summary>

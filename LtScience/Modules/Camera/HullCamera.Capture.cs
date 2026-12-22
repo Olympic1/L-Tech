@@ -63,13 +63,16 @@ internal partial class HullCamera
 
     /// <summary>
     /// Takes the picture: what is in it counts for the science; it is saved as a screenshot named after its date and subject
-    /// (with the UI hidden if that setting is on)
+    /// (with the UI hidden if that setting is on) unless saving pictures is off
     /// </summary>
     private void TakeScreenshot()
     {
         // What is in the picture, now that it is taken
         _shot = Compose();
         _tookPic = true;
+
+        if (!Settings.savePictures)
+            return;
 
         // Whole multiple of the screen size, at least 1x
         int resolution = Math.Max(1, Mathf.RoundToInt(Settings.resolution));

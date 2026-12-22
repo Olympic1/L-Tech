@@ -56,6 +56,11 @@ public class LTech_1 : GameParameters.CustomParameterNode
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_006", minValue = 0, maxValue = 15, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_006")]
     public int minimumScientistLevels = 3;
 
+    // Off: the Skylab does not work on the home world or inside its atmosphere.
+    // On: also there
+    [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_012", toolTip = "#autoLOC_LTech_Stock_tt_012")]
+    public bool skylabAtHome = false;
+
     /// <summary>
     /// Values for the difficulty chosen for a new game. The speed follows the steps of the stock Science Rewards (2 / 1 / 0.9 / 0.6).
     /// Normal and Moderate keep the Skylab's own crew requirements; Easy needs fewer Kerbals and levels, Hard needs more experience.

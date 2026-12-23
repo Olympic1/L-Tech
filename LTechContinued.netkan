@@ -9,7 +9,7 @@
         "linuxgurugamer"
     ],
     "resources": {
-        "homepage": "http://forum.kerbalspaceprogram.com/index.php?/topic/49319-0240-l-tech-scientific-industries-v220/&page=15#comment-2824326",
+        "homepage": "https://forum.kerbalspaceprogram.com/topic/195666-112x-l-tech-continued-release/",
         "spacedock": "https://spacedock.info/mod/227/L-Tech%20Scientific%20Industries%20Continued"
     },
     "license": "MIT",
@@ -27,15 +27,22 @@
     ],
     "suggests":
     [
-        { "name": "ConnectedLivingSpace" },
-        { "name": "HullcamVDS" },
-        { "name": "KIS" },
         { "name": "RasterPropMonitor-Core" },
-        { "name": "TweakScale" }
+        { "name": "KerbalConstructionTime" }
     ],
-    "conflicts":
+    "supports":
     [
-        { "name": "xScience" },
-        { "name": "KEI" }
+        { "name": "AlternateResourcePanel" },
+        { "name": "ConnectedLivingSpace" },
+        { "name": "HullcamVDSContinued" },
+        { "name": "KerbalConstructionTime" },
+        { "name": "KIS" },
+        { "name": "Kerbalism" },
+        { "name": "Kopernicus" },
+        { "name": "ModularFuelTanks" },
+        { "name": "RasterPropMonitor-Core" },
+        { "name": "RealFuels" },
+        { "name": "ReStock" },
+        { "name": "TweakScaleRescaled" }
     ]
 }

@@ -71,6 +71,16 @@ Changelog
 		"Control from Here" in the part menu makes the telescope the front of the vessel, so SAS can point it at the target when it is mounted sideways
 		HullcamVDS can look through the telescopes too, with their own zoom, fine pointing and lens cover
 		Telescopes only work in space. The Kubble needs its lens cover open and has solar panels and a small battery for itself (5 EC per picture)
+	Contracts (career):
+		New contracts from L-Tech for pictures: a portrait of a planet or moon, the source of a signal on another world
+		(find it with the Handy Radio Receiver), and a vessel in orbit. Each asks for a minimum score, higher for a harder contract
+		A contract is complete as soon as the picture is taken, also when its subject has no science left. At most two are on offer at a time,
+		only for places you have been to or can see well enough with a telescope, and only with the parts for it unlocked
+		New contracts for the Skylab: finish a given experiment in space near a planet or moon, or on its surface. Short experiments are easy,
+		the Long Duration Stay and experiments on the surface are hard
+		New contracts for the NUK-0 Radiation Sensor: measure the radiation in space near a planet or moon (easy), on its surface (normal)
+		or in one of its radiation belts (hard; not with Kerbalism, which does not tell which bodies have belts)
+		They count also when there is no science left; one of each is on offer at a time, only for places you have been to
 	Radios:
 		Radios have their own module: listening takes time (longer when farther away) and uses ElectricCharge
 		Like a stock antenna transmitting, a radio extends its antenna by itself to listen and retracts it again when done

@@ -48,6 +48,9 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     private const string DOSE = "radiationDose";
     private const string ZONE = "radiationZone";
 
+    // Every measurement completed (body, situation, zone at the end), for the radiation contracts
+    internal static event Action<CelestialBody, ExperimentSituations, RadiationZone> Measured;
+
     private readonly Dictionary<ScienceData, RadiationNote> _notes = [];
 
     // Running measurement; _measuring false = idle. Saved in OnSave, so it continues after a save or vessel switch.

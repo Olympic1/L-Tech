@@ -31,8 +31,16 @@ internal sealed class PhotoShot
     public string Name;
     public float Composition;
 
+    // For the photo contracts: the planet or moon the picture shows, the internal name of the anomaly, where the camera is,
+    // and how good the best vessel in orbit in the picture is (also when the picture itself counts as something else)
+    public CelestialBody Body;
+    public string Anomaly;
+    public CelestialBody Home;
+    public float OrbiterComposition;
+
     // Why the picture gives no science, shown instead of the usual message (a survey in the wrong place)
     public string Message;
 
     public int Score => Mathf.RoundToInt(Composition * 100f);
+    public int OrbiterScore => Mathf.RoundToInt(OrbiterComposition * 100f);
 }

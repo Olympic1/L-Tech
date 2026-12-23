@@ -14,6 +14,7 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -193,6 +194,9 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
 
     // What the picture shows, worked out when the screenshot is taken; turned into science after the shutter time
     private PhotoShot _shot;
+
+    // Every picture taken, for the photo contracts
+    internal static event Action<PhotoShot> PictureTaken;
 
     // Below this a body or vessel is too small, too dark or too far out of the frame to count
     private const float MinComposition = 0.05f;

@@ -49,6 +49,19 @@ internal static partial class RadiationModel
     }
 
     /// <summary>
+    /// Whether the body has a radiation belt of its own. Kerbalism does not tell which bodies have one, so with Kerbalism the answer is no.
+    /// </summary>
+    internal static bool HasBelt(CelestialBody body)
+    {
+        if (UsesKerbalism)
+            return false;
+
+        RadiationBodyField f = Field(body);
+
+        return f.innerTo > f.innerFrom || f.outerTo > f.outerFrom;
+    }
+
+    /// <summary>
     /// Field strength D of a body and the zones it makes.
     /// </summary>
     /// <remarks>

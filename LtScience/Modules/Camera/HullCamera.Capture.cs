@@ -75,6 +75,7 @@ internal partial class HullCamera
     {
         // What is in the picture, now that it is taken
         _shot = Compose();
+        AddContractSubjects(_shot);
         _tookPic = true;
 
         if (!Settings.savePictures)

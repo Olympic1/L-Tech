@@ -65,6 +65,11 @@ public class Experiment
     internal float xmitDataScalar;
 
     /// <summary>
+    /// Seconds the experiment takes at normal speed; the usage rate is per physics frame of 0.02 s
+    /// </summary>
+    internal double Duration => resourceUsageRate > 0 ? resourceAmtRequired / resourceUsageRate * 0.02 : 0;
+
+    /// <summary>
     /// An experiment with only its id; Load fills in the rest
     /// </summary>
     private Experiment(string id)

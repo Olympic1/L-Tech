@@ -171,6 +171,7 @@ public partial class ModuleRadiationSensor
         _notes[data] = note;
 
         Message(Localizer.Format("#autoLOC_238419", part.partInfo.title, data.dataAmount.ToString("0.#", CultureInfo.CurrentCulture), subject.title));
+        Measured?.Invoke(body, _situation, note.zone);
         ShowResult(data);
     }
 

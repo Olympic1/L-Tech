@@ -282,6 +282,7 @@ public partial class SkylabExperiment
         Log.Debug("Finalized: " + labSub.id + ", " + labData.dataAmount.ToString("0.##", CultureInfo.InvariantCulture) + " data");
 
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", part.partInfo.title, labData.dataAmount, labSub.title));
+        ExperimentFinished?.Invoke(run.activeExpid, body, run.expSit);
         ReviewDataItem(labData);
     }
 

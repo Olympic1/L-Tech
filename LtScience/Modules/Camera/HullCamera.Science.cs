@@ -125,7 +125,7 @@ internal partial class HullCamera
     /// <summary>
     /// Half the angle an object of this radius takes up in view, in degrees (90 when the eye is inside it)
     /// </summary>
-    private static double AngularRadius(double radius, double distance)
+    internal static double AngularRadius(double radius, double distance)
     {
         return distance <= radius ? 90.0 : Math.Asin(radius / distance) * Mathf.Rad2Deg;
     }
@@ -141,7 +141,7 @@ internal partial class HullCamera
     /// <summary>
     /// How big an object is in the frame: 1 when it fills half the frame or more
     /// </summary>
-    private static double Size(double radius, double halfView)
+    internal static double Size(double radius, double halfView)
     {
         return Math.Min(1.0, 2.0 * radius / halfView);
     }
@@ -225,7 +225,7 @@ internal partial class HullCamera
             Log.Debug("Anomaly in the picture: " + expId + ", " + nearest.ToString("0", CultureInfo.InvariantCulture) + " m, aim " + aim.ToString("0.00", CultureInfo.InvariantCulture));
 
             // Close by and well aimed gives the full value, at least a tenth of it
-            return new PhotoShot { Exp = exp, Situation = situation, AnomalyName = name, Name = name, Composition = Math.Max(0.1f, (float)((2500.0 - nearest) / 2500.0 * aim)) };
+            return new PhotoShot { Exp = exp, Situation = situation, AnomalyName = name, Anomaly = anomaly.SurfaceObjectName, Name = name, Composition = Math.Max(0.1f, (float)((2500.0 - nearest) / 2500.0 * aim)) };
         }
 
         View(out Vector3d eye, out Vector3d look);
@@ -280,7 +280,7 @@ internal partial class HullCamera
             if (target != home)
                 bodyName = Localizer.Format("#autoLOC_LTech_Photo_BodyName", bodyName, home.displayName.LocalizeRemoveGender());
 
-            best = new PhotoShot { Exp = PhotoExperiments.ForBody(target), Situation = situation, Name = bodyName, Composition = composition };
+            best = new PhotoShot { Exp = PhotoExperiments.ForBody(target), Body = target, Situation = situation, Name = bodyName, Composition = composition };
         }
 
         if (best != null)
@@ -289,24 +289,49 @@ internal partial class HullCamera
         // A vessel: only a score. Size x framing, in the dark nothing.
         foreach (Vessel other in FlightGlobals.VesselsLoaded)
         {
-            if (other == vessel || !other.directSunlight)
-                continue;
-
-            Vector3d to = other.CoMD - eye;
-            double distance = to.magnitude;
-            double radius = Math.Atan(Math.Max(other.vesselSize.x, Math.Max(other.vesselSize.y, other.vesselSize.z)) / 2.0 / Math.Max(distance, 0.1)) * Mathf.Rad2Deg;
-            double offCenter = Vector3d.Angle(look, to);
-
-            if (offCenter - radius >= halfView)
-                continue;
-
-            float composition = (float)(Size(radius, halfView) * Framing(radius, offCenter, halfView));
+            float composition = VesselComposition(other, eye, look, halfView);
 
             if (composition >= MinComposition && (best == null || composition > best.Composition))
                 best = new PhotoShot { Situation = situation, Name = other.GetDisplayName(), Composition = composition };
         }
 
         return best ?? new PhotoShot { Situation = situation, Name = Localizer.Format("#autoLOC_LTech_Hullcam_008") };
+    }
+
+    /// <summary>
+    /// How good a vessel is in the picture: size x framing, 0 when it is this vessel, in the dark or out of view
+    /// </summary>
+    private float VesselComposition(Vessel other, Vector3d eye, Vector3d look, double halfView)
+    {
+        if (other == vessel || !other.directSunlight)
+            return 0f;
+
+        Vector3d to = other.CoMD - eye;
+        double distance = to.magnitude;
+        double radius = Math.Atan(Math.Max(other.vesselSize.x, Math.Max(other.vesselSize.y, other.vesselSize.z)) / 2.0 / Math.Max(distance, 0.1)) * Mathf.Rad2Deg;
+        double offCenter = Vector3d.Angle(look, to);
+
+        return offCenter - radius >= halfView ? 0f : (float)(Size(radius, halfView) * Framing(radius, offCenter, halfView));
+    }
+
+    /// <summary>
+    /// What only the photo contracts look at: where the camera is, and the best vessel in orbit in the picture, whatever is behind it.
+    /// Only real vessels count (no debris, asteroids, flags or Kerbals). A survey on infrared film is no picture for a contract.
+    /// </summary>
+    private void AddContractSubjects(PhotoShot shot)
+    {
+        shot.Home = vessel.mainBody;
+
+        if (IsSurvey)
+            return;
+
+        View(out Vector3d eye, out Vector3d look);
+
+        foreach (Vessel other in FlightGlobals.VesselsLoaded)
+        {
+            if (other.situation == Vessel.Situations.ORBITING && other.vesselType is VesselType.Probe or VesselType.Relay or VesselType.Rover or VesselType.Lander or VesselType.Ship or VesselType.Plane or VesselType.Station or VesselType.Base)
+                shot.OrbiterComposition = Math.Max(shot.OrbiterComposition, VesselComposition(other, eye, look, CameraFoV / 2.0));
+        }
     }
 
     /// <summary>
@@ -365,6 +390,9 @@ internal partial class HullCamera
 
         if (shot == null)
             return;
+
+        // The photo contracts judge every picture, also one that gives no science any more
+        PictureTaken?.Invoke(shot);
 
         if (shot.Message != null)
         {

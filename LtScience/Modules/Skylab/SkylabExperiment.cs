@@ -14,6 +14,7 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -70,6 +71,9 @@ public partial class SkylabExperiment : ScienceDataModule
     private SkylabCore skylabcoreModule;
 
     internal WindowSkylab windowSkylab;
+
+    // Every experiment finished in a Skylab (experiment id, body, situation), for the Skylab contracts
+    internal static event Action<string, CelestialBody, ExperimentSituations> ExperimentFinished;
 
     #region Properties
 

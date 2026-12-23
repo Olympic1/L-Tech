@@ -156,6 +156,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     private static float _origDistance;
     private static float _origPitch;
     private static float _origHeading;
+    private static FlightCamera.Modes _origMode;
 
     // Screenshot properties
     private static string folder;
@@ -265,7 +266,17 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// </summary>
     public void Update()
     {
-        if (!ltCamActive || _takingPic || _currentCamera != this || !TryZoom(out float min, out float max))
+        if (!ltCamActive || _currentCamera != this)
+            return;
+
+        // The map covers the view: no viewfinder bars over it and no zoom; FixedUpdate shows the bars again afterwards
+        if (MapView.MapIsEnabled)
+        {
+            ViewfinderBars.Hide();
+            return;
+        }
+
+        if (_takingPic || !TryZoom(out float min, out float max))
             return;
 
         float wheel = Input.GetAxis("Mouse ScrollWheel");

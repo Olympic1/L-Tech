@@ -36,6 +36,9 @@ internal partial class HullCamera
         _origDistance = _cam.Distance;
         _origPitch = _cam.camPitch;
         _origHeading = _cam.camHdg;
+
+        // SetTargetNone switches to the Free mode
+        _origMode = _cam.mode;
         _mainSaved = true;
     }
 
@@ -59,6 +62,9 @@ internal partial class HullCamera
             _cam.SetDistanceImmediate(_origDistance);
             _cam.camPitch = _origPitch;
             _cam.camHdg = _origHeading;
+
+            // Not with setMode: that also resets how far the view was moved with the middle mouse button
+            _cam.mode = _origMode;
 
             UnityEngine.Camera.main?.nearClipPlane = _origClip;
 

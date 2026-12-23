@@ -58,6 +58,7 @@ Changelog
 		The film camera costs 900 and holds 24 pictures of color film (full), the digital camera costs 2200; film camera max. temperature 1200 K
 		The film camera weighs 25 kg, the digital camera 15 kg (they are about the same size; was 50 and 10 kg)
 		Tech tree: the digital camera moves to Electronics, in the same line as the film camera (Electrics)
+		Leaving the camera view keeps the camera mode (Auto, Orbital, Chase, Locked); it always ended up on Free
 	Radios:
 		Radios have their own module: listening takes time (longer when farther away) and uses ElectricCharge
 		Like a stock antenna transmitting, a radio extends its antenna by itself to listen and retracts it again when done

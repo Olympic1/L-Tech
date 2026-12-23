@@ -14,6 +14,7 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
+using LtScience.Utilities;
 using UnityEngine;
 
 namespace LtScience.Modules.Camera;
@@ -100,6 +101,12 @@ internal partial class HullCamera
         if (ltCamActive)
         {
             ToMainCamera();
+            return;
+        }
+
+        if (!CanObserve(out string reason))
+        {
+            Utils.DisplayScreenMsg(reason);
             return;
         }
 

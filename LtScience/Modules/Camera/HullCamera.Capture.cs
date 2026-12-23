@@ -34,6 +34,12 @@ internal partial class HullCamera
     /// </summary>
     private void BeginPic()
     {
+        if (!CanObserve(out string reason))
+        {
+            Utils.DisplayScreenMsg(reason);
+            return;
+        }
+
         string filmResource = HasFilms ? film : DefaultFilm;
 
         if (usesFilm && !Utils.IsFreeResource(filmResource) && part.RequestResource(filmResource, 1f, ResourceFlowMode.NO_FLOW) < 1)

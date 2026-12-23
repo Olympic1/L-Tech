@@ -110,13 +110,16 @@ internal partial class HullCamera
     }
 
     /// <summary>
-    /// Where the camera looks, as set up in FixedUpdate: cameraPosition and cameraForward are local to the camera transform
+    /// Where the camera looks: cameraPosition and cameraForward are local to the camera transform; a telescope may follow its target instead
     /// </summary>
     private void View(out Vector3d eye, out Vector3d look)
     {
         Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) ?? part.transform : part.transform;
         eye = mount.TransformPoint(cameraPosition);
         look = mount.TransformDirection(cameraForward).normalized;
+
+        if (TryTrack(eye, look, out Vector3d toTarget))
+            look = toTarget;
     }
 
     /// <summary>
@@ -249,6 +252,7 @@ internal partial class HullCamera
         }
 
         PhotoShot best = null;
+        float minBody = IsTelescope ? MinTelescopeComposition : MinComposition;
 
         // A celestial body: size x framing x the lit part seen from here (full 1, half 0.5, new 0)
         foreach (CelestialBody target in FlightGlobals.Bodies)
@@ -268,7 +272,7 @@ internal partial class HullCamera
             double phase = Vector3d.Angle(sun.position - target.position, eye - target.position) * Mathf.Deg2Rad;
             float composition = (float)(Size(radius, halfView) * Framing(radius, offCenter, halfView) * (1.0 + Math.Cos(phase)) / 2.0);
 
-            if (composition < MinComposition || (best != null && composition <= best.Composition))
+            if (composition < minBody || (best != null && composition <= best.Composition))
                 continue;
 
             string bodyName = target.displayName.LocalizeRemoveGender();

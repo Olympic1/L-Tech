@@ -113,6 +113,35 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     [UI_FloatRange(minValue = 28f, maxValue = 135f, stepIncrement = 1f, scene = UI_Scene.All)]
     public float focal = 0f;
 
+    // Telescope: a zoom range too long for a slider in mm. The slider goes from 0 to 100 % in equal factors instead of equal steps
+    [KSPField]
+    public bool longZoom = false;
+
+    [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Zoom", guiUnits = " %", guiFormat = "0")]
+    [UI_FloatRange(minValue = 0f, maxValue = 100f, stepIncrement = 1f, scene = UI_Scene.All)]
+    public float zoomLevel = 0f;
+
+    [KSPField(guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Telescope_Focal")]
+    public string focalText = string.Empty;
+
+    // Telescope: keeps the targeted planet or moon in the middle of the view when it is at most this many degrees off; 0: no fine pointing
+    [KSPField]
+    public float finePointing = 0f;
+
+    [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Telescope_Pointing")]
+    public string pointingText = string.Empty;
+
+    // Telescope: only works in space, outside every atmosphere
+    [KSPField]
+    public bool spaceOnly = false;
+
+    // Telescope: the animation of its lens cover, which must be open; empty: no cover
+    [KSPField]
+    public string lidAnimation = string.Empty;
+
+    [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Telescope_Lid")]
+    public string lidText = string.Empty;
+
     // Electric charge each picture takes
     [KSPField]
     public float ecPerPicture = 0f;
@@ -132,6 +161,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     private const double SensorHalfHeight = 12.0;   // mm, half of the 24 mm sensor height
     private const float DigitalAspect = 1.5f;       // 36 x 24 mm
     private const float ZoomStep = 1.1f;            // focal length factor per notch of the mouse wheel
+    private const float ZoomLevelStep = 4f;         // the same for a telescope, in % of its zoom range
 
     private const string DefaultFilm = "CameraFilm";
     private const string BlackWhiteFilm = "CameraFilmBW";
@@ -166,6 +196,9 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
 
     // Below this a body or vessel is too small, too dark or too far out of the frame to count
     private const float MinComposition = 0.05f;
+
+    // The same for a planet or moon through a telescope: Eeloo seen from Kerbin stays below 0.05, even fully zoomed in
+    private const float MinTelescopeComposition = 0.02f;
 
     // The sun this high above a landscape lights it fully: sin 30°
     private const double FullLightSin = 0.5;
@@ -262,10 +295,13 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     }
 
     /// <summary>
-    /// Zoom with the mouse wheel while looking through the camera (not over a part menu, where the wheel scrolls)
+    /// Follows the target with a telescope, and zooms with the mouse wheel while looking through the camera (not over a part menu, where the wheel scrolls)
     /// </summary>
     public void Update()
     {
+        UpdatePointingText();
+        UpdateLidText();
+
         if (!ltCamActive || _currentCamera != this)
             return;
 
@@ -276,6 +312,10 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
             return;
         }
 
+        // Every frame, not only in FixedUpdate: in a telescope the smallest turn of the vessel moves the view a lot
+        if (finePointing > 0f && _mainSaved && _cam != null)
+            AimCamera();
+
         if (_takingPic || !TryZoom(out float min, out float max))
             return;
 
@@ -285,6 +325,13 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
             return;
 
         // Up zooms in: a longer focal length; about 0.1 per notch
+        if (longZoom)
+        {
+            zoomLevel = Mathf.Clamp(Mathf.Round(zoomLevel + wheel * 10f * ZoomLevelStep), 0f, 100f);
+            ApplyZoomLevel();
+            return;
+        }
+
         focal = Mathf.Clamp(Mathf.Round(focal * Mathf.Pow(ZoomStep, wheel * 10f)), min, max);
     }
 
@@ -319,6 +366,14 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         if (!ltCamActive)
             return;
 
+        // The lens cover closed or the vessel came down into an atmosphere
+        if (!_takingPic && !CanObserve(out string reason))
+        {
+            Utils.DisplayScreenMsg(reason);
+            LeaveCamera();
+            return;
+        }
+
         if (_cam == null)
         {
             _cam = FlightCamera.fetch;
@@ -335,7 +390,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         _cam.transform.parent = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) : part.transform;
         _cam.DeactivateUpdate();
         _cam.transform.localPosition = cameraPosition;
-        _cam.transform.localRotation = Quaternion.LookRotation(cameraForward, cameraUp);
+        AimCamera();
         _cam.SetFoV(CameraFoV);
         UnityEngine.Camera.main.nearClipPlane = cameraClip;
 
@@ -373,6 +428,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         SetupFilms(state);
         SetupZoom();
         SetupFilters();
+        SetupTelescope();
 
         if (part.State == PartStates.DEAD)
         {
@@ -481,11 +537,19 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         if (HasFilms)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Films", string.Join(", ", PairKeys(films).Where(f => string.IsNullOrEmpty(PairText(filmUpgrades, f))).Select(FilmText)));
 
-        if (TryZoom(out float min, out float max))
+        if (TryZoom(out float min, out float max) && longZoom)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_ZoomInfo", Metres(min), Metres(max));
+        else if (HasZoom)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_ZoomInfo", min.ToString("0", CultureInfo.CurrentCulture), max.ToString("0", CultureInfo.CurrentCulture));
 
         if (HasFilters)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Filters", string.Join(", ", FilterList().Select(FilterName)));
+
+        if (finePointing > 0f)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_PointingInfo", finePointing.ToString("0.#", CultureInfo.CurrentCulture));
+
+        if (spaceOnly)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_SpaceInfo");
 
         List<string> requires = [];
 

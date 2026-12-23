@@ -59,6 +59,14 @@ Changelog
 		The film camera weighs 25 kg, the digital camera 15 kg (they are about the same size; was 50 and 10 kg)
 		Tech tree: the digital camera moves to Electronics, in the same line as the film camera (Electrics)
 		Leaving the camera view keeps the camera mode (Auto, Orbital, Chase, Locked); it always ended up on Free
+	Telescopes:
+		New parts: Peeper-5 Telescope (Advanced Exploration, 0.625 m, 80 kg) and Kubble Space Telescope (Advanced Science Tech, 1.25 m, 1 t).
+		Models by NovaSilisko and hubbazoot, from hubbazoot's Ordan Industries mod
+		They take pictures like the digital camera, for the same science, with a much longer zoom: 0.5 to 5 m for the moons around you,
+		1 to 150 m for the other planets. The zoom slider goes in %, and the part menu shows the focal length and the angle of view
+		Fine pointing: set a planet or moon as target and point the telescope within 5° of it, and it keeps the target in the middle of the view
+		"Control from Here" in the part menu makes the telescope the front of the vessel, so SAS can point it at the target when it is mounted sideways
+		Telescopes only work in space. The Kubble needs its lens cover open and has solar panels and a small battery for itself (5 EC per picture)
 	Radios:
 		Radios have their own module: listening takes time (longer when farther away) and uses ElectricCharge
 		Like a stock antenna transmitting, a radio extends its antenna by itself to listen and retracts it again when done

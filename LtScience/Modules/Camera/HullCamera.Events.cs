@@ -47,6 +47,16 @@ internal partial class HullCamera
     }
 
     /// <summary>
+    /// Part menu of a telescope: makes the way it looks the front of the vessel, so SAS can point it at the target, also when it is mounted sideways.
+    /// A telescope looks along the up axis of its part, which is what stock takes as the front.
+    /// </summary>
+    [KSPEvent(guiActive = false, guiName = "#autoLOC_6001447")]
+    public void ControlFromHereEvent()
+    {
+        vessel.SetReferenceTransform(part);
+    }
+
+    /// <summary>
     /// Part menu: shows the stored pictures
     /// </summary>
     [KSPEvent(active = true, guiActive = false, guiName = "#autoLOC_502204")]

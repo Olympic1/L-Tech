@@ -197,4 +197,18 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     }
 
     #endregion
+
+    /// <summary>
+    /// The planet or moon this vessel has targeted, if any
+    /// </summary>
+    /// <returns>The targeted body, or null when the target is no body or nothing is targeted</returns>
+    protected CelestialBody TargetBody()
+    {
+        // In the editor the part has no vessel yet
+        if (vessel == null || FlightGlobals.fetch == null)
+            return null;
+
+        ITargetable target = vessel.isActiveVessel ? FlightGlobals.fetch.VesselTarget : vessel.targetObject;
+        return target as CelestialBody;
+    }
 }

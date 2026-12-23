@@ -1,0 +1,7 @@
+The models and textures of the two telescopes come from the Ordan Industries mod by hubbazoot
+(https://forum.kerbalspaceprogram.com/index.php?/topic/22666-/), whose author allows modifying and redistributing them with credit.
+
+Small/ (Pictozoom 1000 in that mod): model by NovaSilisko, made for the Ordan Industries mod.
+Large/ (Pictozoom 2000 in that mod): model by hubbazoot.
+
+L-Tech only renamed and scaled the models. The part configs, texts and code are L-Tech's own (MIT License).

@@ -50,11 +50,19 @@ internal partial class HullCamera
     private void SetupZoom()
     {
         BaseField field = Fields[nameof(focal)];
+        bool hasZoom = TryZoom(out float min, out float max);
 
-        if (!TryZoom(out float min, out float max))
+        field.guiActive = field.guiActiveEditor = hasZoom && !longZoom;
+
+        foreach (string name in new[] { nameof(zoomLevel), nameof(focalText) })
+            Fields[name].guiActive = Fields[name].guiActiveEditor = hasZoom && longZoom;
+
+        if (!hasZoom)
+            return;
+
+        if (longZoom)
         {
-            field.guiActive = false;
-            field.guiActiveEditor = false;
+            SetupLongZoom();
             return;
         }
 

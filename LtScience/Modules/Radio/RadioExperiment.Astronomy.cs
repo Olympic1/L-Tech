@@ -25,20 +25,6 @@ public partial class RadioExperiment
     #region Radio astronomy
 
     /// <summary>
-    /// The planet or moon this vessel has targeted, if any
-    /// </summary>
-    /// <returns>The targeted body, or null when the target is no body or nothing is targeted</returns>
-    private CelestialBody TargetBody()
-    {
-        // In the editor the part has no vessel yet
-        if (vessel == null || FlightGlobals.fetch == null)
-            return null;
-
-        ITargetable target = vessel.isActiveVessel ? FlightGlobals.fetch.VesselTarget : vessel.targetObject;
-        return target as CelestialBody;
-    }
-
-    /// <summary>
     /// In space, or landed on a body without atmosphere (unless the part allows atmospheres)
     /// </summary>
     /// <returns>True when radio astronomy may run here</returns>

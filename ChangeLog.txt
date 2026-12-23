@@ -10,7 +10,7 @@ Changelog
 		Long Duration Stay runs next to another experiment: it follows the crew, so the lab stays free (one other experiment at a time)
 		Experiments can use ElectricCharge next to their own resource (ecRequired, only while the vessel is loaded); without power
 		the experiment pauses, and in time warp it uses the charge up to the last bit. Plant Growth uses 250 EC for its grow lamps
-		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 2 LiquidFuel for it,
+		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 8 LiquidFuel for it,
 		with its flow off so engines do not burn it (the Skylab still uses it)
 		An experiment pauses while the crew requirements are not met (a Kerbal on EVA) and goes on when they are back
 		Results of their own per body: Kerbal Habitation and Model Rockets on every body you can land on, Plant Growth around every body,
@@ -25,7 +25,8 @@ Changelog
 		The Skylab needs 3 scientist levels instead of 2 (one scientist who went past the Mun, or two with a Mun landing each)
 		3.5 t empty like the Mobile Processing Lab; holds 1000 ElectricCharge (was 5000)
 		Experiments need less: Micro Gravity 5, Kerbal Habitation 10 ClipBoards, Model Rockets 10 ModelRockets, Plant Growth 10 Seeds;
-		a full Skylab holds exactly enough to run every experiment once: 30 ClipBoards, 10 ModelRockets, 10 Seeds, 10 Reagents, 5 Cultures and 2 LiquidFuel
+		a full Skylab holds enough for the space experiments in a low and a high orbit around two bodies, for example Kerbin and the Mun:
+		100 ClipBoards, 40 ModelRockets, 40 Seeds, 40 Reagents, 20 Cultures and 8 LiquidFuel; it costs 4550 with these supplies
 		(Fire Combustion used to stall at 40 %); they use the same amount per second, so they finish sooner
 		Science values closer to stock (cap at most 1.3 x the base value): Micro Gravity 25/32, Model Rockets 20/25,
 		Kerbal Habitation 30/40, Fire Combustion and Plant Growth 40/50
@@ -92,7 +93,7 @@ Changelog
 		The part list tooltip of a tank follows its variant: the mass, the resource and the resource panel. The tank descriptions name all five
 		Filter by Resource lists the tanks under every resource of their variants, not only under ClipBoards
 		The old tanks are hidden (also from searching and the manufacturer, module and tech filters), so saved craft and vessels that use them still load
-		New resources Reagents and Cultures: in the Skylab (10 and 5) and as tank variants, with their own tank labels (a flask and a petri dish) and resource icons
+		New resources Reagents and Cultures: in the Skylab (40 and 20) and as tank variants, with their own tank labels (a flask and a petri dish) and resource icons
 		Resources: 5 litres a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)
 		and lower unit costs; CameraFilm is one picture (100 g); old tanks and Skylabs keep their saved amounts
 		L-Tech resources have a heat capacity (hsp), like the stock resources; B/W and IR film have their own resource icons

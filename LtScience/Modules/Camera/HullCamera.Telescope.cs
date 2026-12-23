@@ -99,6 +99,23 @@ internal partial class HullCamera
     }
 
     /// <summary>
+    /// Zooms to this focal length in mm, or the nearest step of the zoom slider
+    /// </summary>
+    private void ZoomTo(float length, float min, float max)
+    {
+        length = Mathf.Clamp(length, min, max);
+
+        if (!longZoom)
+        {
+            focal = Mathf.Round(length);
+            return;
+        }
+
+        zoomLevel = Mathf.Round(100f * Mathf.Log(length / min) / Mathf.Log(max / min));
+        ApplyZoomLevel();
+    }
+
+    /// <summary>
     /// A focal length in mm as text in meters
     /// </summary>
     private static string Metres(float millimeters)

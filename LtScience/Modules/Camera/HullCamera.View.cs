@@ -114,6 +114,8 @@ internal partial class HullCamera
         if (_currentCamera != null && _currentCamera != this)
             _currentCamera.ltCamActive = false;
 
+        LeaveHullcam();
+
         _currentCamera = this;
         ltCamActive = true;
         _anomalyShown = null;

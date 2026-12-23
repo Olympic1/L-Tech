@@ -153,6 +153,14 @@ internal partial class HullCamera
     }
 
     /// <summary>
+    /// The focal length in mm that gives this angle of view in degrees: the reverse of ViewAngle
+    /// </summary>
+    private static double FocalLength(double halfSize, double angle)
+    {
+        return halfSize / Math.Tan(angle * Math.PI / 360.0);
+    }
+
+    /// <summary>
     /// Reads a focal length in mm; false when it is not a positive number
     /// </summary>
     private static bool TryFocal(string text, out double focal)

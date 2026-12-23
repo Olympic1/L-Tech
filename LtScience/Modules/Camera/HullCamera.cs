@@ -301,6 +301,9 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     {
         UpdatePointingText();
         UpdateLidText();
+        SyncHullcamView();
+        UpdateHullcamBars();
+        AimHullcam();
 
         if (!ltCamActive || _currentCamera != this)
             return;
@@ -430,6 +433,9 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         SetupFilters();
         SetupTelescope();
 
+        if (state != StartState.None && state != StartState.Editor)
+            SetupHullcam();
+
         if (part.State == PartStates.DEAD)
         {
             Events[nameof(ActivateCameraEvent)].guiActive = false;
@@ -512,6 +518,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     private void OnDestroy()
     {
         GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
+        RemoveHullcam();
         _registeredVessel?.OnJustAboutToBeDestroyed -= CleanUp;
         CleanUp();
     }

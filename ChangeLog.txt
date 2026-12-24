@@ -200,6 +200,7 @@ Changelog
 	Fixed the 0.5.3 localizer breaking the plugin: config, event and coroutine names in the code had become missing localization keys, so Skylab experiments, settings, the hull camera and KCT detection did not work
 	Fixed the tooltip of the "Study Model Rockets" experiment
 	Skylab:
+		The radios and the radiation sensor no longer stop with "out of electric charge" in high time warp: they only ask for the power they still need, and go slower with less
 		Experiments progress on every unloaded vessel, and loaded vessels in time warp are no longer counted twice
 		The KCT efficiency multiplier also applies in the background; locked tanks are left alone
 		Restarting an experiment or pausing it (situation changed) no longer makes it run faster

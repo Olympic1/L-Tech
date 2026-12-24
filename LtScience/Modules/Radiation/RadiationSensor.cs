@@ -238,13 +238,23 @@ public partial class ModuleRadiationSensor : ScienceDataModule
             return;
         }
 
+        // Only until it is done: in time warp one step can be much longer than that
+        dt = Math.Min(dt, Math.Max(0, _duration - _progress));
         double needed = ecPerSecond * dt;
+        double powered = needed > 0 ? part.TakeResource(Utils.EC, needed) / needed : 1;
 
-        if (needed > 0 && part.TakeResource(Utils.EC, needed) < needed * 0.99)
+        if (powered < 0.01)
         {
-            Stop(Localizer.Format("#autoLOC_LTech_Radiation_StopPower"));
+            // In time warp one step can empty the battery: wait for power there, instead of losing the progress
+            if (TimeWarp.CurrentRateIndex == 0)
+                Stop(Localizer.Format("#autoLOC_LTech_Radiation_StopPower"));
+
             return;
         }
+
+        // With less power it goes slower
+        if (powered < 0.99)
+            dt *= powered;
 
         RadiationReading reading = RadiationModel.Measure(vessel);
 
@@ -258,7 +268,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
                 vessel.altitude, _progress, _duration, reading.detail));
         }
 
-        if (_progress >= _duration)
+        if (_progress >= _duration - 0.001)
             Complete(reading);
     }
 

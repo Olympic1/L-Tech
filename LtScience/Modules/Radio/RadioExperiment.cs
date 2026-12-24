@@ -374,17 +374,27 @@ public partial class RadioExperiment : ScienceDataModule
             return;
         }
 
+        // Only until it is done: in time warp one step can be much longer than that
+        dt = Math.Min(dt, Math.Max(0, _duration - _progress));
         double needed = ecPerSecond * dt;
+        double powered = needed > 0 ? part.TakeResource(Utils.EC, needed) / needed : 1;
 
-        if (needed > 0 && part.TakeResource(Utils.EC, needed) < needed * 0.99)
+        if (powered < 0.01)
         {
-            StopScan(Localizer.Format("#autoLOC_LTech_Radio_StopPower"));
+            // In time warp one step can empty the battery: wait for power there, instead of losing the progress
+            if (TimeWarp.CurrentRateIndex == 0)
+                StopScan(Localizer.Format("#autoLOC_LTech_Radio_StopPower"));
+
             return;
         }
 
+        // With less power it goes slower
+        if (powered < 0.99)
+            dt *= powered;
+
         _progress += dt;
 
-        if (_progress >= _duration)
+        if (_progress >= _duration - 0.001)
             CompleteScan();
     }
 

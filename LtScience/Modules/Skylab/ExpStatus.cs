@@ -37,7 +37,12 @@ internal class ExpStatus
     private const string ACTIVE = "active";
     private const string LAST_TIME_UPDATED = "lastTimeUpdated";
     private const string DOSE = "dose";
+    private const string ALARM_ID = "alarmId";
     internal bool active;
+
+    // Its alarm in the stock alarm clock (see SkylabAlarm), or 0 without one
+    internal uint alarmId;
+
     internal string biome;
     internal string bodyName;
 
@@ -107,6 +112,7 @@ internal class ExpStatus
         node.TryGetValue(ACTIVE, ref expStatus.active);
         node.TryGetValue(LAST_TIME_UPDATED, ref expStatus.lastTimeUpdated);
         node.TryGetValue(DOSE, ref expStatus.dose);
+        node.TryGetValue(ALARM_ID, ref expStatus.alarmId);
 
         // Restore from the saved values only: during OnLoad the vessel may not exist or be in place yet
         if (expStatus.active && instance != null)
@@ -136,5 +142,6 @@ internal class ExpStatus
         node.SetValue(ACTIVE, active, true);
         node.SetValue(LAST_TIME_UPDATED, lastTimeUpdated, true);
         node.SetValue(DOSE, dose, true);
+        node.SetValue(ALARM_ID, alarmId, true);
     }
 }

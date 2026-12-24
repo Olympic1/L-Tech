@@ -381,6 +381,7 @@ internal class Addon : MonoBehaviour
 
                 // Also while paused (situation changed), so the paused time is never counted later
                 data.lastTimeUpdated = now;
+                SkylabAlarm.Update(data, experiment, v);
                 data.Save(dataNode);
             }
         }

@@ -42,11 +42,22 @@ public partial class SkylabExperiment
         if (settings != null && settings.instantExperiments)
             return Math.Max(0, stillNeeded);
 
-        double speed = settings != null ? settings.experimentSpeed / 100.0 : 1.0;
-        double resourceRequest = deltaTime / Planetarium.fetch.fixedDeltaTime;
-        double amount = experiment.resourceUsageRate * resourceRequest * speed * KCT_Interface.ResearchTimeAdjustment();
+        return Math.Max(0, Math.Min(deltaTime * UsePerSecond(experiment), stillNeeded));
+    }
 
-        return Math.Max(0, Math.Min(amount, stillNeeded));
+    /// <summary>
+    /// Units of its resource an experiment uses per second, with the speed setting and the KCT adjustment
+    /// </summary>
+    internal static double UsePerSecond(Experiment experiment)
+    {
+        LTech_1 settings = LTech_1.Current;
+
+        if (settings != null && settings.instantExperiments)
+            return double.PositiveInfinity;
+
+        double speed = settings != null ? settings.experimentSpeed / 100.0 : 1.0;
+
+        return experiment.resourceUsageRate / Planetarium.fetch.fixedDeltaTime * speed * KCT_Interface.ResearchTimeAdjustment();
     }
 
     /// <summary>
@@ -143,6 +154,7 @@ public partial class SkylabExperiment
 
         // Also while paused, so the background processing does not count the paused time later
         status.lastTimeUpdated = curTime;
+        SkylabAlarm.Update(status, experiment, vessel);
     }
 
     /// <summary>

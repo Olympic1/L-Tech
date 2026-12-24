@@ -144,6 +144,8 @@ Changelog
 		New settings: instant Skylab experiments (the resource is still used), Skylab experiment speed, crew requirements
 		(the Skylab's own 3 Kerbals and 3 scientist levels, or your own values with "Custom crew requirements"; 0 and 0 for any crew),
 		radio listening time, radiation measuring time and the Skylab working at the home world
+		New setting "Alarm for long experiments" (off by default), also in the Skylab window: experiments of 6 hours or longer get an alarm in the stock
+		alarm clock, also for vessels you are not flying. It moves along when the experiment pauses, and goes away when you cancel it or lose the Skylab
 		Settings window: saving the camera pictures as screenshots can be turned off, and detailed logging can be turned on for bug reports
 		The Skylab, radio and radiation settings follow the difficulty chosen for a new game, in steps like the stock Science Rewards:
 		experiment speed 200 / 100 / 90 / 60 % and listening and measuring time 50 / 100 / 110 / 170 % (Easy / Normal / Moderate / Hard);

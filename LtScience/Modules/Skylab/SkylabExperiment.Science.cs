@@ -212,10 +212,20 @@ public partial class SkylabExperiment
         if (key != null && expStatuses.TryGetValue(key, out ExpStatus status) && experiments.TryGetValue(run.activeExpid, out Experiment experiment))
             Log.Debug(run.activeExpid + " cancelled at " + (experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100).ToString("0", CultureInfo.InvariantCulture) + "%");
 
-        if (key != null)
-            expStatuses.Remove(key);
-
+        RemoveStatus(key);
         running.Remove(run);
+    }
+
+    /// <summary>
+    /// Forgets the progress of an experiment that is cancelled or finalized, with its alarm
+    /// </summary>
+    private void RemoveStatus(string key)
+    {
+        if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status))
+            return;
+
+        SkylabAlarm.Remove(status);
+        expStatuses.Remove(key);
     }
 
     /// <summary>
@@ -273,9 +283,7 @@ public partial class SkylabExperiment
             Log.Info(string.Format(CultureInfo.InvariantCulture, "Skylab {0}: total dose {1:0.####} rad", run.activeExpid, finishedStatus.dose));
         }
 
-        if (key != null)
-            expStatuses.Remove(key);
-
+        RemoveStatus(key);
         running.Remove(run);
 
         _storedData.Add(labData);

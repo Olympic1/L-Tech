@@ -37,6 +37,7 @@ internal static class Settings
     private const string HIDE_UI = "HideUIOnScreenshot";
     private const string SAVE_PICTURES = "SavePictures";
     private const string EXIT_WARP = "ExitWarpWhenDone";
+    private const string ALARM = "AlarmForLongExperiments";
     private const string DETAILED_LOGGING = "DetailedLogging";
 
     internal static bool loaded;
@@ -64,6 +65,9 @@ internal static class Settings
 
     // Stop time warp when a Skylab experiment is completed; also switched in the Skylab window
     internal static bool exitWarpWhenDone = true;
+
+    // Put long Skylab experiments in the stock alarm clock; also switched in the Skylab window
+    internal static bool alarmForLongExperiments = false;
 
     // Detailed logging (Log.Debug) also in Release builds, for bug reports; Debug builds always log it
     internal static bool detailedLogging = false;
@@ -112,6 +116,9 @@ internal static class Settings
             if (settingsNode.HasValue(EXIT_WARP) && bool.TryParse(settingsNode.GetValue(EXIT_WARP), out bool exitWarp))
                 exitWarpWhenDone = exitWarp;
 
+            if (settingsNode.HasValue(ALARM) && bool.TryParse(settingsNode.GetValue(ALARM), out bool alarm))
+                alarmForLongExperiments = alarm;
+
             if (settingsNode.HasValue(DETAILED_LOGGING) && bool.TryParse(settingsNode.GetValue(DETAILED_LOGGING), out bool detailed))
                 detailedLogging = detailed;
 
@@ -138,6 +145,7 @@ internal static class Settings
             WriteValue(settingsNode, HIDE_UI, hideUiOnScreenshot);
             WriteValue(settingsNode, SAVE_PICTURES, savePictures);
             WriteValue(settingsNode, EXIT_WARP, exitWarpWhenDone);
+            WriteValue(settingsNode, ALARM, alarmForLongExperiments);
             WriteValue(settingsNode, DETAILED_LOGGING, detailedLogging);
 
             if (!Directory.Exists(settingsPath))
@@ -153,6 +161,7 @@ internal static class Settings
     private static bool _snapHideUi = true;
     private static bool _snapSavePictures = true;
     private static bool _snapExitWarp = true;
+    private static bool _snapAlarm;
     private static bool _snapDetailedLogging;
 
     /// <summary>
@@ -165,6 +174,7 @@ internal static class Settings
         _snapHideUi = hideUiOnScreenshot;
         _snapSavePictures = savePictures;
         _snapExitWarp = exitWarpWhenDone;
+        _snapAlarm = alarmForLongExperiments;
         _snapDetailedLogging = detailedLogging;
     }
 
@@ -178,6 +188,7 @@ internal static class Settings
         hideUiOnScreenshot = _snapHideUi;
         savePictures = _snapSavePictures;
         exitWarpWhenDone = _snapExitWarp;
+        alarmForLongExperiments = _snapAlarm;
         detailedLogging = _snapDetailedLogging;
     }
 
@@ -192,6 +203,16 @@ internal static class Settings
     }
 
     /// <summary>
+    /// The alarm toggle in the Skylab window: takes effect and is saved at once, like SetExitWarpWhenDone.
+    /// </summary>
+    internal static void SetAlarmForLongExperiments(bool value)
+    {
+        alarmForLongExperiments = value;
+        _snapAlarm = value;
+        SaveSettings();
+    }
+
+    /// <summary>
     /// Back to the defaults; like the sliders, kept with Save and undone by Cancel or closing.
     /// </summary>
     internal static void ResetSettings()
@@ -201,6 +222,7 @@ internal static class Settings
         hideUiOnScreenshot = true;
         savePictures = true;
         exitWarpWhenDone = true;
+        alarmForLongExperiments = false;
         detailedLogging = false;
     }
 

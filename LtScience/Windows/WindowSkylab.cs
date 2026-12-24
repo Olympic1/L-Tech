@@ -87,7 +87,7 @@ internal class WindowSkylab : MonoBehaviour
     }
 
     /// <summary>
-    /// Builds and opens the window: the situation, the stop-warp toggle, one button per experiment under its theme, and Close.
+    /// Builds and opens the window: the situation, the stop-warp and alarm toggles, one button per experiment under its theme, and Close.
     /// </summary>
     private void Spawn()
     {
@@ -95,8 +95,12 @@ internal class WindowSkylab : MonoBehaviour
         [
             new DialogGUILabel(SituationText, true),
 
-            // Same setting as in the L-Tech settings window; saved at once
+            // Same settings as in the L-Tech settings window; saved at once
             new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Skylab_003"), Settings.SetExitWarpWhenDone),
+            new DialogGUIToggle(() => Settings.alarmForLongExperiments, Localizer.Format("#autoLOC_LTech_Settings_015"), Settings.SetAlarmForLongExperiments)
+            {
+                tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_015")
+            },
             new DialogGUISpace(6)
         ];
 

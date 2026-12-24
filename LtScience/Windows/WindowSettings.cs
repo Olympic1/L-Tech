@@ -130,11 +130,15 @@ internal static class WindowSettings
                 },
                 new DialogGUISpace(6),
 
-                // Skylab: stop warp
+                // Skylab: stop warp, alarm
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_011") + "</b>", true),
                 new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_010"), b => Settings.exitWarpWhenDone = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_010")
+                },
+                new DialogGUIToggle(() => Settings.alarmForLongExperiments, Localizer.Format("#autoLOC_LTech_Settings_015"), b => Settings.alarmForLongExperiments = b)
+                {
+                    tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_015")
                 },
                 new DialogGUISpace(6),
 

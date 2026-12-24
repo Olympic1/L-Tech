@@ -333,6 +333,7 @@ internal class Addon : MonoBehaviour
     {
         double now = Planetarium.GetUniversalTime();
         ExperimentSituations situation = ScienceUtil.GetExperimentSituation(v);
+        BackgroundPower power = new(v);
 
         foreach (ProtoPartSnapshot ppsSkylab in v.protoVessel.protoPartSnapshots)
         {
@@ -357,21 +358,30 @@ internal class Addon : MonoBehaviour
                     double delta = data.lastTimeUpdated > 0 ? now - data.lastTimeUpdated : 0;
                     double amtNeeded = SkylabExperiment.ResourceNeeded(experiment, data.processedResource, delta);
 
-                    // Take from the Skylab part first, then from the rest of the vessel
-                    // The ElectricCharge an experiment uses next to its resource (ecRequired) is not taken here: unloaded vessels make no power
-                    // With the Infinite Electricity cheat, electric charge is free
-                    double remaining = Utils.IsFreeResource(experiment.neededResourceName) ? 0 : DrainResource(ppsSkylab, experiment.neededResourceName, amtNeeded, true);
+                    bool usesOnlyCharge = experiment.neededResourceName == Utils.EC;
+                    // ElectricCharge next to the resource, in step with the progress, as in flight; or as the resource itself
+                    double ecNeeded = usesOnlyCharge ? amtNeeded : experiment.ecRequired > 0 ? experiment.ecRequired * amtNeeded / experiment.resourceAmtRequired : 0;
 
-                    foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
+                    if (ecNeeded > 0)
                     {
-                        if (remaining <= 0)
-                            break;
+                        double ecAvailable = power.Available(ppsSkylab, delta);
 
-                        if (pps != ppsSkylab)
-                            remaining = DrainResource(pps, experiment.neededResourceName, remaining);
+                        // Not enough for the whole step: progress as far as the charge goes
+                        if (ecAvailable < ecNeeded)
+                        {
+                            amtNeeded *= ecAvailable / ecNeeded;
+                            ecNeeded = ecAvailable;
+                        }
                     }
 
-                    data.processedResource += amtNeeded - remaining;
+                    // With the cheats, the resources are free
+                    double remaining = usesOnlyCharge || Utils.IsFreeResource(experiment.neededResourceName) ? 0 : DrainVessel(v, ppsSkylab, experiment.neededResourceName, amtNeeded);
+                    double taken = amtNeeded - remaining;
+
+                    if (ecNeeded > 0 && taken > 0)
+                        power.Take(ppsSkylab, delta, ecNeeded * taken / amtNeeded);
+
+                    data.processedResource += taken;
                     Log.Debug("Background " + v.vesselName + ", " + data.expId + ": " + data.processedResource.ToString("0.###", CultureInfo.InvariantCulture) + " of " + experiment.resourceAmtRequired + " " + experiment.neededResourceName);
                 }
 
@@ -385,6 +395,25 @@ internal class Addon : MonoBehaviour
                 data.Save(dataNode);
             }
         }
+    }
+
+    /// <summary>
+    /// Takes up to <paramref name="amount"/> of a resource from the Skylab part first, then from the rest of the unloaded vessel; returns what is still missing.
+    /// </summary>
+    internal static double DrainVessel(Vessel v, ProtoPartSnapshot lab, string resourceName, double amount)
+    {
+        double remaining = DrainResource(lab, resourceName, amount, true);
+
+        foreach (ProtoPartSnapshot pps in v.protoVessel.protoPartSnapshots)
+        {
+            if (remaining <= 0)
+                break;
+
+            if (pps != lab)
+                remaining = DrainResource(pps, resourceName, remaining);
+        }
+
+        return remaining;
     }
 
     /// <summary>

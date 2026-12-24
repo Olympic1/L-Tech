@@ -8,8 +8,10 @@ Changelog
 		New experiment: Microbe Culture (in space, landed or splashed; 5 Cultures and 200 EC, about 2 Kerbin days).
 		The cultures add up the radiation they receive, also while paused; the result says the total dose and what it did (low, medium or high)
 		Long Duration Stay runs next to another experiment: it follows the crew, so the lab stays free (one other experiment at a time)
-		Experiments can use ElectricCharge next to their own resource (ecRequired, only while the vessel is loaded); without power
+		Experiments can use ElectricCharge next to their own resource (ecRequired); without power
 		the experiment pauses, and in time warp it uses the charge up to the last bit. Plant Growth uses 250 EC for its grow lamps
+		On unloaded vessels too: the solar panels that are out and the running generators deliver it first (less far from the sun and in the shadow
+		of the planet), then the batteries; without enough power the experiment goes slower
 		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 8 LiquidFuel for it,
 		with its flow off so engines do not burn it (the Skylab still uses it)
 		An experiment pauses while the crew requirements are not met (a Kerbal on EVA) and goes on when they are back

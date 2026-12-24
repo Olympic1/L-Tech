@@ -42,6 +42,9 @@ internal class ActiveExperiment
     // Universal time of its last update
     internal double lastUpdateTime;
 
+    // Loaded with the vessel: its first update catches up the time it was away
+    internal bool catchingUp;
+
     /// <summary>
     /// A running experiment, started at this body, in this situation and biome
     /// </summary>

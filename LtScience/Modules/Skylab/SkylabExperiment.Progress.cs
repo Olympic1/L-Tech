@@ -73,6 +73,8 @@ public partial class SkylabExperiment
         double curTime = Planetarium.GetUniversalTime();
         double delta = curTime - run.lastUpdateTime;
         run.lastUpdateTime = curTime;
+        bool catchingUp = run.catchingUp;
+        run.catchingUp = false;
 
         string key = run.Key;
 
@@ -111,7 +113,9 @@ public partial class SkylabExperiment
                 {
                     // ElectricCharge next to the resource, in step with the progress
                     double ecNeeded = experiment.ecRequired > 0 && experiment.neededResourceName != Utils.EC ? experiment.ecRequired * amtNeeded / experiment.resourceAmtRequired : 0;
-                    double ecAvailable = ecNeeded > 0 ? part.ResourceAvailable(Utils.EC) : 0;
+                    // While the vessel was away, its solar panels and generators worked too; two running experiments share that
+                    double ecProduced = ecNeeded > 0 && catchingUp ? BackgroundPower.ProductionRate(vessel) * delta / running.Count : 0;
+                    double ecAvailable = ecNeeded > 0 ? part.ResourceAvailable(Utils.EC) + ecProduced : 0;
 
                     // Not enough for the whole step (a long step in time warp): progress as far as the charge goes, so it is used up to the last bit
                     if (ecNeeded > 0 && ecAvailable < ecNeeded && ecAvailable > MinCharge)
@@ -129,7 +133,7 @@ public partial class SkylabExperiment
                         double taken = part.TakeResource(experiment.neededResourceName, amtNeeded);
 
                         if (ecNeeded > 0 && taken > 0)
-                            part.TakeResource(Utils.EC, ecNeeded * taken / amtNeeded);
+                            part.TakeResource(Utils.EC, Math.Max(0, ecNeeded * taken / amtNeeded - ecProduced));
 
                         status.processedResource += taken;
                         CheckResourcePause(run, experiment.neededResourceName, taken < amtNeeded * 0.01);

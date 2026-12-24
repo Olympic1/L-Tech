@@ -195,6 +195,7 @@ public partial class SkylabExperiment
         // Catch up from the last update (in flight or in the background); never from the future
         double now = Planetarium.GetUniversalTime();
         run.lastUpdateTime = status.lastTimeUpdated > 0 && status.lastTimeUpdated <= now ? status.lastTimeUpdated : now;
+        run.catchingUp = true;
         running.Add(run);
     }
 

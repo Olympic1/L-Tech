@@ -125,7 +125,7 @@ Changelog
 		Modular Fuel Tanks / Real Fuels: each mod gets its own tank values, as they measure volume differently;
 		the amount per tank now follows the resource volumes and the extra tank mass is that of their light supplies
 	Parts:
-		Cameras, radiation sensor, radios, radial tanks and the sample bin fit in the stock inventory (ModuleCargoPart); KIS support stays
+		Cameras, radiation sensor, radios, tanks and the sample bin fit in the stock inventory (ModuleCargoPart); KIS support stays
 		Sample bin: Space Exploration, 1500; science container: Advanced Exploration, 2500;
 		the science container has a stock inventory (12 slots) when KIS is not installed
 		Values closer to the stock parts: film magazines crash tolerance 12 and drag like the stock cargo items,

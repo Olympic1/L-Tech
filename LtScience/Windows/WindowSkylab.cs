@@ -31,6 +31,10 @@ namespace LtScience.Windows;
 /// </summary>
 internal class WindowSkylab : MonoBehaviour
 {
+    /// <summary>
+    /// All Skylabs share one remembered position
+    /// </summary>
+    private const string PositionName = "LTechSkylab";
     private const float Width = 460f;
     private const float ButtonHeight = 30f;
 
@@ -128,11 +132,12 @@ internal class WindowSkylab : MonoBehaviour
             tooltipText = Localizer.Format("#autoLOC_LTech_Skylab_tt_020")
         });
 
-        MultiOptionDialog dialog = new("LTechSkylab_" + LabExp.part.flightID, "", Localizer.Format("#autoLOC_LTech_Skylab_001"), HighLogic.UISkin, Width, new DialogGUIVerticalLayout([.. rows]));
+        MultiOptionDialog dialog = new("LTechSkylab_" + LabExp.part.flightID, "", Localizer.Format("#autoLOC_LTech_Skylab_001"), HighLogic.UISkin, WindowTracker.GetRect(PositionName, Width), new DialogGUIVerticalLayout([.. rows]));
 
         PopupDialog spawned = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false, HighLogic.UISkin, false);
         _dialog = spawned;
         Utils.AddTooltips(dialog.Options);
+        WindowTracker.Track(PositionName, spawned);
         spawned.onDestroy.AddListener(() => OnDialogDestroyed(spawned));
     }
 

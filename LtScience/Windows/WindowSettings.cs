@@ -34,11 +34,6 @@ internal static class WindowSettings
     private static PopupDialog _dialog;
 
     /// <summary>
-    /// Where the window was last, so it opens there again (screen position, for this game session).
-    /// </summary>
-    private static Vector3? _position;
-
-    /// <summary>
     /// Lets Addon switch the toolbar button off when Save or Cancel closes the window.
     /// </summary>
     internal static Callback OnClosedByWindow;
@@ -86,11 +81,10 @@ internal static class WindowSettings
     }
 
     /// <summary>
-    /// Closes the window and remembers where it was.
+    /// Closes the window.
     /// </summary>
     private static void Dismiss()
     {
-        _position = _dialog.RTrf.position;
         PopupDialog dialog = _dialog;
         _dialog = null;
         dialog.Dismiss();
@@ -102,7 +96,7 @@ internal static class WindowSettings
     private static void Spawn()
     {
         MultiOptionDialog dialog = new(DialogName, "", Localizer.Format("#autoLOC_LTech_Settings_001"),
-            HighLogic.UISkin, Width,
+            HighLogic.UISkin, WindowTracker.GetRect(DialogName, Width),
             new DialogGUIVerticalLayout(
                 // Screenshot: save the pictures, hide UI
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_002") + "</b>", true),
@@ -177,9 +171,7 @@ internal static class WindowSettings
         _dialog = spawned;
         Utils.AddTooltips(dialog.Options);
 
-        if (_position.HasValue)
-            _dialog.RTrf.position = _position.Value;
-
+        WindowTracker.Track(DialogName, spawned);
         spawned.onDestroy.AddListener(() => OnDialogDestroyed(spawned));
     }
 

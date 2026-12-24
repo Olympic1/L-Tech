@@ -136,8 +136,8 @@ Changelog
 		New descriptions for the cameras, the Handy Radio Receiver, the radiation sensor and the science container, to match their models
 		Removed the AirBrake part (disabled since KSP 1.3)
 	Settings and windows:
-		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, hidden with F2) and show their tooltips
-		The 'Use alternate skin' setting is removed; the settings window now opens centered
+		The settings and Skylab windows are now stock KSP dialogs (same look as the game, no click-through, also in the map view, hidden with F2) and show their tooltips
+		The 'Use alternate skin' setting is removed; the settings and Skylab windows open centered and then remember where you put them (until KSP is closed)
 		Closing the settings or Skylab window with Escape switches the toolbar button / part menu back (Escape on settings = Cancel)
 		Stock difficulty settings: the L-Tech tab has Skylab, Radio and radiation, and Kerbal Construction Time columns with headings;
 		the KCT options are hidden without KCT (the "use efficiency multiplier" option moved there and is back on its default)
@@ -169,7 +169,7 @@ Changelog
 		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable
 	Packaging:
 		Removed all plugin dependencies except ModuleManager:
-			The toolbar button uses the stock toolbar (ToolbarController no longer needed)
+			The toolbar button uses the stock toolbar (ToolbarController no longer needed) and is also there in the map view
 			Windows block clicks with stock input locks (ClickThroughBlocker no longer needed)
 			Own logging (SpaceTuxLibrary no longer needed)
 			Kerbal Construction Time is detected at runtime and remains optional

@@ -155,7 +155,7 @@ internal class Addon : MonoBehaviour
         }
     }
 
-    // Adds the L-Tech button to the stock toolbar (Space Center and Flight); it opens the settings window
+    // Adds the L-Tech button to the stock toolbar (Space Center, Flight and the map view); it opens the settings window
     /// <summary>
     /// Adds the settings button to the stock toolbar, once the toolbar is ready
     /// </summary>
@@ -173,7 +173,7 @@ internal class Addon : MonoBehaviour
         _appButton = ApplicationLauncher.Instance.AddModApplication(
             OnAppButtonTrue, OnAppButtonFalse,
             null, null, null, null,
-            ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT,
+            ApplicationLauncher.AppScenes.SPACECENTER | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW,
             WindowSettings.IsOpen ? _iconOn : _iconOff);
 
         if (WindowSettings.IsOpen)

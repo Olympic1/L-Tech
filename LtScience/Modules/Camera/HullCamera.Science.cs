@@ -29,6 +29,11 @@ namespace LtScience.Modules.Camera;
 internal partial class HullCamera
 {
     /// <summary>
+    /// Start of the names of the texts with the names of the anomalies; the rest is their internal name
+    /// </summary>
+    private const string AnomalyNamePrefix = "#autoLOC_LTech_Anomaly_";
+
+    /// <summary>
     /// The nearest anomaly when it is within photo range (2.5 km) and inside the camera's view; also its distance and how well it is aimed at
     /// (0 at the edge of the view, 1 dead centre)
     /// </summary>
@@ -80,15 +85,21 @@ internal partial class HullCamera
     }
 
     /// <summary>
-    /// The anomaly's localized name ("Island Airfield"), or its internal name when it has none
+    /// The anomaly's localized name: from the game itself (ground stations and launch sites), else ours ("Whale Skeleton"),
+    /// or its internal name when neither has one (planet packs)
     /// </summary>
     /// <param name="anomaly">The anomaly</param>
     /// <returns>Its name for the player</returns>
     private static string DisplayName(PQSSurfaceObject anomaly)
     {
         string name = anomaly.DisplaySurfaceObjectName;
-        
-        return string.IsNullOrEmpty(name) ? anomaly.SurfaceObjectName : Localizer.Format(name);
+
+        if (!string.IsNullOrEmpty(name))
+            return Localizer.Format(name);
+
+        string tag = AnomalyNamePrefix + anomaly.SurfaceObjectName;
+
+        return Localizer.TryGetStringByTag(tag, out _) ? Localizer.Format(tag) : anomaly.SurfaceObjectName;
     }
 
     /// <summary>

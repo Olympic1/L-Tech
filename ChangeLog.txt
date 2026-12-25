@@ -63,6 +63,7 @@ Changelog
 		HullcamVDS can look through both cameras, with the same black bars beside the picture. It zooms the digital camera within its own
 		28-135 mm lens, together with the zoom slider, but no longer the film camera: the view follows its lens.
 		Switching between a HullcamVDS camera and an L-Tech camera no longer leaves the view stuck at the part
+		Pictures of anomalies have readable names that can be translated, for example "Whale Skeleton" instead of "Anniversary7"
 		Leaving the camera view keeps the camera mode (Auto, Orbital, Chase, Locked); it always ended up on Free
 		You can leave the camera view when the vessel has no control, for example a probe that ran out of ElectricCharge; the button was gone
 	Telescopes:

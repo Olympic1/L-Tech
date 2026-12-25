@@ -155,12 +155,21 @@ internal class StoryChapter
             return Addon.Experiments.ContainsKey(Experiment);
         }
 
+        return Goal == StoryGoal.Anomaly ? FindAnomaly() != null : Body != null;
+    }
+
+    /// <summary>
+    /// The anomaly to take a picture of
+    /// </summary>
+    /// <returns>The anomaly, or null when there is none in this game</returns>
+    internal PQSSurfaceObject FindAnomaly()
+    {
         CelestialBody body = Body;
 
-        if (body == null)
-            return false;
+        if (Goal != StoryGoal.Anomaly || body == null || body.pqsSurfaceObjects == null)
+            return null;
 
-        return Goal != StoryGoal.Anomaly || (body.pqsSurfaceObjects != null && body.pqsSurfaceObjects.Any(a => a != null && a.SurfaceObjectName == Anomaly));
+        return body.pqsSurfaceObjects.FirstOrDefault(a => a != null && a.SurfaceObjectName == Anomaly);
     }
 
     /// <summary>

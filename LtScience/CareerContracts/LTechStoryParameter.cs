@@ -31,6 +31,11 @@ namespace LtScience.CareerContracts;
 internal class LTechStoryParameter : ContractParameter
 {
     /// <summary>
+    /// The area on the map in which to search for an anomaly, or null
+    /// </summary>
+    private SearchArea _searchArea;
+
+    /// <summary>
     /// The goal as shown in the contract
     /// </summary>
     /// <returns>The localized title</returns>
@@ -48,6 +53,9 @@ internal class LTechStoryParameter : ContractParameter
         HullCamera.PictureTaken += OnPictureTaken;
         ModuleRadiationSensor.Measured += OnMeasured;
         SkylabExperiment.ExperimentFinished += OnExperimentFinished;
+
+        if (_searchArea == null && Root is LTechStoryContract contract)
+            _searchArea = contract.ShowSearchArea();
     }
 
     /// <summary>
@@ -59,6 +67,11 @@ internal class LTechStoryParameter : ContractParameter
         HullCamera.PictureTaken -= OnPictureTaken;
         ModuleRadiationSensor.Measured -= OnMeasured;
         SkylabExperiment.ExperimentFinished -= OnExperimentFinished;
+
+        if (_searchArea != null)
+            _searchArea.Remove();
+
+        _searchArea = null;
     }
 
     /// <summary>

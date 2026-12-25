@@ -60,6 +60,15 @@ internal class LTechStoryContract : Contract, ILTechContract
     public string Goal => _chapter?.DescribeGoal() ?? string.Empty;
 
     /// <summary>
+    /// Shows on the map where to search, when the chapter asks for an anomaly
+    /// </summary>
+    /// <returns>The area, or null when there is nothing to show</returns>
+    internal SearchArea ShowSearchArea()
+    {
+        return _chapter == null ? null : SearchArea.Create(this, _chapter.Body, _chapter.FindAnomaly());
+    }
+
+    /// <summary>
     /// Radio astronomy of the right body
     /// </summary>
     /// <param name="body">The body the radio listened to</param>

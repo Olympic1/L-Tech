@@ -19,7 +19,7 @@ L-Tech Scientific Industries adds new ways to generate science in Kerbal Space P
 * **Science Container** and **S-125 Sample Return Bin**: store your results.
 * **Resource tanks** (inline and radial) for ClipBoards, Model Rockets, Seeds, Reagents and Cultures.
 
-In career mode L-Tech offers contracts for pictures: a portrait of a planet or moon, the source of a mysterious signal, or a vessel in orbit. There are also contracts for experiments in the Skylab and for radiation measurements.
+In career mode L-Tech offers contracts for pictures: a portrait of a planet or moon, the source of a mysterious signal, or a vessel in orbit. There are also contracts for experiments in the Skylab and for radiation measurements. Four stories (The Signal, The Claim, The Cup Holder and The Company Car) each follow a mystery in six contracts, with a search area on the map for the anomalies.
 
 The small parts fit in the stock inventory. The settings (toolbar button) and Skylab windows are stock KSP dialogs, and the mod is fully localizable.
 

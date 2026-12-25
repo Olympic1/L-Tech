@@ -85,6 +85,14 @@ Changelog
 		New contracts for the NUK-0 Radiation Sensor: measure the radiation in space near a planet or moon (easy), on its surface (normal)
 		or in one of its radiation belts (hard; not with Kerbalism, which does not tell which bodies have belts)
 		They count also when there is no science left; one of each is on offer at a time, only for places you have been to
+		New story contracts: The Signal, The Claim, The Cup Holder and The Company Car. Each story is six contracts, one after the other:
+		listen, take a picture, measure the radiation, find an anomaly, do an experiment in the Skylab and find a last anomaly.
+		One story at a time, in random order and each once, without a deadline. The Cup Holder stays near Kerbin;
+		the other three start after a vessel has been outside Kerbin and its moons
+		The anomaly of a story is somewhere in a search area: a circle on the map and in the Tracking Station, with a waypoint in its center
+		The archives of Mission Control show how a completed chapter of a story ended
+		The stories are in Resources/Stories.cfg; a story in a config file of your own works too
+		Contracts from the stock game and other mods no longer use the agency of L-Tech
 	Radios:
 		Radios have their own module: listening takes time (longer when farther away) and uses ElectricCharge
 		Like a stock antenna transmitting, a radio extends its antenna by itself to listen and retracts it again when done

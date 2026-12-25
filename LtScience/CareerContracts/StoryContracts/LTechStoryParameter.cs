@@ -20,7 +20,6 @@ using LtScience.Modules.Radiation;
 using LtScience.Modules.Radio;
 using LtScience.Modules.Skylab;
 using LtScience.Utilities;
-using LtScience.Utilities.Radiation;
 
 namespace LtScience.CareerContracts.StoryContracts;
 

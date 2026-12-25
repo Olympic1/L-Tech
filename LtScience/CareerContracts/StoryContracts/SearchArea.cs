@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Globalization;
 using Contracts;
 using FinePrint;
 using FinePrint.Utilities;
@@ -182,7 +183,7 @@ internal class SearchArea : MonoBehaviour
         _line.receiveShadows = false;
         _line.enabled = false;
 
-        Log.Debug($"Search area on {body.bodyName}: center {latitude:F2}, {longitude:F2}, radius {_radius / 1000:F0} km, anomaly {distance / 1000:F0} km from the center");
+        Log.Debug(string.Format(CultureInfo.InvariantCulture, "Search area on {0}: center {1:0.##}, {2:0.##}, radius {3:0} km, anomaly {4:0} km from the center", body.bodyName, latitude, longitude, _radius / 1000, distance / 1000));
     }
 
     /// <summary>
@@ -225,18 +226,18 @@ internal class SearchArea : MonoBehaviour
     /// The place on a sphere some way from another one
     /// </summary>
     /// <param name="from">Where to start, seen from the middle of the sphere</param>
-    /// <param name="bearing">The direction to go in, in radians from the north</param>
+    /// <param name="bearing">The direction to go in, in radians from the north, through the west</param>
     /// <param name="angle">How far to go, in radians seen from the middle of the sphere</param>
     /// <returns>The place, seen from the middle of the sphere</returns>
     private static Vector3d Move(Vector3d from, double bearing, double angle)
     {
-        Vector3d east = Vector3d.Cross(Vector3d.up, from);
+        Vector3d west = Vector3d.Cross(Vector3d.up, from);
 
         // On the pole itself every direction is as good
-        east = east.magnitude < 1e-6 ? Vector3d.right : east.normalized;
-        Vector3d north = Vector3d.Cross(from, east);
+        west = west.magnitude < 1e-6 ? Vector3d.right : west.normalized;
+        Vector3d north = Vector3d.Cross(from, west);
 
-        return from * Math.Cos(angle) + (north * Math.Cos(bearing) + east * Math.Sin(bearing)) * Math.Sin(angle);
+        return from * Math.Cos(angle) + (north * Math.Cos(bearing) + west * Math.Sin(bearing)) * Math.Sin(angle);
     }
 
     /// <summary>

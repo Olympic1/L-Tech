@@ -39,6 +39,11 @@ public partial class RadioExperiment : ScienceDataModule
     private const string AutoDeployedValue = "autoDeployed";
 
     /// <summary>
+    /// Every radio astronomy scan completed (the body it listened to), for the story contracts
+    /// </summary>
+    internal static event Action<CelestialBody> AstronomyFinished;
+
+    /// <summary>
     /// The animation that extends the antenna, or null when the part has none
     /// </summary>
     private ModuleAnimateGeneric _antenna;

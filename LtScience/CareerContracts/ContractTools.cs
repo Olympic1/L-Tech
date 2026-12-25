@@ -87,6 +87,15 @@ internal static class ContractTools
     }
 
     /// <summary>
+    /// Whether the player can build with a radio that listens to planets and moons from afar
+    /// </summary>
+    /// <returns>True when there is one</returns>
+    internal static bool HasAstronomyRadio()
+    {
+        return UnlockedModules<RadioExperiment>().Any(r => !string.IsNullOrEmpty(r.astronomyExperimentID));
+    }
+
+    /// <summary>
     /// Whether the player can build with a part that has this module
     /// </summary>
     /// <typeparam name="T">The module</typeparam>
@@ -134,6 +143,19 @@ internal static class ContractTools
     internal static bool HasLanded(CelestialBody body)
     {
         return ProgressUtilities.GetBodyProgress(ProgressType.LANDING, body) || ProgressUtilities.GetBodyProgress(ProgressType.SPLASHDOWN, body);
+    }
+
+    /// <summary>
+    /// The planet a moon belongs to, or the planet itself
+    /// </summary>
+    /// <param name="body">A planet or moon</param>
+    /// <returns>The planet</returns>
+    internal static CelestialBody PlanetOf(CelestialBody body)
+    {
+        while (body.referenceBody != null && body.referenceBody != body && !body.referenceBody.isStar)
+            body = body.referenceBody;
+
+        return body;
     }
 
     /// <summary>

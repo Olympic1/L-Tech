@@ -19,6 +19,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using KSP.UI.Screens;
+using LtScience.CareerContracts;
 using LtScience.Modules.Skylab;
 using LtScience.Utilities;
 using LtScience.Utilities.Radiation;
@@ -86,6 +87,10 @@ internal class Addon : MonoBehaviour
             InitExperiments();
 
             StartCoroutine(nameof(SlowUpdate));
+
+            // The next chapter of a story, when the player declined it before or did not have the parts yet
+            if (HighLogic.LoadedScene == GameScenes.SPACECENTER)
+                StartCoroutine(Stories.OfferNext());
         }
         catch (Exception ex)
         {

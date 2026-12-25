@@ -144,8 +144,8 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <returns>The distance in m; infinity when there is no telling</returns>
     private static double BestDistance(CelestialBody home, CelestialBody body)
     {
-        CelestialBody homePlanet = PlanetOf(home);
-        CelestialBody planet = PlanetOf(body);
+        CelestialBody homePlanet = ContractTools.PlanetOf(home);
+        CelestialBody planet = ContractTools.PlanetOf(body);
 
         if (planet == homePlanet)
             return body == home || body.orbit == null ? double.PositiveInfinity : body.orbit.semiMajorAxis;
@@ -157,19 +157,6 @@ internal class LTechPortraitContract : Contract, IPhotoContract
         double theirs = planet.orbit.semiMajorAxis;
 
         return theirs > ours ? theirs - ours : theirs + ours;
-    }
-
-    /// <summary>
-    /// The planet a moon belongs to, or the planet itself
-    /// </summary>
-    /// <param name="body">A planet or moon</param>
-    /// <returns>The planet</returns>
-    private static CelestialBody PlanetOf(CelestialBody body)
-    {
-        while (body.referenceBody != null && body.referenceBody != body && !body.referenceBody.isStar)
-            body = body.referenceBody;
-
-        return body;
     }
 
     /// <summary>

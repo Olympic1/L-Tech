@@ -269,6 +269,7 @@ public partial class RadioExperiment
             case RadioScanKind.Astronomy:
                 // "Radio Astronomy of Jool" rather than the stock "... from space high over Jool"
                 StoreResult(astronomyExperimentID, body, ExperimentSituations.InSpaceHigh, string.Empty, 1f, "#autoLOC_LTech_Radio_SubjectOf");
+                AstronomyFinished?.Invoke(body);
                 break;
         }
     }

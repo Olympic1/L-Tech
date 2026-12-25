@@ -139,7 +139,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
-        return Localizer.Format("#autoLOC_LTech_Contract_Vessel_Notes");
+        return ContractTools.Notes(Localizer.Format("#autoLOC_LTech_Contract_Vessel_Notes"));
     }
 
     /// <summary>

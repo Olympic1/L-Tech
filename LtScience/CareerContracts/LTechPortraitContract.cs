@@ -201,7 +201,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
-        return Localizer.Format("#autoLOC_LTech_Contract_Portrait_Notes");
+        return ContractTools.Notes(Localizer.Format("#autoLOC_LTech_Contract_Portrait_Notes"));
     }
 
     /// <summary>

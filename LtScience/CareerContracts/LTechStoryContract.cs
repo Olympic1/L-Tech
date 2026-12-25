@@ -229,7 +229,7 @@ internal class LTechStoryContract : Contract, ILTechContract
     /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
-        return _chapter?.Text(StoryChapter.NotesText) ?? string.Empty;
+        return ContractTools.Notes(_chapter?.Text(StoryChapter.NotesText));
     }
 
     /// <summary>

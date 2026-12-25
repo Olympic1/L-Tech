@@ -200,6 +200,20 @@ internal static class ContractTools
     }
 
     /// <summary>
+    /// The notes of a contract as the stock contracts show them: in Mission Control with an empty line between the notes and the objectives
+    /// </summary>
+    /// <param name="notes">The localized notes, or null when there are none</param>
+    /// <returns>The notes to show</returns>
+    internal static string Notes(string notes)
+    {
+        if (string.IsNullOrEmpty(notes))
+            return string.Empty;
+
+        // Mission Control is part of the space center; the list of contracts in the other scenes has its own spacing
+        return HighLogic.LoadedScene == GameScenes.SPACECENTER ? notes + "\n" : notes;
+    }
+
+    /// <summary>
     /// The name of a body for the player
     /// </summary>
     /// <param name="body">The planet or moon, or null</param>

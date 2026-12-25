@@ -182,7 +182,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
-        return Localizer.Format(_place == RadiationPlace.Belt ? "#autoLOC_LTech_Contract_Radiation_Notes_Belt" : "#autoLOC_LTech_Contract_Radiation_Notes");
+        return ContractTools.Notes(Localizer.Format(_place == RadiationPlace.Belt ? "#autoLOC_LTech_Contract_Radiation_Notes_Belt" : "#autoLOC_LTech_Contract_Radiation_Notes"));
     }
 
     /// <summary>

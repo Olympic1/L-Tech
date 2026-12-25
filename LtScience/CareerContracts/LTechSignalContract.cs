@@ -177,7 +177,7 @@ internal class LTechSignalContract : Contract, IPhotoContract
     /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
-        return Localizer.Format("#autoLOC_LTech_Contract_Signal_Notes");
+        return ContractTools.Notes(Localizer.Format("#autoLOC_LTech_Contract_Signal_Notes"));
     }
 
     /// <summary>

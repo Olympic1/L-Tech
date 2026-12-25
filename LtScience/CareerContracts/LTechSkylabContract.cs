@@ -211,7 +211,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
-        return Localizer.Format("#autoLOC_LTech_Contract_Skylab_Notes");
+        return ContractTools.Notes(Localizer.Format("#autoLOC_LTech_Contract_Skylab_Notes"));
     }
 
     /// <summary>

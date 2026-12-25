@@ -12,12 +12,12 @@ Changelog
 		the experiment pauses, and in time warp it uses the charge up to the last bit. Plant Growth uses 250 EC for its grow lamps
 		On unloaded vessels too: the solar panels that are out and the running generators deliver it first (less far from the sun and in the shadow
 		of the planet), then the batteries; without enough power the experiment goes slower
-		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 20 ClipBoards; the Skylab holds 8 LiquidFuel for it,
+		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 50 ClipBoards; the Skylab holds 8 LiquidFuel for it,
 		with its flow off so engines do not burn it (the Skylab still uses it)
 		An experiment pauses while the crew requirements are not met (a Kerbal on EVA) and goes on when they are back
 		Results of their own per body: Kerbal Habitation and Model Rockets on every body you can land on, Plant Growth around every body,
 		Micro Gravity, Fire Combustion and Crystal Growth around the Sun, Jool and Kerbin
-		Model Rockets and Kerbal Habitation: results per biome when landed or splashed down
+		Model Rockets and Kerbal Habitation: results per biome when landed or splashed down; Model Rockets did not work splashed down before
 		Texts: Micro Gravity, Fire Combustion, Crystal Growth and Microgravity Chemistry each study their own thing
 		The window lists the experiments by theme (physics and materials, exploration, life sciences) and is wider, so the buttons fit on one line
 		The window shows what each experiment uses, for example "Grow crystals (5 Lab Reagents + 600 EC)"
@@ -26,17 +26,21 @@ Changelog
 	Skylab balance (compared with the stock and DLC parts):
 		The Skylab needs 3 scientist levels instead of 2 (one scientist who went past the Mun, or two with a Mun landing each)
 		3.5 t empty like the Mobile Processing Lab; holds 1000 ElectricCharge (was 5000)
-		Experiments need less: Micro Gravity 5, Kerbal Habitation 10 ClipBoards, Model Rockets 10 ModelRockets, Plant Growth 10 Seeds;
-		a full Skylab holds enough for the space experiments in a low and a high orbit around two bodies, for example Kerbin and the Mun:
+		The Skylab no longer controls a vessel by itself, like the Mobile Processing Lab: add a command pod or a probe core
+		The Skylab has a stock inventory (2 slots)
+		Experiments need less: Micro Gravity 5 ClipBoards (was 10), Kerbal Habitation 10 ClipBoards (was 100), Model Rockets 10 ModelRockets (was 20),
+		Plant Growth 10 Seeds (was 200); they use the same amount per second, so they finish sooner
+		(Kerbal Habitation, Fire Combustion and Plant Growth needed more than the 20 units a Skylab held, so they stalled without a tank)
+		A full Skylab holds enough for the space experiments in a low and a high orbit around two bodies, for example Kerbin and the Mun:
 		100 ClipBoards, 40 ModelRockets, 40 Seeds, 40 Reagents, 20 Cultures and 8 LiquidFuel; it costs 4550 with these supplies
-		(Fire Combustion used to stall at 40 %); they use the same amount per second, so they finish sooner
-		Science values closer to stock (cap at most 1.3 x the base value): Micro Gravity 25/32, Model Rockets 20/25,
+		Science values closer to stock (cap about 1.3 x the base value): Micro Gravity 25/32, Model Rockets 20/25,
 		Kerbal Habitation 30/40, Fire Combustion and Plant Growth 40/50
 		Plant Growth gives a normal amount of data, like the other experiments (dataScale 10 -> 0.04)
 	Cameras:
 		The science of a picture comes from what is in it: an anomaly, a landscape (per biome in the middle of the picture) or a celestial body
 		(per body and where the camera is), and from how good it is: size, framing and light. The best picture of a subject pays the difference:
 		a second picture as good as the first gives nothing, a better one only what it adds. Vessels in the picture get a score, no science
+		A perfect picture is worth 8 science for a celestial body, 5 for a landscape, 10 for the infrared survey and 16 for an anomaly (times the multiplier of the place)
 		Cameras keep their pictures in the part, like the radios: take several in a row, review them all; a Kerbal on EVA takes them all along,
 		but keeps only the best picture of each subject. Pictures are named after the date and time and the subject, so they stand in the order they were taken
 		New photo experiments with their own results for the Mohole (Moho) and Icehenge (Vall), and for every other anomaly:
@@ -57,7 +61,7 @@ Changelog
 		the pictures go with the Kerbal, and the old magazine with its unused film goes back in the inventory
 		I-C digital camera: a 28-135 mm zoom lens, also in flight (mouse wheel or part menu), 3:2 pictures with black bars beside them
 		in the view, filters color, black and white and sepia (also in flight), and 0.5 EC per picture
-		The film camera costs 900 and holds 24 pictures of color film (full), the digital camera costs 2200; film camera max. temperature 1200 K
+		The film camera costs 900 (was 1500) and holds 24 pictures of color film (full), the digital camera costs 2200 (was 500); film camera max. temperature 1200 K
 		The film camera weighs 25 kg, the digital camera 15 kg (they are about the same size; was 50 and 10 kg)
 		Tech tree: the digital camera moves to Electronics, in the same line as the film camera (Electrics)
 		HullcamVDS can look through both cameras, with the same black bars beside the picture. It zooms the digital camera within its own
@@ -74,7 +78,7 @@ Changelog
 		Fine pointing: set a planet or moon as target and point the telescope within 5° of it, and it keeps the target in the middle of the view
 		"Control from Here" in the part menu makes the telescope the front of the vessel, so SAS can point it at the target when it is mounted sideways
 		HullcamVDS can look through the telescopes too, with their own zoom, fine pointing and lens cover
-		Telescopes only work in space. The Kubble needs its lens cover open and has solar panels and a small battery for itself (5 EC per picture)
+		Telescopes only work in space. The Kubble needs its lens cover open and has solar panels and a small battery for itself. A picture uses 1 EC with the Peeper-5 and 5 EC with the Kubble
 	Contracts (career):
 		New contracts from L-Tech for pictures: a portrait of a planet or moon, the source of a signal on another world
 		(find it with the Handy Radio Receiver), and a vessel in orbit. Each asks for a minimum score, higher for a harder contract
@@ -96,7 +100,7 @@ Changelog
 	Radios:
 		Radios have their own module: listening takes time (longer when farther away) and uses ElectricCharge
 		Like a stock antenna transmitting, a radio extends its antenna by itself to listen and retracts it again when done
-		Radio waves: biomes only count on the surface and in the water (in orbit every biome border stopped the scan)
+		Radio waves: biomes only count on the surface and in the water (they also counted in space)
 		Radio-Spyatron: radio astronomy. Target a planet or moon and listen to it from afar (in space or landed),
 		if no other body is in the way; each body has its own results. The button names the target, which is checked before the antenna extends
 		Radio-Spyatron: radio traffic. Listen to the other vessels and ground stations around you; more transmitters give more data
@@ -105,22 +109,22 @@ Changelog
 		Handy Radio Receiver: search for signals. Hears the nearest anomaly within 100 km (strength and rough distance, no direction:
 		move and listen again to find it), to take its picture
 		A radio that stops listening says what changed (other situation, biome or body)
-		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked";
-		in the editor the part menu no longer closes while the antenna is extended or retracted
+		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
+		In time warp a radio only asks for the power it still needs, goes slower with less and waits when the battery is empty; without time warp it stops
 		The Radio-Spyatron weighs 100 kg like the Communotron 88-88 of the same size and moves to Scanning Tech; the Handy Radio Receiver stays in Advanced Exploration
 		(radio results still aboard a vessel when you update are lost: transmit or recover them first)
 	Radiation sensor:
 		Measures the radiation at the vessel over time instead of at once, from 10 s in a radiation belt to 10 min on a sheltered surface;
 		the result shows the dose in rad/h and whether the vessel is inside a belt or a magnetic field
-		Uses 0.1 EC/s while measuring (shown under "Requires:" in the part info) and stops without power
+		Uses 0.1 EC/s while measuring (shown under "Requires:" in the part info) and stops without power (in time warp it waits for power, like the radios)
 		Own radiation model: every body, also of planet packs, gets its magnetic field, radiation belts and shielding from its own data;
 		with Kerbalism installed, its radiation is used. A BODY block in Radiation.cfg can change one body
 		A body that a star orbits is the center of a binary system, not a planet: no field (Eternal)
 		Radiation scan: biomes count only landed and splashed (no more every biome in every situation); flying low has general results
 		Weighs 5 kg like the stock sensors
 	All experiments:
-		Crossing between in space low and high no longer stops a radio scan or pauses a Skylab experiment: it keeps the situation it started in
-		A Kerbal on EVA can start a radiation measurement, sees how long it still takes and can stop it; the same for listening with a radio
+		Crossing between in space low and high does not stop a radio scan or a radiation measurement, and no longer pauses a Skylab experiment: it keeps the situation it started in
+		A Kerbal on EVA can start a radiation measurement, sees how long it still takes and can stop it; the same for listening with the Handy Radio Receiver
 		Texts speak of the Sun instead of the community name Kerbol
 		Anomalies are shown with their proper name (Island Airfield instead of IslandAirfield) in messages and science titles
 	Tanks and resources:
@@ -131,15 +135,18 @@ Changelog
 		New resources Reagents and Cultures: in the Skylab (40 and 20) and as tank variants, with their own tank labels (a flask and a petri dish) and resource icons
 		Resources: 5 litres a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)
 		and lower unit costs; CameraFilm is one picture (100 g); old tanks and Skylabs keep their saved amounts
+		The stock drain valve cannot drain the L-Tech resources
 		L-Tech resources have a heat capacity (hsp), like the stock resources; B/W and IR film have their own resource icons
-		Inline tanks: 200 units, 0.125 t empty, Advanced Exploration, breaking force 200 like the stock 2.5 m tanks;
-		radial tanks: 25 units, 0.02 t empty, Space Exploration, other parts can attach to them; all tanks have a stock maximum temperature (2000 K)
+		Inline tanks: 200 units (was 130), 0.125 t empty, Advanced Exploration, breaking force 200 like the stock 2.5 m tanks, only in a stack (no longer on the side of a part);
+		radial tanks: 25 units (was 30), 0.02 t empty, Space Exploration, other parts can attach to them; all tanks have a stock maximum temperature (2000 K)
 		Modular Fuel Tanks / Real Fuels: each mod gets its own tank values, as they measure volume differently;
 		the amount per tank now follows the resource volumes and the extra tank mass is that of their light supplies
 	Parts:
 		Cameras, radiation sensor, radios, tanks and the sample bin fit in the stock inventory (ModuleCargoPart); KIS support stays
 		Sample bin: Space Exploration, 1500; science container: Advanced Exploration, 2500;
-		the science container has a stock inventory (12 slots) when KIS is not installed
+		the science container has a stock inventory (12 slots), with KIS next to its KIS inventory
+		The models of the cameras, radios and radiation sensor are turned half a turn, and that of the Skylab a quarter. On vessels and craft from an older version
+		they face another way: check where your cameras look
 		Values closer to the stock parts: film magazines crash tolerance 12 and drag like the stock cargo items,
 		the Handy Radio Receiver drag like the Radio-Spyatron and stock antennas
 		Search tags for every part in the stock style: l-tech, ltech and words for what the part does; the two cameras and the three film magazines each have their own
@@ -158,7 +165,7 @@ Changelog
 		radio listening time, radiation measuring time and the Skylab working at the home world
 		New setting "Alarm for long experiments" (off by default), also in the Skylab window: experiments of 6 hours or longer get an alarm in the stock
 		alarm clock, also for vessels you are not flying. It moves along when the experiment pauses, and goes away when you cancel it or lose the Skylab
-		Settings window: saving the camera pictures as screenshots can be turned off, and detailed logging can be turned on for bug reports
+		Settings window: saving the camera pictures as screenshots can be turned off, hiding the UI on them is now on by default, and detailed logging can be turned on for bug reports
 		The Skylab, radio and radiation settings follow the difficulty chosen for a new game, in steps like the stock Science Rewards:
 		experiment speed 200 / 100 / 90 / 60 % and listening and measuring time 50 / 100 / 110 / 170 % (Easy / Normal / Moderate / Hard);
 		crew: Easy 2 Kerbals and 1 level, Normal and Moderate the Skylab's own, Hard 3 Kerbals and 6 levels
@@ -170,12 +177,11 @@ Changelog
 		With both KCT options off, the KCT efficiency multiplier is no longer applied, as its tooltip says
 		Difficulty settings: switching on Custom crew requirements, Instant experiments or the KCT multiplier now unlocks or locks the settings below it
 		right away (they only followed after Accept)
-		The Infinite Electricity cheat now also covers the Skylab experiments that use ElectricCharge (also in the background) and the radios
+		The Infinite Electricity cheat now also covers the Skylab experiments that use ElectricCharge (also in the background), the radios and the radiation sensor
 		The Infinite Propellant cheat covers the resources of L-Tech and the Skylab's own LiquidFuel: the Skylab experiments and the cameras use none (also in the background)
 		The screenshot resolution setting now goes up to 400% (100% to 400% in whole steps)
 		The picture value is shown rounded
 		While looking through a camera, its part menu opens again when closed: it holds the only buttons to take a picture or go back
-		A Kerbal on EVA can again start listening with the Handy Radio Receiver (lost when the radios got their own module)
 	Localization:
 		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)
 		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed
@@ -189,14 +195,17 @@ Changelog
 			Kerbal Construction Time is detected at runtime and remains optional
 		New build: SDK-style project on .NET Framework 4.8.1 and build.ps1 (the version comes from LTech.version only)
 		Updated for KSP 1.12.5
-		The plugin only references Assembly-CSharp and the three Unity modules it uses
+		The plugin only references Assembly-CSharp and the Unity modules it uses
 		The release no longer contains PluginData/Settings.cfg, so updating keeps your settings
-		Old model archives (.zip), unused models and textures are removed (smaller download)
+		Old model archives (.zip), unused models, textures and icons and the space station flag are removed (smaller download)
+		Olympic1 maintains L-Tech again: the version file and the links point to Olympic1's repository
+		[x] Science! and KEI are no longer listed as incompatible
 		The old changelog in GameData/LTech is merged into this one
 	Cleanup:
 		Removed unused and disabled code; the install checker no longer logs the version (KSP already does)
 		Skylab: removed the unused "experimentID = error" from its config
-		Logging: Release builds only log warnings, errors, the Skylab experiments loaded and whether KCT is used. Debug builds log what happens for testing: experiments starting, refused (with the reason),
+		Logging: Release builds only log warnings, errors and the main steps: the experiments and stories loaded, KCT and Kerbalism, radiation measurements and new chapters.
+		Debug builds, and "detailed logging" in the settings window, log what happens for testing: experiments starting, refused (with the reason),
 		pausing, cancelled and finalized, background progress, radio scans and antenna, camera pictures and anomalies in view
 		Code: the camera, radio, radiation sensor and Skylab each have their own folder, and the large files are split by topic
 		Code: one shared base class for the stored results of all experiments; the duplicated helpers are merged
@@ -210,7 +219,6 @@ Changelog
 	Fixed the 0.5.3 localizer breaking the plugin: config, event and coroutine names in the code had become missing localization keys, so Skylab experiments, settings, the hull camera and KCT detection did not work
 	Fixed the tooltip of the "Study Model Rockets" experiment
 	Skylab:
-		The radios and the radiation sensor no longer stop with "out of electric charge" in high time warp: they only ask for the power they still need, and go slower with less
 		Experiments progress on every unloaded vessel, and loaded vessels in time warp are no longer counted twice
 		The KCT efficiency multiplier also applies in the background; locked tanks are left alone
 		Restarting an experiment or pausing it (situation changed) no longer makes it run faster

@@ -66,7 +66,7 @@ internal class LTechStoryContract : Contract, ILTechContract
     /// <returns>The area, or null when there is nothing to show</returns>
     internal SearchArea ShowSearchArea()
     {
-        return _chapter == null ? null : SearchArea.Create(this, _chapter.Body, _chapter.FindAnomaly());
+        return _chapter == null ? null : SearchArea.Create(this, _chapter.Body, _chapter.FindAnomaly(), _chapter.AreaRadius * 1000);
     }
 
     /// <summary>

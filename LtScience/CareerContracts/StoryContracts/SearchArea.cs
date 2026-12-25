@@ -30,9 +30,9 @@ namespace LtScience.CareerContracts.StoryContracts;
 /// </summary>
 internal class SearchArea : MonoBehaviour
 {
-    // Size of the area in m; on a small moon a share of the radius of the moon. Small enough for the Handy Radio Receiver to hear
-    // the anomaly from everywhere in it (100 km)
-    private const double MaxRadius = 50000;
+    /// <summary>
+    /// The largest radius of the area on a small moon, as a share of the radius of the moon
+    /// </summary>
     private const double MaxBodyShare = 0.3;
 
     // How far the anomaly is from the center, as a share of the radius of the area
@@ -83,14 +83,15 @@ internal class SearchArea : MonoBehaviour
     /// <param name="contract">The contract; its seed places the area, so it stays the same after loading</param>
     /// <param name="body">The planet or moon</param>
     /// <param name="anomaly">The anomaly to hide in the area</param>
+    /// <param name="radius">The radius of the area in m; smaller on a small moon</param>
     /// <returns>The area, or null in other scenes and when there is no such anomaly</returns>
-    internal static SearchArea Create(Contract contract, CelestialBody body, PQSSurfaceObject anomaly)
+    internal static SearchArea Create(Contract contract, CelestialBody body, PQSSurfaceObject anomaly, double radius)
     {
         if (body == null || anomaly == null || (!HighLogic.LoadedSceneIsFlight && HighLogic.LoadedScene != GameScenes.TRACKSTATION))
             return null;
 
         SearchArea area = new GameObject("LTech search area") { layer = ScaledSceneryLayer }.AddComponent<SearchArea>();
-        area.Setup(contract, body, anomaly);
+        area.Setup(contract, body, anomaly, radius);
 
         return area;
     }
@@ -134,12 +135,13 @@ internal class SearchArea : MonoBehaviour
     /// <param name="contract">The contract</param>
     /// <param name="body">The planet or moon</param>
     /// <param name="anomaly">The anomaly to hide in the area</param>
-    private void Setup(Contract contract, CelestialBody body, PQSSurfaceObject anomaly)
+    /// <param name="radius">The radius of the area in m; smaller on a small moon</param>
+    private void Setup(Contract contract, CelestialBody body, PQSSurfaceObject anomaly, double radius)
     {
         System.Random random = new(contract.MissionSeed);
 
         _body = body;
-        _radius = Math.Min(MaxRadius, body.Radius * MaxBodyShare);
+        _radius = Math.Min(radius, body.Radius * MaxBodyShare);
 
         // The position on the planet itself, so it is right however far away the planet is
         Vector3d direction = anomaly.PlanetRelativePosition.normalized;

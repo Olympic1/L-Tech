@@ -33,6 +33,7 @@ internal class StoryChapter
     private const string GoalValue = "goal";
     private const string BodyValue = "body";
     private const string AnomalyValue = "anomaly";
+    private const string RadiusValue = "radius";
     private const string ExperimentValue = "experiment";
     private const string ScoreValue = "score";
     private const string PrestigeValue = "prestige";
@@ -73,6 +74,11 @@ internal class StoryChapter
     /// The internal name of the anomaly to take a picture of
     /// </summary>
     internal string Anomaly = string.Empty;
+
+    /// <summary>
+    /// The radius of the search area for the anomaly in km. At 50 km or less the Handy Radio Receiver hears the anomaly from everywhere in it (100 km).
+    /// </summary>
+    internal double AreaRadius = 50;
 
     /// <summary>
     /// The id of the Skylab experiment
@@ -125,6 +131,7 @@ internal class StoryChapter
         bool hasGoal = node.TryGetEnum(GoalValue, ref chapter.Goal, StoryGoal.Radio);
         node.TryGetValue(BodyValue, ref chapter._bodyName);
         node.TryGetValue(AnomalyValue, ref chapter.Anomaly);
+        node.TryGetValue(RadiusValue, ref chapter.AreaRadius);
         node.TryGetValue(ExperimentValue, ref chapter.Experiment);
         node.TryGetValue(ScoreValue, ref chapter.Score);
         node.TryGetEnum(PrestigeValue, ref chapter.Prestige, Contract.ContractPrestige.Trivial);

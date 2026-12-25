@@ -33,147 +33,221 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
 {
     #region Properties
 
-
-    // Camera placement relative to the part (from the part cfg)
+    /// <summary>
+    /// Where the camera is, relative to its transform (from the part cfg)
+    /// </summary>
     [KSPField]
     public Vector3 cameraPosition = Vector3.zero;
 
+    /// <summary>
+    /// The direction the camera looks in
+    /// </summary>
     [KSPField]
     public Vector3 cameraForward = Vector3.forward;
 
+    /// <summary>
+    /// The direction of the top of the picture
+    /// </summary>
     [KSPField]
     public Vector3 cameraUp = Vector3.up;
 
+    /// <summary>
+    /// The model transform the camera is attached to; empty: the part itself
+    /// </summary>
     [KSPField]
     public string cameraTransformName = string.Empty;
 
-    // Each picture uses 1 film (CameraFilm, or the chosen film) from this part
+    /// <summary>
+    /// Each picture uses 1 film (CameraFilm, or the chosen film) from this part
+    /// </summary>
     [KSPField(isPersistant = false)]
     public bool usesFilm = false;
 
-    // Share of the science value a transmission gives: 0 for film, which only gives science when it comes home
+    /// <summary>
+    /// Share of the science value a transmission gives: 0 for film, which only gives science when it comes home
+    /// </summary>
     [KSPField]
     public float xmitDataScalar = 1f;
 
-    // Prefix of the experiment id; the subject (space or anomaly) is appended
+    /// <summary>
+    /// Prefix of the experiment id; the subject (space or anomaly) is appended
+    /// </summary>
     [KSPField]
     public string specialExperimentName = "photo-";
 
-    // Experiment for an anomaly without a photo experiment of its own (planet packs)
+    /// <summary>
+    /// Experiment for an anomaly without a photo experiment of its own (planet packs)
+    /// </summary>
     [KSPField]
     public string experimentID = "hullcampicture";
 
-    // Lenses to choose from in the editor (film camera), focal lengths in mm on a square 55 x 55 mm frame like the Hasselblad.
-    // Empty: no choice, a fixed 60° view.
+    /// <summary>
+    /// Lenses to choose from in the editor (film camera), focal lengths in mm on a square 55 x 55 mm frame like the Hasselblad.
+    /// Empty: no choice, a fixed 60° view.
+    /// </summary>
     [KSPField]
     public string lenses = string.Empty;
 
-    // Lenses that need a part upgrade (PARTUPGRADE), as "focal length: upgrade name" pairs
+    /// <summary>
+    /// Lenses that need a part upgrade (PARTUPGRADE), as "focal length: upgrade name" pairs
+    /// </summary>
     [KSPField]
     public string lensUpgrades = string.Empty;
 
-    // Extra cost and mass (t) of a lens, as "focal length: value" pairs; a lens not listed adds nothing
+    /// <summary>
+    /// Extra cost of a lens, as "focal length: value" pairs; a lens not listed adds nothing
+    /// </summary>
     [KSPField]
     public string lensCosts = string.Empty;
 
+    /// <summary>
+    /// Extra mass of a lens in t, as "focal length: value" pairs; a lens not listed adds nothing
+    /// </summary>
     [KSPField]
     public string lensMasses = string.Empty;
 
-    // The chosen lens in mm, fixed after launch
+    /// <summary>
+    /// The chosen lens in mm, fixed after launch
+    /// </summary>
     [KSPField(isPersistant = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Lens")]
     [UI_ChooseOption(scene = UI_Scene.Editor)]
     public string lens = DefaultLens;
 
-    // Films to choose from in the editor (film camera), as "resource: pictures" pairs; the camera starts with a full magazine of the chosen one
+    /// <summary>
+    /// Films to choose from in the editor (film camera), as "resource: pictures" pairs; the camera starts with a full magazine of the chosen one
+    /// </summary>
     [KSPField]
     public string films = string.Empty;
 
-    // Films that need a part upgrade (PARTUPGRADE), as "resource: upgrade name" pairs
+    /// <summary>
+    /// Films that need a part upgrade (PARTUPGRADE), as "resource: upgrade name" pairs
+    /// </summary>
     [KSPField]
     public string filmUpgrades = string.Empty;
 
-    // The film whose pictures are a multispectral survey (photo-survey) instead of ordinary pictures, in false colors
+    /// <summary>
+    /// The film whose pictures are a multispectral survey (photo-survey) instead of ordinary pictures, in false colors
+    /// </summary>
     [KSPField]
     public string surveyFilm = string.Empty;
 
-    // The film magazine part of each film, as "resource: part name" pairs: a Kerbal on EVA loads one into the camera and gets the old one back
+    /// <summary>
+    /// The film magazine part of each film, as "resource: part name" pairs: a Kerbal on EVA loads one into the camera and gets the old one back
+    /// </summary>
     [KSPField]
     public string magazines = string.Empty;
 
-    // The chosen film (a resource); a Kerbal on EVA can load another
+    /// <summary>
+    /// The chosen film (a resource); a Kerbal on EVA can load another
+    /// </summary>
     [KSPField(isPersistant = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Film")]
     [UI_ChooseOption(scene = UI_Scene.Editor)]
     public string film = DefaultFilm;
 
-    // Zoom lens (digital camera): shortest and longest focal length in mm on a 36 x 24 mm sensor, as "min, max"; empty: no zoom
+    /// <summary>
+    /// Zoom lens (digital camera): shortest and longest focal length in mm on a 36 x 24 mm sensor, as "min, max"; empty: no zoom
+    /// </summary>
     [KSPField]
     public string zoom = string.Empty;
 
-    // The focal length in mm, set in the editor and in flight (0: the shortest)
+    /// <summary>
+    /// The focal length in mm, set in the editor and in flight (0: the shortest)
+    /// </summary>
     [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Zoom", guiUnits = " mm", guiFormat = "0")]
     [UI_FloatRange(minValue = 28f, maxValue = 135f, stepIncrement = 1f, scene = UI_Scene.All)]
     public float focal = 0f;
 
-    // Telescope: a zoom range too long for a slider in mm. The slider goes from 0 to 100 % in equal factors instead of equal steps
+    /// <summary>
+    /// Telescope: a zoom range too long for a slider in mm. The slider goes from 0 to 100 % in equal factors instead of equal steps
+    /// </summary>
     [KSPField]
     public bool longZoom = false;
 
+    /// <summary>
+    /// Telescope: the zoom slider in % of the zoom range, see longZoom
+    /// </summary>
     [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Zoom", guiUnits = " %", guiFormat = "0")]
     [UI_FloatRange(minValue = 0f, maxValue = 100f, stepIncrement = 1f, scene = UI_Scene.All)]
     public float zoomLevel = 0f;
 
+    /// <summary>
+    /// Telescope: the line in the part menu with the focal length and the angle of view
+    /// </summary>
     [KSPField(guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Telescope_Focal")]
     public string focalText = string.Empty;
 
-    // Telescope: keeps the targeted planet or moon in the middle of the view when it is at most this many degrees off; 0: no fine pointing
+    /// <summary>
+    /// Telescope: keeps the targeted planet or moon in the middle of the view when it is at most this many degrees off; 0: no fine pointing
+    /// </summary>
     [KSPField]
     public float finePointing = 0f;
 
+    /// <summary>
+    /// Telescope: the line in the part menu with the target it follows
+    /// </summary>
     [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Telescope_Pointing")]
     public string pointingText = string.Empty;
 
-    // Telescope: only works in space, outside every atmosphere
+    /// <summary>
+    /// Telescope: only works in space, outside every atmosphere
+    /// </summary>
     [KSPField]
     public bool spaceOnly = false;
 
-    // Telescope: the animation of its lens cover, which must be open; empty: no cover
+    /// <summary>
+    /// Telescope: the animation of its lens cover, which must be open; empty: no cover
+    /// </summary>
     [KSPField]
     public string lidAnimation = string.Empty;
 
+    /// <summary>
+    /// Telescope: the line in the part menu with the state of the lens cover
+    /// </summary>
     [KSPField(guiActive = true, guiName = "#autoLOC_LTech_Telescope_Lid")]
     public string lidText = string.Empty;
 
-    // Electric charge each picture takes
+    /// <summary>
+    /// Electric charge each picture takes
+    /// </summary>
     [KSPField]
     public float ecPerPicture = 0f;
 
-    // Filters to choose from (digital camera), in the editor and in flight: color, bw, sepia; empty: no choice
+    /// <summary>
+    /// Filters to choose from (digital camera), in the editor and in flight: color, bw, sepia; empty: no choice
+    /// </summary>
     [KSPField]
     public string filters = string.Empty;
 
+    /// <summary>
+    /// The chosen filter
+    /// </summary>
     [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Filter")]
     [UI_ChooseOption(scene = UI_Scene.All)]
     public string filter = ToneColor;
 
+    // Tones of a picture: the filters as named in the part cfg, and infrared for a survey
     private const string ToneColor = "color";
     private const string ToneBlackWhite = "bw";
     private const string ToneSepia = "sepia";
     private const string ToneInfrared = "ir";
+
+    // Digital camera and telescopes: the sensor and the steps of the mouse wheel
     private const double SensorHalfHeight = 12.0;   // mm, half of the 24 mm sensor height
     private const float DigitalAspect = 1.5f;       // 36 x 24 mm
     private const float ZoomStep = 1.1f;            // focal length factor per notch of the mouse wheel
     private const float ZoomLevelStep = 4f;         // the same for a telescope, in % of its zoom range
 
+    // Film camera: the standard film and lens, and the size of a picture on the film
     private const string DefaultFilm = "CameraFilm";
     private const string BlackWhiteFilm = "CameraFilmBW";
     private const string DefaultLens = "80";
     private const double FrameHalfSize = 27.5;   // mm, half of the 55 mm film frame
-    private const float FixedFoV = 60f;
+    private const float FixedFoV = 60f;          // degrees, the view without lenses
 
     // Camera properties; static because only one camera can be looked through at a time
     private static readonly List<HullCamera> _cameras = [];
     private static HullCamera _currentCamera;
-    private readonly float cameraClip = 0.01f;
+    private readonly float cameraClip = 0.01f;   // near clip plane in m, so the part itself does not hide the view
     private bool ltCamActive;
 
     // FlightCamera properties, saved to restore the normal view afterward (only valid while _mainSaved)
@@ -189,22 +263,34 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     private static float _origHeading;
     private static FlightCamera.Modes _origMode;
 
-    // Screenshot properties
+    /// <summary>
+    /// Screenshot properties
+    /// </summary>
     private static string folder;
 
-    // What the picture shows, worked out when the screenshot is taken; turned into science after the shutter time
+    /// <summary>
+    /// What the picture shows, worked out when the screenshot is taken; turned into science after the shutter time
+    /// </summary>
     private PhotoShot _shot;
 
-    // Every picture taken, for the photo contracts
+    /// <summary>
+    /// Every picture taken, for the photo contracts
+    /// </summary>
     internal static event Action<PhotoShot> PictureTaken;
 
-    // Below this a body or vessel is too small, too dark or too far out of the frame to count
+    /// <summary>
+    /// Below this a body or vessel is too small, too dark or too far out of the frame to count
+    /// </summary>
     private const float MinComposition = 0.05f;
 
-    // The same for a planet or moon through a telescope: Eeloo seen from Kerbin stays below 0.05, even fully zoomed in
+    /// <summary>
+    /// The same for a planet or moon through a telescope: Eeloo seen from Kerbin stays below 0.05, even fully zoomed in
+    /// </summary>
     private const float MinTelescopeComposition = 0.02f;
 
-    // The sun this high above a landscape lights it fully: sin 30°
+    /// <summary>
+    /// The sun this high above a landscape lights it fully: sin 30°
+    /// </summary>
     private const double FullLightSin = 0.5;
 
     // Film look: color saturation, black and white contrast, how much darker the corners are, grain (± of 255)
@@ -212,22 +298,32 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     private const float BlackWhiteContrast = 1.3f;
     private const double Vignette = 0.5;
     private const double Grain = 16.0;
+
+    // Infrared film: how bright plants are, the saturation of the false colors and how dark water is
     private const float InfraredGain = 4f;
     private const float InfraredSaturation = 1.3f;
     private const float InfraredWater = 1.5f;
 
+    // Taking a picture: started (until the shutter time is over), and the screenshot itself is taken
     private bool _takingPic;
     private bool _tookPic;
 
-    // The UI was hidden for this picture: show it again when it is done
+    /// <summary>
+    /// The UI was hidden for this picture: show it again when it is done
+    /// </summary>
     private bool _uiHidden;
 
+    /// <summary>
+    /// Seconds since the picture was started
+    /// </summary>
     private float _timer;
 
     // Anomaly hint while looking through the camera: checked once a second, shown once per anomaly that comes into view
     private float _nextViewCheck;
 
-    // While looking through the camera its part menu is the only way to take a picture or go back: reopened when closed
+    /// <summary>
+    /// While looking through the camera its part menu is the only way to take a picture or go back: reopened when closed
+    /// </summary>
     private float _nextMenuCheck;
     private PQSSurfaceObject _anomalyShown;
 
@@ -263,6 +359,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
             Vector3d vesselPos = active.orbit.getRelativePositionAtUT(Planetarium.GetUniversalTime()) + active.orbit.referenceBody.position;
             Vector3d targetPos = _currentCamera.vessel.orbit.getRelativePositionAtUT(Planetarium.GetUniversalTime()) + _currentCamera.vessel.orbit.referenceBody.position;
 
+            // Just before the vessel with the camera is unloaded (at 2.5 km)
             if (Vector3d.Distance(vesselPos, targetPos) >= 2480.0)
                 LeaveCamera();
         }
@@ -283,6 +380,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         {
             _timer += Time.deltaTime;
 
+            // A moment later, so the viewfinder bars are gone from the screen
             if (_timer > 0.1f && !_tookPic)
                 TakeScreenshot();
 
@@ -312,7 +410,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         if (!ltCamActive || _currentCamera != this)
             return;
 
-        // The map covers the view: no viewfinder bars over it and no zoom; FixedUpdate shows the bars again afterwards
+        // The map covers the view: no viewfinder bars over it and no zoom; FixedUpdate shows the bars again afterward
         if (MapView.MapIsEnabled)
         {
             ViewfinderBars.Hide();
@@ -452,6 +550,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// The pictures, saved like stock experiment data (also what older versions saved)
     /// </summary>
+    /// <param name="node">The module node</param>
     public override void OnSave(ConfigNode node)
     {
         foreach (ScienceData data in _storedData)
@@ -461,6 +560,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// Reads the stored pictures
     /// </summary>
+    /// <param name="node">The module node</param>
     public override void OnLoad(ConfigNode node)
     {
         _storedData.Clear();
@@ -481,6 +581,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// Leaving the scene: back to the flight camera, the viewfinder bars hidden
     /// </summary>
+    /// <param name="gameScene">The scene that loads next</param>
     private void OnGameSceneLoadRequested(GameScenes gameScene)
     {
         // The part menu canvas stays between scenes: no bars left over
@@ -523,13 +624,16 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     {
         GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
         RemoveHullcam();
+
         _registeredVessel?.OnJustAboutToBeDestroyed -= CleanUp;
+
         CleanUp();
     }
 
     /// <summary>
     /// "Camera" in the part info and before the upgrade text in R&amp;D, instead of the class name "Hull Camera"
     /// </summary>
+    /// <returns>The localized name</returns>
     public override string GetModuleDisplayName()
     {
         return Localizer.Format("#autoLOC_LTech_Hullcam_Module");
@@ -538,6 +642,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// Like a stock experiment: its name in blue, then film or digital, then the lenses and films to choose from, and what a picture requires in orange
     /// </summary>
+    /// <returns>The localized text</returns>
     public override string GetInfo()
     {
         string info = $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format("#autoLOC_LTech_Camera_Experiment")}</color>\n" + (usesFilm ? Localizer.Format("#autoLOC_LTech_Hullcam_006") : Localizer.Format("#autoLOC_LTech_Hullcam_007"));
@@ -583,6 +688,8 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// Film can't be transmitted: it stays in the camera until it comes home or a Kerbal takes it inside
     /// </summary>
+    /// <param name="data">The stored picture</param>
+    /// <returns>False for film</returns>
     protected override bool CanTransmit(ScienceData data)
     {
         if (xmitDataScalar > 0)
@@ -595,6 +702,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// Film counts as not rerunnable, so an antenna's "Transmit data" warns first and can leave it out ("Transmit Re-usable Ones Only"): stock would send it for nothing
     /// </summary>
+    /// <returns>False for film</returns>
     public override bool IsRerunnable()
     {
         return xmitDataScalar > 0;
@@ -603,6 +711,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// The part menu follows the stored pictures
     /// </summary>
+    /// <param name="removed">The picture that left, or null when one was added</param>
     protected override void StoredDataChanged(ScienceData removed)
     {
         UpdateEvents();

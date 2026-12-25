@@ -21,7 +21,9 @@ using LtScience.Utilities;
 
 namespace LtScience.Modules.Radio;
 
-// RadioExperiment: radio traffic, listening to the vessels and ground stations around
+/// <remarks>
+/// Radio traffic, listening to the vessels and ground stations around
+/// </remarks>
 public partial class RadioExperiment
 {
     #region Radio traffic
@@ -56,6 +58,8 @@ public partial class RadioExperiment
     /// <summary>
     /// Other vessels in the sphere of influence of <paramref name="body"/> that transmit (with CommNet: only those with a connection). Your own vessel does not count.
     /// </summary>
+    /// <param name="body">The body the vessel is at</param>
+    /// <returns>The number of vessels</returns>
     private int CountVessels(CelestialBody body)
     {
         bool commNet = CommNetScenario.CommNetEnabled;
@@ -91,6 +95,8 @@ public partial class RadioExperiment
     /// The CommNet ground stations on <paramref name="body"/> this vessel has a link with right now: in range and in sight, not behind the planet.
     /// Which stations exist depends on the extra ground stations setting.
     /// </summary>
+    /// <param name="body">The body the vessel is at</param>
+    /// <returns>The number of ground stations</returns>
     private int CountGroundStations(CelestialBody body)
     {
         // A CommNode holds its links, keyed by the node at the other end

@@ -22,7 +22,9 @@ using static LtScience.Addon;
 
 namespace LtScience.Modules.Skylab;
 
-// SkylabExperiment: starting, restoring, cancelling and finalizing experiments
+/// <remarks>
+/// Starting, restoring, cancelling and finalizing experiments
+/// </remarks>
 public partial class SkylabExperiment
 {
     #region Science
@@ -150,6 +152,9 @@ public partial class SkylabExperiment
     /// <summary>
     /// Starts a new experiment in the vessel's current situation.
     /// </summary>
+    /// <param name="expId">The experiment id</param>
+    /// <param name="biome">The biome of the vessel</param>
+    /// <param name="reqResource">The resource it uses</param>
     internal void SetUpActiveExperiment(string expId, string biome, string reqResource)
     {
         ExperimentSituations sit = ScienceUtil.GetExperimentSituation(vessel);
@@ -177,6 +182,7 @@ public partial class SkylabExperiment
     /// <summary>
     /// Continues a saved experiment, using only the saved values (called from OnLoad).
     /// </summary>
+    /// <param name="status">The saved progress</param>
     internal void RestoreActiveExperiment(ExpStatus status)
     {
         if (!CanStart(status.expId))
@@ -220,6 +226,7 @@ public partial class SkylabExperiment
     /// <summary>
     /// Forgets the progress of an experiment that is cancelled or finalized, with its alarm
     /// </summary>
+    /// <param name="key">The key of the experiment (see ActiveExperiment.Key), or null</param>
     private void RemoveStatus(string key)
     {
         if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status))

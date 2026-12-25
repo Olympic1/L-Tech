@@ -23,24 +23,73 @@ namespace LtScience.Modules.Camera;
 /// </summary>
 internal sealed class PhotoShot
 {
+    /// <summary>
+    /// The experiment the picture gives science for, or null
+    /// </summary>
     public ScienceExperiment Exp;
+
+    /// <summary>
+    /// The situation of the vessel with the camera
+    /// </summary>
     public ExperimentSituations Situation;
+
+    /// <summary>
+    /// The biome in the picture, empty when it does not matter
+    /// </summary>
     public string Biome = string.Empty;
+
+    /// <summary>
+    /// The localized name of the biome
+    /// </summary>
     public string DisplayBiome = string.Empty;
+
+    /// <summary>
+    /// The localized name of the anomaly the science is for, or null
+    /// </summary>
     public string AnomalyName;
+
+    /// <summary>
+    /// What the picture shows, for the player and the file name
+    /// </summary>
     public string Name;
+
+    /// <summary>
+    /// How good the picture is, 0 to 1
+    /// </summary>
     public float Composition;
 
-    // For the photo contracts: the planet or moon the picture shows, the internal name of the anomaly, where the camera is,
-    // and how good the best vessel in orbit in the picture is (also when the picture itself counts as something else)
+    /// <summary>
+    /// For the photo contracts: the planet or moon the picture shows, or null
+    /// </summary>
     public CelestialBody Body;
+
+    /// <summary>
+    /// For the photo contracts: the internal name of the anomaly, or null
+    /// </summary>
     public string Anomaly;
+
+    /// <summary>
+    /// For the photo contracts: the body the camera is at
+    /// </summary>
     public CelestialBody Home;
+
+    /// <summary>
+    /// For the photo contracts: how good the best vessel in orbit in the picture is, 0 to 1 (also when the picture itself counts as something else)
+    /// </summary>
     public float OrbiterComposition;
 
-    // Why the picture gives no science, shown instead of the usual message (a survey in the wrong place)
+    /// <summary>
+    /// Why the picture gives no science, shown instead of the usual message (a survey in the wrong place); else null
+    /// </summary>
     public string Message;
 
+    /// <summary>
+    /// The composition as the player sees it, 0 to 100
+    /// </summary>
     public int Score => Mathf.RoundToInt(Composition * 100f);
+
+    /// <summary>
+    /// The composition of the best vessel in orbit, 0 to 100
+    /// </summary>
     public int OrbiterScore => Mathf.RoundToInt(OrbiterComposition * 100f);
 }

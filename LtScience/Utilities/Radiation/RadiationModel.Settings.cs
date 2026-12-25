@@ -19,7 +19,9 @@ using System.Collections.Generic;
 
 namespace LtScience.Utilities.Radiation;
 
-// RadiationModel: the BODY blocks of Radiation.cfg
+/// <remarks>
+/// The BODY blocks of Radiation.cfg
+/// </remarks>
 internal static partial class RadiationModel
 {
     #region Settings
@@ -109,6 +111,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// The BODY block of a body: by its internal name or its displayed name
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>Its settings, or null</returns>
     private static RadiationBodyOverride FindOverride(CelestialBody body)
     {
         if (overrides.TryGetValue(body.bodyName, out RadiationBodyOverride o))

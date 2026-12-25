@@ -41,27 +41,69 @@ public class Experiment
     private const string RADIATION_DOSE = "radiationDose";
     private const string PARALLEL = "parallel";
 
+    /// <summary>
+    /// The situations in which each biome has its own result (a mask of ExperimentSituations)
+    /// </summary>
     internal uint biomeMask;
 
-    // ElectricCharge used next to the resource over the whole experiment, in step with the progress (0: none)
+    /// <summary>
+    /// ElectricCharge used next to the resource over the whole experiment, in step with the progress (0: none)
+    /// </summary>
     internal double ecRequired;
 
-    // The experiment adds up the radiation dose at the vessel while it runs (microbe cultures); the total sets the result text
+    /// <summary>
+    /// The experiment adds up the radiation dose at the vessel while it runs (microbe cultures); the total sets the result text
+    /// </summary>
     internal bool radiationDose;
 
-    // Theme the Skylab window lists it under (a localized heading; empty: at the end)
+    /// <summary>
+    /// Theme the Skylab window lists it under (a localized heading; empty: at the end)
+    /// </summary>
     internal string group = "";
 
-    // Runs next to another experiment (the long stay): it follows the crew, the lab stays free
+    /// <summary>
+    /// Runs next to another experiment (the long stay): it follows the crew, the lab stays free
+    /// </summary>
     internal bool parallel;
 
+    /// <summary>
+    /// The localized name on its button
+    /// </summary>
     internal string label = "";
+
+    /// <summary>
+    /// The experiment id
+    /// </summary>
     internal string name;
+
+    /// <summary>
+    /// The resource it uses
+    /// </summary>
     internal string neededResourceName = "";
+
+    /// <summary>
+    /// The amount of the resource the whole experiment uses
+    /// </summary>
     internal double resourceAmtRequired;
+
+    /// <summary>
+    /// The amount used per physics frame of 0.02 s at normal speed
+    /// </summary>
     internal double resourceUsageRate;
+
+    /// <summary>
+    /// The situations it can run in (a mask of ExperimentSituations)
+    /// </summary>
     internal uint situationMask;
+
+    /// <summary>
+    /// The localized tooltip of its button
+    /// </summary>
     internal string tooltip = "";
+
+    /// <summary>
+    /// Share of the science value a transmission gives, 0 to 1 (0: the stock default)
+    /// </summary>
     internal float xmitDataScalar;
 
     /// <summary>
@@ -72,6 +114,7 @@ public class Experiment
     /// <summary>
     /// An experiment with only its id; Load fills in the rest
     /// </summary>
+    /// <param name="id">The experiment id</param>
     private Experiment(string id)
     {
         name = id;
@@ -81,6 +124,7 @@ public class Experiment
     /// Creates the experiment from its EXPERIMENT_DEFINITION: the id and masks from the definition, the rest from its LTECH node.
     /// </summary>
     /// <param name="definition">The EXPERIMENT_DEFINITION node, with an LTECH node</param>
+    /// <returns>The experiment</returns>
     internal static Experiment Load(ConfigNode definition)
     {
         string id = "";

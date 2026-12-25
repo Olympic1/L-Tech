@@ -31,11 +31,18 @@ namespace LtScience.Modules.Camera;
 [KSPAddon(KSPAddon.Startup.MainMenu, true)]
 internal class PhotoExperiments : MonoBehaviour
 {
+    // Start of the experiment ids, and the definition they are copied from
     internal const string BodyPrefix = "photo-body-";
     private const string Template = "photo-body";
+
+    // Node and value names of an experiment definition
     private const string EXPERIMENT_DEFINITION = "EXPERIMENT_DEFINITION";
     private const string ID = "id";
     private const string TITLE = "title";
+
+    /// <summary>
+    /// The experiments are made only once per game session
+    /// </summary>
     private static bool _registered;
 
     /// <summary>
@@ -49,6 +56,8 @@ internal class PhotoExperiments : MonoBehaviour
     /// <summary>
     /// The photo experiment of a body ("Photo of ...")
     /// </summary>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>The experiment, or null when it is not defined</returns>
     internal static ScienceExperiment ForBody(CelestialBody body)
     {
         Register();

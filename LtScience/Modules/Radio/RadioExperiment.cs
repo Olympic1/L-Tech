@@ -28,6 +28,7 @@ namespace LtScience.Modules.Radio;
 /// </summary>
 public partial class RadioExperiment : ScienceDataModule
 {
+    // Node and value names of a running scan in the save file
     private const string SCAN = "RadioScan";
     private const string KIND = "kind";
     private const string BODY = "body";
@@ -36,13 +37,18 @@ public partial class RadioExperiment : ScienceDataModule
     private const string PROGRESS = "progress";
     private const string DURATION = "duration";
     private const string AUTO_DEPLOYED = "autoDeployed";
+
+    /// <summary>
+    /// The animation that extends the antenna, or null when the part has none
+    /// </summary>
     private ModuleAnimateGeneric _antenna;
+
+    // Running scan; _scan None = idle. Saved in OnSave, so it continues after a save or vessel switch.
     private string _biome = string.Empty;
     private string _bodyName = string.Empty;
-    private double _duration;
-    private double _lastUT;
-    private double _progress;
-
+    private double _duration;   // s needed
+    private double _lastUT;     // universal time of the last FixedUpdate
+    private double _progress;   // s listened so far
     private RadioScanKind _scan = RadioScanKind.None;
     private ExperimentSituations _situation;
 
@@ -53,62 +59,97 @@ public partial class RadioExperiment : ScienceDataModule
     private bool _toggleRequested;
     private bool _autoDeployed;
 
-    // Also in the editor: while the antenna moves, the animation module hides its button, and a part menu without any line closes itself
+    /// <summary>
+    /// Also in the editor: while the antenna moves, the animation module hides its button, and a part menu without any line closes itself
+    /// </summary>
     [KSPField(guiActive = true, guiActiveEditor = true, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radio_Status")]
     public string status = string.Empty;
 
     #region Config
 
-    // Listening to the body the vessel is at
+    /// <summary>
+    /// Listening to the body the vessel is at
+    /// </summary>
     [KSPField]
     public string experimentID = "radioWaves";
 
-    // Radio astronomy: listening to a targeted planet or moon from afar (empty: not available)
+    /// <summary>
+    /// Radio astronomy: listening to a targeted planet or moon from afar (empty: not available)
+    /// </summary>
     [KSPField]
     public string astronomyExperimentID = string.Empty;
 
-    // Radio astronomy from the surface of a body with an atmosphere (by default only airless bodies)
+    /// <summary>
+    /// Radio astronomy from the surface of a body with an atmosphere (by default only airless bodies)
+    /// </summary>
     [KSPField]
     public bool astronomyFromAtmosphere = false;
 
-    // Radio traffic: listening to other transmitters around the current body (empty: not available).
-    // The data grows with the number heard, up to trafficCap.
+    /// <summary>
+    /// Radio traffic: listening to other transmitters around the current body (empty: not available).
+    /// The data grows with the number heard, up to trafficCap.
+    /// </summary>
     [KSPField]
     public string trafficExperimentID = string.Empty;
 
+    /// <summary>
+    /// Radio traffic: the number of voices that gives the full data
+    /// </summary>
     [KSPField]
     public int trafficCap = 5;
 
-    // Signal search: points to the nearest anomaly within signalRange metres, for signalSearchCost ElectricCharge
+    /// <summary>
+    /// Signal search: hears the nearest anomaly on the body the vessel is at (false: not available)
+    /// </summary>
     [KSPField]
     public bool signalFinder = false;
 
+    /// <summary>
+    /// Signal search: how far it hears an anomaly, in m
+    /// </summary>
     [KSPField]
     public double signalRange = 100000;
 
+    /// <summary>
+    /// Signal search: the ElectricCharge one search takes
+    /// </summary>
     [KSPField]
     public float signalSearchCost = 5f;
 
-    // ElectricCharge per second while listening
+    /// <summary>
+    /// ElectricCharge per second while listening
+    /// </summary>
     [KSPField]
     public float ecPerSecond = 1f;
 
-    // A Kerbal on EVA next to the part can start listening to the body the vessel is at (radio waves only)
+    /// <summary>
+    /// A Kerbal on EVA next to the part can start listening to the body the vessel is at (radio waves only)
+    /// </summary>
     [KSPField]
     public bool evaStart = false;
 
-    // Listening time: durationFactor * sqrt(distance in km), between minDuration and maxDuration seconds.
-    // The square root keeps far sources slower than near ones without making them take hours.
+    /// <summary>
+    /// Listening time: durationFactor * sqrt(distance in km), between minDuration and maxDuration seconds.
+    /// The square root keeps far sources slower than near ones without making them take hours.
+    /// </summary>
     [KSPField]
     public float durationFactor = 0.0457f;
 
+    /// <summary>
+    /// The shortest listening time in seconds
+    /// </summary>
     [KSPField]
     public float minDuration = 5f;
 
+    /// <summary>
+    /// The longest listening time in seconds
+    /// </summary>
     [KSPField]
     public float maxDuration = 600f;
 
-    // Share of the science value a transmission gives
+    /// <summary>
+    /// Share of the science value a transmission gives
+    /// </summary>
     [KSPField]
     public float xmitDataScalar = 1f;
 
@@ -119,6 +160,7 @@ public partial class RadioExperiment : ScienceDataModule
     /// <summary>
     /// Finds the antenna animation, starts counting time from now (time unloaded does not count) and sets up the part menu
     /// </summary>
+    /// <param name="state">Where the part starts (editor, flight, ...)</param>
     public override void OnStart(StartState state)
     {
         _antenna = part.FindModuleImplementing<ModuleAnimateGeneric>();
@@ -131,6 +173,7 @@ public partial class RadioExperiment : ScienceDataModule
     /// <summary>
     /// Saves the stored results and a running scan
     /// </summary>
+    /// <param name="node">The module node</param>
     public override void OnSave(ConfigNode node)
     {
         foreach (ScienceData data in _storedData)
@@ -152,6 +195,7 @@ public partial class RadioExperiment : ScienceDataModule
     /// <summary>
     /// Reads the stored results and a running scan
     /// </summary>
+    /// <param name="node">The module node</param>
     public override void OnLoad(ConfigNode node)
     {
         _storedData.Clear();
@@ -177,6 +221,7 @@ public partial class RadioExperiment : ScienceDataModule
     /// <summary>
     /// Like a stock experiment: each experiment's name in blue with what it does, then how the antenna works
     /// </summary>
+    /// <returns>The localized text</returns>
     public override string GetInfo()
     {
         string info = Experiment("#autoLOC_LTech_Radio_Experiment", Localizer.Format("#autoLOC_LTech_Radio_InfoWaves"));
@@ -196,6 +241,9 @@ public partial class RadioExperiment : ScienceDataModule
     /// <summary>
     /// An experiment line for the part info: its name in blue like stock, then the text
     /// </summary>
+    /// <param name="name">The localization key of its name</param>
+    /// <param name="text">The localized text</param>
+    /// <returns>The lines for the part info</returns>
     private static string Experiment(string name, string text)
     {
         return $"<color={XKCDColors.HexFormat.Cyan}>{Localizer.Format(name)}</color>\n{text}\n";
@@ -289,7 +337,7 @@ public partial class RadioExperiment : ScienceDataModule
 
     /// <summary>
     /// Extends the antenna for a waiting action and runs it once the antenna is out. Gives up (with a message) when the antenna
-    /// does not move, for example when it is shielded. Without a scan afterwards (a signal search, or a check that failed) it retracts again at once.
+    /// does not move, for example when it is shielded. Without a scan afterward (a signal search, or a check that failed) it retracts again at once.
     /// </summary>
     private void ProcessPending()
     {

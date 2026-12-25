@@ -22,7 +22,9 @@ using UnityEngine;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: the part menu events and the action groups
+/// <remarks>
+/// The part menu events and the action groups
+/// </remarks>
 internal partial class HullCamera
 {
     #region KSP Events
@@ -36,10 +38,12 @@ internal partial class HullCamera
         ActivateCamera();
     }
 
-    // Own name: reusing the stock DeployExperiment / DeployAction names registers both versions (log: "already defined")
     /// <summary>
     /// Part menu: takes a picture (only while looking through the camera)
     /// </summary>
+    /// <remarks>
+    /// An own name: reusing the stock DeployExperiment / DeployAction names registers both versions (log: "already defined")
+    /// </remarks>
     [KSPEvent(guiActive = false, guiName = "#autoLOC_LTech_Hullcam_004")]
     public void TakePictureEvent()
     {
@@ -80,6 +84,7 @@ internal partial class HullCamera
     /// Gives the pictures to a Kerbal on EVA, who keeps only the best picture of each subject:
     /// a second one would pay part of the science again, and a command pod takes only one anyway
     /// </summary>
+    /// <param name="kerbal">The science container of the Kerbal, or null</param>
     private void GiveToKerbal(ModuleScienceContainer kerbal)
     {
         if (kerbal == null || _storedData.Count == 0)
@@ -152,6 +157,7 @@ internal partial class HullCamera
     /// <summary>
     /// Action group: looks through this camera
     /// </summary>
+    /// <param name="param">What the action group sends (not used)</param>
     [KSPAction("#autoLOC_LTech_Hullcam_003")]
     public void ActivateCameraAction(KSPActionParam param)
     {
@@ -161,6 +167,7 @@ internal partial class HullCamera
     /// <summary>
     /// Action group: takes a picture
     /// </summary>
+    /// <param name="param">What the action group sends (not used)</param>
     [KSPAction("#autoLOC_LTech_Hullcam_004")]
     public void TakePictureAction(KSPActionParam param)
     {

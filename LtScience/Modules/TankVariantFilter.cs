@@ -32,14 +32,20 @@ namespace LtScience.Modules;
 [KSPAddon(KSPAddon.Startup.EditorAny, false)]
 public class TankVariantFilter : MonoBehaviour
 {
+    /// <summary>
+    /// Start of the id of a resource subcategory; the resource name follows
+    /// </summary>
     private const string RESOURCE_FILTER = "Resource_";
 
-    // The part categorizer builds its filters a few frames after the editor starts
+    /// <summary>
+    /// The part categorizer builds its filters a few frames after the editor starts
+    /// </summary>
     private const int MaxFrames = 600;
 
     /// <summary>
     /// Waits for the part categorizer, then adds the tanks to the resource filters.
     /// </summary>
+    /// <returns>The coroutine</returns>
     private IEnumerator Start()
     {
         Dictionary<string, HashSet<string>> tanks = TanksByResource();
@@ -59,6 +65,7 @@ public class TankVariantFilter : MonoBehaviour
     /// <summary>
     /// For each resource a tank variant gives, the names of the tanks that can hold it.
     /// </summary>
+    /// <returns>The part names, by resource name</returns>
     private static Dictionary<string, HashSet<string>> TanksByResource()
     {
         Dictionary<string, HashSet<string>> tanks = [];
@@ -95,6 +102,9 @@ public class TankVariantFilter : MonoBehaviour
     /// <summary>
     /// Wraps the filter of every resource subcategory that a tank variant gives. False while the resource filters are not built yet.
     /// </summary>
+    /// <param name="filters">The filters of the part categorizer</param>
+    /// <param name="tanks">The part names, by resource name</param>
+    /// <returns>True when it found the resource filters</returns>
     private static bool Wrap(List<PartCategorizer.Category> filters, Dictionary<string, HashSet<string>> tanks)
     {
         if (filters == null)

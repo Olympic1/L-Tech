@@ -31,9 +31,12 @@ namespace LtScience.CareerContracts;
 /// </summary>
 internal static class ContractTools
 {
-    // Photo contracts on offer at the same time
+    /// <summary>
+    /// Photo contracts on offer at the same time
+    /// </summary>
     internal const int MaxPhotoContracts = 2;
 
+    // L-Tech's agency (Agents.cfg), and the names of the saved values
     private const string AgentName = "L-Tech Scientific Industries";
     private const string BodyValue = "body";
     private const string ScoreValue = "score";
@@ -46,7 +49,9 @@ internal static class ContractTools
     /// <summary>
     /// Whether there is room for another contract of this kind on offer
     /// </summary>
+    /// <typeparam name="T">The kind of contract</typeparam>
     /// <param name="max">How many may be on offer at the same time</param>
+    /// <returns>True when another one may be offered</returns>
     internal static bool CanOffer<T>(int max) where T : ILTechContract
     {
         return ContractSystem.Instance != null && ContractSystem.Instance.GetCurrentContracts<Contract>(c => c is T && c.ContractState == Contract.State.Offered).Length < max;
@@ -55,6 +60,9 @@ internal static class ContractTools
     /// <summary>
     /// Whether a contract of this kind for this body is already on offer or active
     /// </summary>
+    /// <typeparam name="T">The kind of contract</typeparam>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>True when there is one</returns>
     internal static bool IsRunning<T>(CelestialBody body) where T : Contract, ILTechContract
     {
         return ContractSystem.Instance.AnyCurrentContracts<T>(c => c.Body == body);
@@ -63,6 +71,7 @@ internal static class ContractTools
     /// <summary>
     /// The cameras the player can build with now, as they are in the part list
     /// </summary>
+    /// <returns>The camera modules of the part prefabs</returns>
     internal static List<HullCamera> Cameras()
     {
         return UnlockedModules<HullCamera>();
@@ -71,6 +80,7 @@ internal static class ContractTools
     /// <summary>
     /// Whether the player can build with a radio that searches for signals
     /// </summary>
+    /// <returns>True when there is one</returns>
     internal static bool HasSignalFinder()
     {
         return UnlockedModules<RadioExperiment>().Any(r => r.signalFinder);
@@ -79,6 +89,8 @@ internal static class ContractTools
     /// <summary>
     /// Whether the player can build with a part that has this module
     /// </summary>
+    /// <typeparam name="T">The module</typeparam>
+    /// <returns>True when there is one</returns>
     internal static bool IsUnlocked<T>() where T : PartModule
     {
         return UnlockedModules<T>().Count > 0;
@@ -87,6 +99,8 @@ internal static class ContractTools
     /// <summary>
     /// The modules of this kind on every part whose technology is researched
     /// </summary>
+    /// <typeparam name="T">The module</typeparam>
+    /// <returns>The modules of the part prefabs</returns>
     private static List<T> UnlockedModules<T>() where T : PartModule
     {
         List<T> modules = [];
@@ -105,6 +119,8 @@ internal static class ContractTools
     /// <summary>
     /// Whether the player has had a vessel in orbit around the body
     /// </summary>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>True when it has, with or without crew</returns>
     internal static bool HasOrbited(CelestialBody body)
     {
         return ProgressUtilities.GetBodyProgress(ProgressType.ORBIT, body, MannedStatus.ANY);
@@ -113,6 +129,8 @@ internal static class ContractTools
     /// <summary>
     /// Whether the player has had a vessel on the ground or in the water of the body
     /// </summary>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>True when it has, with or without crew</returns>
     internal static bool HasLanded(CelestialBody body)
     {
         return ProgressUtilities.GetBodyProgress(ProgressType.LANDING, body, MannedStatus.ANY) || ProgressUtilities.GetBodyProgress(ProgressType.SPLASHDOWN, body, MannedStatus.ANY);
@@ -121,6 +139,10 @@ internal static class ContractTools
     /// <summary>
     /// One of the choices (a body, an experiment), always the same one for the same contract; null when there is none
     /// </summary>
+    /// <typeparam name="T">The kind of choice</typeparam>
+    /// <param name="choices">What to choose from</param>
+    /// <param name="seed">The seed of the contract</param>
+    /// <returns>The choice, or null</returns>
     internal static T Pick<T>(IEnumerable<T> choices, int seed) where T : class
     {
         T[] list = [.. choices];
@@ -131,6 +153,11 @@ internal static class ContractTools
     /// <summary>
     /// The score for an easy, a normal or a hard contract
     /// </summary>
+    /// <param name="prestige">The difficulty of the contract</param>
+    /// <param name="easy">The score for an easy one</param>
+    /// <param name="normal">The score for a normal one</param>
+    /// <param name="hard">The score for a hard one</param>
+    /// <returns>The score the picture needs</returns>
     internal static int ScoreFor(Contract.ContractPrestige prestige, int easy, int normal, int hard)
     {
         return prestige switch
@@ -144,6 +171,7 @@ internal static class ContractTools
     /// <summary>
     /// L-Tech itself; null when it is missing, KSP then chooses an agency
     /// </summary>
+    /// <returns>The agency, or null</returns>
     internal static Agent LTechAgent()
     {
         return AgentList.Instance == null ? null : AgentList.Instance.GetAgent(AgentName);
@@ -152,6 +180,8 @@ internal static class ContractTools
     /// <summary>
     /// The name of a body for the player
     /// </summary>
+    /// <param name="body">The planet or moon, or null</param>
+    /// <returns>Its localized name, empty without a body</returns>
     internal static string BodyName(CelestialBody body)
     {
         return body == null ? string.Empty : body.displayName.LocalizeRemoveGender();
@@ -160,6 +190,8 @@ internal static class ContractTools
     /// <summary>
     /// How long the contract is on offer and how long the player has for it
     /// </summary>
+    /// <param name="expiry">The contract's SetExpiry: the fewest and the most days on offer</param>
+    /// <param name="deadline">The contract's SetDeadlineDays: the days to complete it, and the body they are scaled for (none)</param>
     internal static void SetDates(Action<int, int> expiry, Action<float, CelestialBody> deadline)
     {
         expiry(MinExpireDays, MaxExpireDays);
@@ -169,6 +201,9 @@ internal static class ContractTools
     /// <summary>
     /// Saves the body and the score with the contract
     /// </summary>
+    /// <param name="node">The node of the contract</param>
+    /// <param name="body">The planet or moon</param>
+    /// <param name="score">The score the picture needs</param>
     internal static void Save(ConfigNode node, CelestialBody body, int score)
     {
         SaveBody(node, body);
@@ -178,6 +213,8 @@ internal static class ContractTools
     /// <summary>
     /// Saves the body with the contract
     /// </summary>
+    /// <param name="node">The node of the contract</param>
+    /// <param name="body">The planet or moon</param>
     internal static void SaveBody(ConfigNode node, CelestialBody body)
     {
         node.AddValue(BodyValue, body == null ? string.Empty : body.name);
@@ -186,6 +223,9 @@ internal static class ContractTools
     /// <summary>
     /// Reads the body and the score back
     /// </summary>
+    /// <param name="node">The node of the contract</param>
+    /// <param name="body">Gets the planet or moon, or null</param>
+    /// <param name="score">Gets the score the picture needs</param>
     internal static void Load(ConfigNode node, out CelestialBody body, out int score)
     {
         body = LoadBody(node);
@@ -196,6 +236,8 @@ internal static class ContractTools
     /// <summary>
     /// Reads the body back. It is null when it is gone, for example after removing a planet pack; nothing completes the contract then.
     /// </summary>
+    /// <param name="node">The node of the contract</param>
+    /// <returns>The planet or moon, or null</returns>
     internal static CelestialBody LoadBody(ConfigNode node)
     {
         string name = node.GetValue(BodyValue);

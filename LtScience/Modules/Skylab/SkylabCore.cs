@@ -30,17 +30,20 @@ public class SkylabCore : PartModule
 {
     #region Properties
 
-    // Required number of Kerbals in the part (from the part cfg)
+    /// <summary>
+    /// Required number of Kerbals in the part (from the part cfg)
+    /// </summary>
     [KSPField]
     public int minimumCrew = 0;
 
-    // Required sum of the scientists' experience levels (from the part cfg)
+    /// <summary>
+    /// Required sum of the scientists' experience levels (from the part cfg)
+    /// </summary>
     [KSPField]
     public float minCrewScienceExp = 0;
 
-    // The part's own values, unless the stock settings (L-Tech tab, Skylab column) set custom crew requirements
     /// <summary>
-    /// Kerbals needed: from the difficulty settings when they set their own, else the part's own
+    /// Kerbals needed: from the difficulty settings (L-Tech tab, Skylab column) when they set custom crew requirements, else the part's own
     /// </summary>
     internal int RequiredCrew
     {
@@ -56,7 +59,7 @@ public class SkylabCore : PartModule
     }
 
     /// <summary>
-    /// Scientist levels needed: from the difficulty settings when they set their own, else the part's own
+    /// Scientist levels needed: from the difficulty settings (L-Tech tab, Skylab column) when they set custom crew requirements, else the part's own
     /// </summary>
     internal float RequiredScientistLevels
     {
@@ -71,6 +74,9 @@ public class SkylabCore : PartModule
         }
     }
 
+    /// <summary>
+    /// Line in the part menu: what the lab lacks, or ready
+    /// </summary>
     [KSPField(isPersistant = false, guiActive = true, guiName = "#autoLOC_LTech_LabCore_001")]
     public string status = string.Empty;
 
@@ -109,6 +115,7 @@ public class SkylabCore : PartModule
     /// <summary>
     /// Sum of the experience levels of the scientists in this part
     /// </summary>
+    /// <returns>The sum of their levels</returns>
     internal float GetCrewScientistTotals()
     {
         return GetCrewTraitTotals(KerbalRoster.scientistTrait);
@@ -157,6 +164,7 @@ public class SkylabCore : PartModule
     /// <summary>
     /// Updates the status four times a second
     /// </summary>
+    /// <returns>The coroutine</returns>
     private IEnumerator SlowUpdate()
     {
         while (true)
@@ -169,6 +177,7 @@ public class SkylabCore : PartModule
     /// <summary>
     /// Part info: the crew and scientist levels the Skylab needs
     /// </summary>
+    /// <returns>The localized text</returns>
     public override string GetInfo()
     {
         // Made once when the parts load: the part's own values; the settings can turn them off or override them per game

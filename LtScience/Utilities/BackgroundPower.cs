@@ -30,9 +30,14 @@ internal class BackgroundPower(Vessel vessel)
     /// </summary>
     private const double FixedPanel = 0.25;
 
+    /// <summary>
+    /// ElectricCharge per second the vessel makes
+    /// </summary>
     private readonly double _rate = ProductionRate(vessel);
 
-    // The experiments of a vessel share what it makes
+    /// <summary>
+    /// The experiments of a vessel share what it makes
+    /// </summary>
     private double _used;
 
     /// <summary>
@@ -40,6 +45,7 @@ internal class BackgroundPower(Vessel vessel)
     /// </summary>
     /// <param name="lab">The Skylab: it also uses its own battery when the flow is off</param>
     /// <param name="deltaTime">The time span in seconds</param>
+    /// <returns>The amount of ElectricCharge; infinity with the Infinite Electricity cheat</returns>
     internal double Available(ProtoPartSnapshot lab, double deltaTime)
     {
         if (Utils.IsFreeResource(Utils.EC))
@@ -62,6 +68,9 @@ internal class BackgroundPower(Vessel vessel)
     /// <summary>
     /// Uses charge: first what was made, then the batteries, the one of the Skylab first
     /// </summary>
+    /// <param name="lab">The Skylab that uses it</param>
+    /// <param name="deltaTime">The time span in seconds</param>
+    /// <param name="amount">The amount to use</param>
     internal void Take(ProtoPartSnapshot lab, double deltaTime, double amount)
     {
         if (Utils.IsFreeResource(Utils.EC))
@@ -72,6 +81,11 @@ internal class BackgroundPower(Vessel vessel)
         Addon.DrainVessel(vessel, lab, Utils.EC, amount - produced);
     }
 
+    /// <summary>
+    /// What the vessel made in a time span and no experiment has used yet
+    /// </summary>
+    /// <param name="deltaTime">The time span in seconds</param>
+    /// <returns>The amount of ElectricCharge</returns>
     private double Produced(double deltaTime)
     {
         return Math.Max(0, _rate * deltaTime - _used);
@@ -82,6 +96,7 @@ internal class BackgroundPower(Vessel vessel)
     /// Only what makes nothing but charge and uses nothing: fuel cells and the like do not run in the background.
     /// </summary>
     /// <param name="vessel">The vessel; when it is loaded, as it was saved last</param>
+    /// <returns>The ElectricCharge per second</returns>
     internal static double ProductionRate(Vessel vessel)
     {
         if (vessel.protoVessel == null)
@@ -127,6 +142,8 @@ internal class BackgroundPower(Vessel vessel)
     /// <summary>
     /// The average sunlight compared with the home world: weaker farther from the sun, and none in the shadow of the planet or moon
     /// </summary>
+    /// <param name="vessel">The vessel</param>
+    /// <returns>The strength, 1 for full sunlight at the home world</returns>
     private static double Sunlight(Vessel vessel)
     {
         CelestialBody sun = Planetarium.fetch.Sun;
@@ -148,6 +165,7 @@ internal class BackgroundPower(Vessel vessel)
         if (body == sun)
             return strength;
 
+        // Day and night
         if (vessel.LandedOrSplashed)
             return strength * 0.5;
 

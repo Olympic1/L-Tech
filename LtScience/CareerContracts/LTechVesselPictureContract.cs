@@ -38,6 +38,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     private const float ReputationFailureBase = 4f;
     private const float ScienceBase = 0f;
 
+    // What the contract asks for, saved with it
     private CelestialBody _body;
     private int _score;
 
@@ -54,6 +55,8 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// A vessel in orbit around the right body with a high enough score, whatever is behind it
     /// </summary>
+    /// <param name="shot">The picture just taken</param>
+    /// <returns>True when it completes the contract</returns>
     public bool Accepts(PhotoShot shot)
     {
         return _body != null && shot.Home == _body && shot.OrbiterScore >= _score;
@@ -62,6 +65,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// KSP refuses a contract by default. It also asks this all the time for contracts on offer, so the real checks are in Generate.
     /// </summary>
+    /// <returns>Always true</returns>
     public override bool MeetRequirements()
     {
         return true;
@@ -70,6 +74,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// Makes a new contract; false when none is possible now
     /// </summary>
+    /// <returns>True when the contract can be offered</returns>
     protected override bool Generate()
     {
         if (!ContractTools.CanOffer<IPhotoContract>(ContractTools.MaxPhotoContracts) || ContractTools.Cameras().Count == 0)
@@ -95,6 +100,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// The same kind of contract for the same body and score counts as the same contract
     /// </summary>
+    /// <returns>The text KSP compares contracts by</returns>
     protected override string GetHashString()
     {
         return (_body == null ? string.Empty : _body.name) + _score;
@@ -103,6 +109,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// The title in Mission Control
     /// </summary>
+    /// <returns>The localized title</returns>
     protected override string GetTitle()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Vessel_Title", ContractTools.BodyName(_body));
@@ -111,6 +118,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// The story in Mission Control
     /// </summary>
+    /// <returns>The localized story</returns>
     protected override string GetDescription()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Vessel_Desc", ContractTools.BodyName(_body));
@@ -119,6 +127,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// One line that says what to do
     /// </summary>
+    /// <returns>The localized line</returns>
     protected override string GetSynopsys()
     {
         return Goal;
@@ -127,6 +136,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// How to get there
     /// </summary>
+    /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Vessel_Notes");
@@ -135,6 +145,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// The message when it is done
     /// </summary>
+    /// <returns>The localized message</returns>
     protected override string MessageCompleted()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Vessel_Done", ContractTools.BodyName(_body));
@@ -143,6 +154,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// Saves the contract with the game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnSave(ConfigNode node)
     {
         ContractTools.Save(node, _body, _score);
@@ -151,6 +163,7 @@ internal class LTechVesselPictureContract : Contract, IPhotoContract
     /// <summary>
     /// Reads the contract from the saved game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnLoad(ConfigNode node)
     {
         ContractTools.Load(node, out _body, out _score);

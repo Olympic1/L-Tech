@@ -24,7 +24,9 @@ using static LtScience.Addon;
 
 namespace LtScience.Modules.Skylab;
 
-// SkylabExperiment: running experiments, their resource and ElectricCharge use and the pauses
+/// <remarks>
+/// Running experiments, their resource and ElectricCharge use and the pauses
+/// </remarks>
 public partial class SkylabExperiment
 {
     #region Progress
@@ -34,6 +36,10 @@ public partial class SkylabExperiment
     /// The speed setting and the KCT adjustment speed up (or slow down) the use, capped at what is still needed.
     /// With instant experiments everything still needed is asked for at once.
     /// </summary>
+    /// <param name="experiment">The experiment</param>
+    /// <param name="processedResource">The amount used so far</param>
+    /// <param name="deltaTime">The time span in seconds</param>
+    /// <returns>The amount to use now</returns>
     internal static double ResourceNeeded(Experiment experiment, double processedResource, double deltaTime)
     {
         double stillNeeded = experiment.resourceAmtRequired - processedResource;
@@ -48,6 +54,8 @@ public partial class SkylabExperiment
     /// <summary>
     /// Units of its resource an experiment uses per second, with the speed setting and the KCT adjustment
     /// </summary>
+    /// <param name="experiment">The experiment</param>
+    /// <returns>The units per second; infinity with instant experiments</returns>
     internal static double UsePerSecond(Experiment experiment)
     {
         LTech_1 settings = LTech_1.Current;
@@ -91,7 +99,7 @@ public partial class SkylabExperiment
             status.dose += RadiationModel.Measure(vessel).dose * delta / 3600;
 
         // The experiment only progresses while the vessel stays in the situation (and biome, when relevant) it started in
-        // In space low and high count as one (see SituationAsStarted)
+        // InSpace low and high count as one (see SituationAsStarted)
         ExperimentSituations curSit = ActiveExperiment.SituationAsStarted(run.activeExpid, ScienceUtil.GetExperimentSituation(vessel), run.expSit);
         ActiveExperiment curExp = new(run.activeExpid, vessel.mainBody.bodyName, curSit, Utils.CurrentBiome(vessel));
 

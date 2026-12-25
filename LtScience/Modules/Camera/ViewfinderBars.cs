@@ -26,12 +26,14 @@ namespace LtScience.Modules.Camera;
 /// </summary>
 internal static class ViewfinderBars
 {
+    // The bars; null until they are needed, and again after their canvas is destroyed
     private static GameObject _left;
     private static GameObject _right;
 
     /// <summary>
     /// Bars for a picture of this aspect ratio (width / height, 1 for square film)
     /// </summary>
+    /// <param name="aspect">The aspect ratio</param>
     internal static void Show(float aspect)
     {
         UIMasterController ui = UIMasterController.Instance;
@@ -71,6 +73,9 @@ internal static class ViewfinderBars
     /// <summary>
     /// A black bar on the canvas, hidden until Show places it
     /// </summary>
+    /// <param name="canvas">The canvas it belongs to</param>
+    /// <param name="name">The name of the object</param>
+    /// <returns>The bar</returns>
     private static GameObject MakeBar(Canvas canvas, string name)
     {
         GameObject bar = new(name, typeof(RectTransform), typeof(Image));
@@ -86,6 +91,9 @@ internal static class ViewfinderBars
     /// <summary>
     /// Full height, from one share of the screen width to another; first in the canvas, so everything else is drawn over it
     /// </summary>
+    /// <param name="bar">The bar</param>
+    /// <param name="from">Its left side, as a share of the screen width</param>
+    /// <param name="to">Its right side, as a share of the screen width</param>
     private static void Place(GameObject bar, float from, float to)
     {
         RectTransform rect = (RectTransform)bar.transform;

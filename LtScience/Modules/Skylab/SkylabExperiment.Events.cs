@@ -18,7 +18,9 @@ using LtScience.Windows;
 
 namespace LtScience.Modules.Skylab;
 
-// SkylabExperiment: the part menu events
+/// <remarks>
+/// The part menu events
+/// </remarks>
 public partial class SkylabExperiment
 {
     #region KSP Events

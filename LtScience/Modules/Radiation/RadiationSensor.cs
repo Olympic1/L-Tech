@@ -35,6 +35,7 @@ namespace LtScience.Modules.Radiation;
 /// </remarks>
 public partial class ModuleRadiationSensor : ScienceDataModule
 {
+    // Node and value names of a running measurement in the save file, and the last dose
     private const string MEASUREMENT = "RadiationMeasurement";
     private const string BODY = "body";
     private const string BIOME = "biome";
@@ -48,9 +49,14 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     private const string DOSE = "radiationDose";
     private const string ZONE = "radiationZone";
 
-    // Every measurement completed (body, situation, zone at the end), for the radiation contracts
+    /// <summary>
+    /// Every measurement completed (body, situation, zone at the end), for the radiation contracts
+    /// </summary>
     internal static event Action<CelestialBody, ExperimentSituations, RadiationZone> Measured;
 
+    /// <summary>
+    /// The measured value that goes with each stored result
+    /// </summary>
     private readonly Dictionary<ScienceData, RadiationNote> _notes = [];
 
     // Running measurement; _measuring false = idle. Saved in OnSave, so it continues after a save or vessel switch.
@@ -66,25 +72,35 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     private double _nextLog;            // universal time of the next sample in the log
     private double _lastDose = -1;      // result of the last finished measurement, rad/h (-1 = none yet)
 
-    // Line in the part menu: ready, progress, or the last result
+    /// <summary>
+    /// Line in the part menu: ready, progress, or the last result
+    /// </summary>
     [KSPField(guiActive = true, guiActiveUnfocused = true, unfocusedRange = 2f, guiName = "#autoLOC_LTech_Radiation_Status")]
     public string status = string.Empty;
 
     #region Config
 
-    // Experiment the results are stored for
+    /// <summary>
+    /// Experiment the results are stored for
+    /// </summary>
     [KSPField]
     public string experimentID = "radiationScan";
 
-    // Share of the science value a transmission gives
+    /// <summary>
+    /// Share of the science value a transmission gives
+    /// </summary>
     [KSPField]
     public float xmitDataScalar = 1f;
 
-    // A Kerbal on EVA next to the part can start a measurement
+    /// <summary>
+    /// A Kerbal on EVA next to the part can start a measurement
+    /// </summary>
     [KSPField]
     public bool evaStart = true;
 
-    // ElectricCharge per second while measuring
+    /// <summary>
+    /// ElectricCharge per second while measuring
+    /// </summary>
     [KSPField]
     public float ecPerSecond = 0.1f;
 
@@ -95,6 +111,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <summary>
     /// Starts counting time from now (time unloaded does not count) and sets up the part menu
     /// </summary>
+    /// <param name="state">Where the part starts (editor, flight, ...)</param>
     public override void OnStart(StartState state)
     {
         // Time while the vessel was not loaded does not count, like the radio
@@ -108,6 +125,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <summary>
     /// Saves the stored results with their notes, the last dose and a running measurement
     /// </summary>
+    /// <param name="node">The module node</param>
     public override void OnSave(ConfigNode node)
     {
         foreach (ScienceData data in _storedData)
@@ -139,6 +157,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <summary>
     /// Reads the stored results with their notes, the last dose and a running measurement
     /// </summary>
+    /// <param name="node">The module node</param>
     public override void OnLoad(ConfigNode node)
     {
         _storedData.Clear();
@@ -178,6 +197,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <summary>
     /// Text in the part's info in the editor
     /// </summary>
+    /// <returns>The localized text</returns>
     public override string GetInfo()
     {
         return Localizer.Format("#autoLOC_LTech_Radiation_Info") + "\n" + Utils.Requires(Utils.EcPerSecond(Utils.EC, ecPerSecond));
@@ -279,6 +299,8 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <summary>
     /// The dose and the zone of the measurement, under the result
     /// </summary>
+    /// <param name="data">The stored result</param>
+    /// <returns>The localized text, or null</returns>
     protected override string ResultText(ScienceData data)
     {
         return _notes.TryGetValue(data, out RadiationNote note) ? NoteText(note) : null;
@@ -287,6 +309,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <summary>
     /// Forgets the note of a result that left the part
     /// </summary>
+    /// <param name="removed">The result that left, or null when one was added</param>
     protected override void StoredDataChanged(ScienceData removed)
     {
         if (removed != null)

@@ -34,7 +34,9 @@ namespace LtScience.Modules;
 [KSPAddon(KSPAddon.Startup.EditorAny, false)]
 public class TankVariantTooltip : MonoBehaviour
 {
-    // The prefabs changed here, with the resource they had
+    /// <summary>
+    /// The prefabs changed here, with the resource they had
+    /// </summary>
     private readonly Dictionary<Part, string> _original = [];
 
     /// <summary>
@@ -62,6 +64,8 @@ public class TankVariantTooltip : MonoBehaviour
     /// <summary>
     /// A variant chosen on a part in the part list: the tooltip shows its resource, mass and resource panel
     /// </summary>
+    /// <param name="p">The part whose variant was chosen</param>
+    /// <param name="variant">The chosen variant</param>
     private void OnVariantApplied(Part p, PartVariant variant)
     {
         AvailablePart info = p?.partInfo;
@@ -84,6 +88,9 @@ public class TankVariantTooltip : MonoBehaviour
     /// <summary>
     /// Puts resource <paramref name="wanted"/> in the prefab, and in its resourceInfo and the open tooltips
     /// </summary>
+    /// <param name="prefab">The part prefab</param>
+    /// <param name="tank">Its tank module</param>
+    /// <param name="wanted">The resource to put in</param>
     private static void SetResource(Part prefab, ModuleTankVariant tank, string wanted)
     {
         if (tank == null || prefab.Resources.Count == 0)
@@ -121,6 +128,8 @@ public class TankVariantTooltip : MonoBehaviour
     /// <summary>
     /// The part info of a resource, built like stock does when the parts load (PartLoader.CompilePartInfo)
     /// </summary>
+    /// <param name="resource">The resource in the prefab</param>
+    /// <returns>The part info</returns>
     private static AvailablePart.ResourceInfo ResourceInfo(PartResource resource)
     {
         AvailablePart.ResourceInfo info = new()

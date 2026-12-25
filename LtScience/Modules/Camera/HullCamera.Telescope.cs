@@ -20,10 +20,14 @@ using UnityEngine;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: what only the telescopes use: the long zoom, fine pointing at the target, the lens cover and working only in space
+/// <remarks>
+/// What only the telescopes use: the long zoom, fine pointing at the target, the lens cover and working only in space
+/// </remarks>
 internal partial class HullCamera
 {
-    // The lens cover, if the telescope has one
+    /// <summary>
+    /// The lens cover, if the telescope has one
+    /// </summary>
     private ModuleAnimateGeneric _lid;
 
     /// <summary>
@@ -55,6 +59,9 @@ internal partial class HullCamera
     /// <summary>
     /// How big a planet or moon gets at most in the picture (0 to 1), fully zoomed in from this distance. Also works on the part prefab.
     /// </summary>
+    /// <param name="radius">The radius of the planet or moon in m</param>
+    /// <param name="distance">The distance to its middle in m</param>
+    /// <returns>The size, 0 to 1; 0 without a zoom lens</returns>
     internal double LargestSize(double radius, double distance)
     {
         return TryZoom(out _, out float longest) ? Size(AngularRadius(radius, distance), ViewAngle(SensorHalfHeight, longest) / 2.0) : 0.0;
@@ -81,6 +88,8 @@ internal partial class HullCamera
     /// <summary>
     /// The player moved the zoom slider
     /// </summary>
+    /// <param name="field">The zoom field</param>
+    /// <param name="oldValue">The zoom level before the change</param>
     private void OnZoomLevelChanged(BaseField field, object oldValue)
     {
         ApplyZoomLevel();
@@ -101,6 +110,9 @@ internal partial class HullCamera
     /// <summary>
     /// Zooms to this focal length in mm, or the nearest step of the zoom slider
     /// </summary>
+    /// <param name="length">The focal length wanted in mm</param>
+    /// <param name="min">The shortest focal length of the lens in mm</param>
+    /// <param name="max">The longest focal length of the lens in mm</param>
     private void ZoomTo(float length, float min, float max)
     {
         length = Mathf.Clamp(length, min, max);
@@ -118,6 +130,8 @@ internal partial class HullCamera
     /// <summary>
     /// A focal length in mm as text in meters
     /// </summary>
+    /// <param name="millimeters">The focal length in mm</param>
+    /// <returns>The number for the player, without its unit</returns>
     private static string Metres(float millimeters)
     {
         return (millimeters / 1000f).ToString("0.##", CultureInfo.CurrentCulture);
@@ -155,6 +169,7 @@ internal partial class HullCamera
     /// Whether the telescope can look now; the reason why not is ready to show. An ordinary camera always can.
     /// </summary>
     /// <param name="reason">Why it cannot, null when it can</param>
+    /// <returns>True when it can look</returns>
     private bool CanObserve(out string reason)
     {
         reason = null;

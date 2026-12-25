@@ -23,7 +23,7 @@ namespace LtScience.Utilities.Radiation;
 /// <summary>
 /// Radiation at a vessel, in rad/h.
 /// With Kerbalism installed (and its radiation feature on), Kerbalism's value is used as is.
-/// Otherwise a simple model calculated from each body's data, tuned to stay close to Kerbalism,
+/// Otherwise, a simple model calculated from each body's data, tuned to stay close to Kerbalism,
 /// with optional overrides from LTECH_RADIATION config nodes.
 /// </summary>
 /// <remarks>
@@ -43,6 +43,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// The dose at a vessel right now: from Kerbalism when it decides the radiation, else from the own model
     /// </summary>
+    /// <param name="v">The vessel</param>
+    /// <returns>The dose and what makes it up</returns>
     internal static RadiationReading Measure(Vessel v)
     {
         RadiationReading r = new();
@@ -70,6 +72,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// The own model: (background x magnetosphere passes + belts + surface radiation) x atmosphere
     /// </summary>
+    /// <param name="v">The vessel</param>
+    /// <returns>The dose and what makes it up</returns>
     private static RadiationReading Own(Vessel v)
     {
         RadiationReading r = new();
@@ -167,6 +171,9 @@ internal static partial class RadiationModel
     /// <summary>
     /// Part of the sky a body hides at <paramref name="pos"/>: (1 - sqrt(1 - (R/r)²)) / 2, so 0.5 at the surface and 0 far away
     /// </summary>
+    /// <param name="body">The body, or null</param>
+    /// <param name="pos">The position to look from</param>
+    /// <returns>The part of the sky, 0 to 0.5</returns>
     private static double BlockedSky(CelestialBody body, Vector3d pos)
     {
         if (body == null || body.Radius <= 0)
@@ -180,6 +187,10 @@ internal static partial class RadiationModel
     /// <summary>
     /// Belt profile: rises linearly over the first 30% of its width, full in the middle, falls over the last 30%
     /// </summary>
+    /// <param name="r">The distance from the middle of the body in planet radii</param>
+    /// <param name="from">Where the belt starts in planet radii</param>
+    /// <param name="to">Where the belt ends in planet radii</param>
+    /// <returns>The strength, 0 to 1</returns>
     private static double Belt(double r, double from, double to)
     {
         if (to <= from || r <= from || r >= to)
@@ -197,6 +208,8 @@ internal static partial class RadiationModel
     /// 25 x dose^-0.4 seconds: 10 s in a strong belt, about 4.5 minutes at 10 km on the home world,
     /// and the maximum of 10 minutes for the weakest doses (sea level on the home world)
     /// </remarks>
+    /// <param name="dose">The dose in rad/h</param>
+    /// <returns>The measuring time in seconds, before the difficulty setting</returns>
     internal static double MeasureTime(double dose)
     {
         return UtilMath.Clamp(MeasureTimeFactor * Math.Pow(Math.Max(dose, 1e-9), -MeasureTimeExponent), MinMeasureTime, MaxMeasureTime);

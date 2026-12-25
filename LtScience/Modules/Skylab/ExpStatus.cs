@@ -25,6 +25,7 @@ namespace LtScience.Modules.Skylab;
 /// </summary>
 internal class ExpStatus
 {
+    // Name of the status node, and of the values in it
     internal const string EXPERIMENT_STATUS = "ExpStatus";
     private const string EXP_ID = "expId";
     private const string KEY = "key";
@@ -38,28 +39,77 @@ internal class ExpStatus
     private const string LAST_TIME_UPDATED = "lastTimeUpdated";
     private const string DOSE = "dose";
     private const string ALARM_ID = "alarmId";
+
+    /// <summary>
+    /// The experiment runs (it can be paused)
+    /// </summary>
     internal bool active;
 
-    // Its alarm in the stock alarm clock (see SkylabAlarm), or 0 without one
+    /// <summary>
+    /// Its alarm in the stock alarm clock (see SkylabAlarm), or 0 without one
+    /// </summary>
     internal uint alarmId;
 
+    /// <summary>
+    /// The biome it was started in
+    /// </summary>
     internal string biome;
+
+    /// <summary>
+    /// The internal name of the body it was started at
+    /// </summary>
     internal string bodyName;
 
-    // Radiation received so far in rad, for experiments that add it up (see Experiment.radiationDose)
+    /// <summary>
+    /// Radiation received so far in rad, for experiments that add it up (see Experiment.radiationDose)
+    /// </summary>
     internal double dose;
 
+    /// <summary>
+    /// The experiment id
+    /// </summary>
     internal string expId;
+
+    /// <summary>
+    /// Identifies the experiment and where it runs (see ActiveExperiment.Key)
+    /// </summary>
     internal string key;
+
+    /// <summary>
+    /// Universal time of the last update, in flight or in the background
+    /// </summary>
     internal double lastTimeUpdated;
+
+    /// <summary>
+    /// The amount of its resource used so far: this is the progress
+    /// </summary>
     internal double processedResource;
+
+    /// <summary>
+    /// The amount of its resource it needs
+    /// </summary>
     internal double reqAmount;
+
+    /// <summary>
+    /// The resource it uses
+    /// </summary>
     internal string reqResource;
+
+    /// <summary>
+    /// The situation it was started in
+    /// </summary>
     internal ExperimentSituations vesselSit;
 
     /// <summary>
     /// The progress of a new experiment: nothing used yet
     /// </summary>
+    /// <param name="expId">The experiment id</param>
+    /// <param name="key">The key of the experiment (see ActiveExperiment.Key)</param>
+    /// <param name="bodyName">The internal name of the body</param>
+    /// <param name="vesselSit">The situation it was started in</param>
+    /// <param name="biome">The biome it was started in</param>
+    /// <param name="reqResource">The resource it uses</param>
+    /// <param name="reqAmount">The amount it needs</param>
     public ExpStatus(string expId, string key, string bodyName, ExperimentSituations vesselSit, string biome, string reqResource, double reqAmount)
     {
         this.expId = expId;
@@ -96,6 +146,7 @@ internal class ExpStatus
     /// </summary>
     /// <param name="node">The saved status node</param>
     /// <param name="instance">The part module that loads it, or null</param>
+    /// <returns>The progress</returns>
     public static ExpStatus Load(ConfigNode node, SkylabExperiment instance = null)
     {
         InitExperiments();
@@ -129,6 +180,7 @@ internal class ExpStatus
     /// <summary>
     /// Saves the progress
     /// </summary>
+    /// <param name="node">The status node</param>
     public void Save(ConfigNode node)
     {
         node.SetValue(EXP_ID, expId, true);

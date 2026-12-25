@@ -54,6 +54,8 @@ internal class HiddenParts : MonoBehaviour
     /// <summary>
     /// False for a hidden L-Tech part.
     /// </summary>
+    /// <param name="part">The part in the list</param>
+    /// <returns>True when the part list may show it</returns>
     private static bool Shown(AvailablePart part)
     {
         return !(part.TechHidden && part.category == PartCategories.none && part.partUrl != null && part.partUrl.StartsWith("LTech/"));

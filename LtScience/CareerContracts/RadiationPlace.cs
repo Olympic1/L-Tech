@@ -21,7 +21,18 @@ namespace LtScience.CareerContracts;
 /// </summary>
 internal enum RadiationPlace
 {
+    /// <summary>
+    /// In space near the body
+    /// </summary>
     Space,
+
+    /// <summary>
+    /// Landed or splashed down
+    /// </summary>
     Surface,
+
+    /// <summary>
+    /// In one of the radiation belts
+    /// </summary>
     Belt
 }

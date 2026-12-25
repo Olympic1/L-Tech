@@ -19,7 +19,9 @@ using KSP.Localization;
 
 namespace LtScience.Modules.Radio;
 
-// RadioExperiment: radio astronomy, listening to a targeted body from afar
+/// <remarks>
+/// Radio astronomy, listening to a targeted body from afar
+/// </remarks>
 public partial class RadioExperiment
 {
     #region Radio astronomy
@@ -42,6 +44,7 @@ public partial class RadioExperiment
     /// The body between the antenna and <paramref name="target"/>, or null when the view is clear.
     /// </summary>
     /// <param name="target">The body the antenna listens to</param>
+    /// <returns>The body in the way, or null</returns>
     private CelestialBody Blocker(CelestialBody target)
     {
         Vector3d from = vessel.GetWorldPos3D();
@@ -68,9 +71,15 @@ public partial class RadioExperiment
     /// <summary>
     /// Whether the straight line from one point to another passes through a sphere
     /// </summary>
+    /// <param name="from">The start of the line</param>
+    /// <param name="to">The end of the line</param>
+    /// <param name="center">The middle of the sphere</param>
+    /// <param name="radius">The radius of the sphere in m</param>
+    /// <returns>True when it does</returns>
     private static bool SegmentHitsSphere(Vector3d from, Vector3d to, Vector3d center, double radius)
     {
         Vector3d d = to - from;
+        // The point of the line nearest to the middle of the sphere: 0 is the start, 1 the end
         double t = Math.Max(0, Math.Min(1, Vector3d.Dot(center - from, d) / Vector3d.Dot(d, d)));
 
         return (from + d * t - center).magnitude < radius;

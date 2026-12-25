@@ -30,34 +30,71 @@ namespace LtScience.Utilities;
 /// </summary>
 public class LTech_1 : GameParameters.CustomParameterNode
 {
+    /// <summary>
+    /// The heading of the column
+    /// </summary>
     public override string Title => Localizer.Format("#autoLOC_LTech_Stock_Skylab");
+
+    /// <summary>
+    /// The game modes that have these settings: all of them
+    /// </summary>
     public override GameParameters.GameMode GameMode => GameParameters.GameMode.ANY;
+
+    /// <summary>
+    /// The internal name of the tab
+    /// </summary>
     public override string Section => "L-Tech";
+
+    /// <summary>
+    /// The name of the tab for the player
+    /// </summary>
     public override string DisplaySection => Localizer.Format("#autoLOC_LTech_Stock_Section");
+
+    /// <summary>
+    /// The place of the column in the tab
+    /// </summary>
     public override int SectionOrder => 1;
+
+    /// <summary>
+    /// Whether the chosen difficulty changes these settings (see SetDifficultyPreset)
+    /// </summary>
     public override bool HasPresets => true;
 
-    // Done as soon as the resource is there: the whole amount is used at once
+    /// <summary>
+    /// Done as soon as the resource is there: the whole amount is used at once
+    /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_002", toolTip = "#autoLOC_LTech_Stock_tt_002")]
     public bool instantExperiments = false;
 
-    // Percentage of the normal resource use per second: 200 = twice as fast
+    /// <summary>
+    /// Percentage of the normal resource use per second: 200 = twice as fast
+    /// </summary>
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_003", minValue = 10, maxValue = 500, stepSize = 10, toolTip = "#autoLOC_LTech_Stock_tt_003")]
     public int experimentSpeed = 100;
 
-    // Off: the Skylab part's own crew requirements (its cfg: 3 Kerbals, 3 scientist levels).
-    // On: the two values below
+    /// <summary>
+    /// Off: the Skylab part's own crew requirements (its cfg: 3 Kerbals, 3 scientist levels).
+    /// On: the two values below
+    /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_004", toolTip = "#autoLOC_LTech_Stock_tt_004")]
     public bool overrideRequirements = false;
 
+    /// <summary>
+    /// Kerbals the Skylab needs, with custom crew requirements
+    /// </summary>
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_005", minValue = 0, maxValue = 6, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_005")]
     public int minimumCrew = 3;
 
+    /// <summary>
+    /// Scientist levels the Skylab needs, all scientists added up, with custom crew requirements
+    /// </summary>
     [GameParameters.CustomIntParameterUI("#autoLOC_LTech_Stock_006", minValue = 0, maxValue = 15, stepSize = 1, toolTip = "#autoLOC_LTech_Stock_tt_006")]
     public int minimumScientistLevels = 3;
 
-    // Off: the Skylab does not work on the home world or inside its atmosphere.
-    // On: also there
+    /// <summary>
+    /// Off: the Skylab does not work on the home world or inside its atmosphere.
+    /// On: also there
+    /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_012", toolTip = "#autoLOC_LTech_Stock_tt_012")]
     public bool skylabAtHome = false;
 
@@ -137,20 +174,51 @@ public class LTech_1 : GameParameters.CustomParameterNode
 /// </summary>
 public class LTech_2 : GameParameters.CustomParameterNode
 {
-    // No heading without KCT: the column then has nothing to show
+    /// <summary>
+    /// The heading of the column; none without KCT, the column then has nothing to show
+    /// </summary>
     public override string Title => KCT_Interface.HasKCT ? Localizer.Format("#autoLOC_LTech_Stock_KCT") : "";
+
+    /// <summary>
+    /// The game modes that have these settings: all of them
+    /// </summary>
     public override GameParameters.GameMode GameMode => GameParameters.GameMode.ANY;
+
+    /// <summary>
+    /// The internal name of the tab
+    /// </summary>
     public override string Section => "L-Tech";
+
+    /// <summary>
+    /// The name of the tab for the player
+    /// </summary>
     public override string DisplaySection => Localizer.Format("#autoLOC_LTech_Stock_Section");
+
+    /// <summary>
+    /// The place of the column in the tab
+    /// </summary>
     public override int SectionOrder => 3;
+
+    /// <summary>
+    /// Whether the chosen difficulty changes these settings (see SetDifficultyPreset)
+    /// </summary>
     public override bool HasPresets => false;
 
+    /// <summary>
+    /// The points of KCT change the speed of the Skylab experiments
+    /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_001", toolTip = "#autoLOC_LTech_Stock_tt_001")]
     public bool useEfficiencyMultiplier = true;
 
+    /// <summary>
+    /// Count the points spent on technology (TechUpgradePointsAllocated)
+    /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_009")]
     public bool useKCTResearch = true;
 
+    /// <summary>
+    /// Count the points spent on science (SciencePointsAllocated)
+    /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_010")]
     public bool useKCTDevelopment = true;
 
@@ -172,6 +240,7 @@ public class LTech_2 : GameParameters.CustomParameterNode
     /// <summary>
     /// The KCT options are the same for every difficulty: nothing to set.
     /// </summary>
+    /// <param name="preset">The chosen difficulty</param>
     public override void SetDifficultyPreset(GameParameters.Preset preset)
     {
     }
@@ -205,11 +274,34 @@ public class LTech_2 : GameParameters.CustomParameterNode
 /// </summary>
 public class LTech_3 : GameParameters.CustomParameterNode
 {
+    /// <summary>
+    /// The heading of the column
+    /// </summary>
     public override string Title => Localizer.Format("#autoLOC_LTech_Stock_Radio");
+
+    /// <summary>
+    /// The game modes that have these settings: all of them
+    /// </summary>
     public override GameParameters.GameMode GameMode => GameParameters.GameMode.ANY;
+
+    /// <summary>
+    /// The internal name of the tab
+    /// </summary>
     public override string Section => "L-Tech";
+
+    /// <summary>
+    /// The name of the tab for the player
+    /// </summary>
     public override string DisplaySection => Localizer.Format("#autoLOC_LTech_Stock_Section");
+
+    /// <summary>
+    /// The place of the column in the tab
+    /// </summary>
     public override int SectionOrder => 2;
+
+    /// <summary>
+    /// Whether the chosen difficulty changes these settings (see SetDifficultyPreset)
+    /// </summary>
     public override bool HasPresets => true;
 
     /// <summary>

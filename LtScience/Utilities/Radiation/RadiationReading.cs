@@ -21,10 +21,33 @@ namespace LtScience.Utilities.Radiation;
 /// </summary>
 internal struct RadiationReading
 {
-    internal double dose;           // rad/h
+    /// <summary>
+    /// The dose in rad/h
+    /// </summary>
+    internal double dose;
+
+    /// <summary>
+    /// The dose comes from Kerbalism, not from L-Tech's own model
+    /// </summary>
     internal bool kerbalism;
+
+    /// <summary>
+    /// The vessel is in an inner belt
+    /// </summary>
     internal bool innerBelt;
+
+    /// <summary>
+    /// The vessel is in an outer belt
+    /// </summary>
     internal bool outerBelt;
+
+    /// <summary>
+    /// The vessel is in a magnetosphere
+    /// </summary>
     internal bool magnetosphere;
+
+    /// <summary>
+    /// How the dose was made up, for the log
+    /// </summary>
     internal string detail;
 }

@@ -24,30 +24,59 @@ namespace LtScience.Modules.Skylab;
 /// </summary>
 internal class ActiveExperiment
 {
+    /// <summary>
+    /// The experiment id
+    /// </summary>
     internal string activeExpid;
+
+    /// <summary>
+    /// The biome it was started in
+    /// </summary>
     internal string biomeSit;
+
+    /// <summary>
+    /// The internal name of the body it was started at
+    /// </summary>
     internal string bodyName;
+
+    /// <summary>
+    /// The situation it was started in
+    /// </summary>
     internal ExperimentSituations expSit;
 
-    // Only while it runs in a loaded Skylab (not saved; the progress is in ExpStatus):
-    // why it does not progress (shown in the Skylab window and part menu), or null while it runs
+    /// <summary>
+    /// Why it does not progress (shown in the Skylab window and part menu), or null while it runs.
+    /// Like the fields below only used in a loaded Skylab and not saved; the progress is in ExpStatus.
+    /// </summary>
     internal string pauseReason;
 
-    // The resource it waits for (its own or ElectricCharge), or null; the messages are shown once per pause
+    /// <summary>
+    /// The resource it waits for (its own or ElectricCharge), or null; the messages are shown once per pause
+    /// </summary>
     internal string starvedResource;
 
-    // The "situation changed" message is shown once per pause
+    /// <summary>
+    /// The "situation changed" message was shown; once per pause
+    /// </summary>
     internal bool pausedMsgShown;
 
-    // Universal time of its last update
+    /// <summary>
+    /// Universal time of its last update
+    /// </summary>
     internal double lastUpdateTime;
 
-    // Loaded with the vessel: its first update catches up the time it was away
+    /// <summary>
+    /// Loaded with the vessel: its first update catches up the time it was away
+    /// </summary>
     internal bool catchingUp;
 
     /// <summary>
     /// A running experiment, started at this body, in this situation and biome
     /// </summary>
+    /// <param name="expId">The experiment id</param>
+    /// <param name="bodyName">The internal name of the body</param>
+    /// <param name="sit">The situation</param>
+    /// <param name="biomeSit">The biome</param>
     internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit)
     {
         activeExpid = expId;
@@ -56,6 +85,9 @@ internal class ActiveExperiment
         this.biomeSit = biomeSit;
     }
 
+    /// <summary>
+    /// Identifies this experiment and where it runs (see KeyUnpacked); null when it cannot run there
+    /// </summary>
     public string Key => KeyUnpacked(activeExpid);
 
     /// <summary>
@@ -73,6 +105,7 @@ internal class ActiveExperiment
     /// Returns null when the experiment cannot run in this situation at all.
     /// </summary>
     /// <param name="expId">The experiment id</param>
+    /// <returns>The key, or null</returns>
     public string KeyUnpacked(string expId)
     {
         InitExperiments();
@@ -130,6 +163,9 @@ internal class ActiveExperiment
     /// <summary>
     /// Whether the biome matters for this experiment in this situation
     /// </summary>
+    /// <param name="expId">The experiment id</param>
+    /// <param name="sit">The situation</param>
+    /// <returns>True when each biome has its own result</returns>
     internal static bool IsBiomeRelevant(string expId, ExperimentSituations sit)
     {
         return experiments.TryGetValue(expId, out Experiment e) && (e.biomeMask & (uint)sit) != 0;

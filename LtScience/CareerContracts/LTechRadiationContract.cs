@@ -29,7 +29,9 @@ namespace LtScience.CareerContracts;
 /// </summary>
 internal class LTechRadiationContract : Contract, ILTechContract
 {
-    // On offer at the same time
+    /// <summary>
+    /// On offer at the same time
+    /// </summary>
     private const int MaxOffered = 1;
 
     // Before KSP multiplies them for the difficulty, and the funds for the body
@@ -39,12 +41,16 @@ internal class LTechRadiationContract : Contract, ILTechContract
     private const float ReputationFailureBase = 3f;
     private const float ScienceBase = 2f;
 
+    /// <summary>
+    /// Name of the saved value
+    /// </summary>
     private const string PlaceValue = "place";
 
     // The texts end with the place: ..._Title_Space, ..._Goal_Belt
     private const string TitleText = "#autoLOC_LTech_Contract_Radiation_Title_";
     private const string GoalText = "#autoLOC_LTech_Contract_Radiation_Goal_";
 
+    // What the contract asks for, saved with it
     private CelestialBody _body;
     private RadiationPlace _place;
 
@@ -61,6 +67,10 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// A measurement at the right body and place. For a belt the vessel has to be in it at the end, like the note with the result says.
     /// </summary>
+    /// <param name="body">Where it was measured</param>
+    /// <param name="situation">The situation it was measured in</param>
+    /// <param name="zone">The zone the vessel was in at the end</param>
+    /// <returns>True when it completes the contract</returns>
     internal bool Accepts(CelestialBody body, ExperimentSituations situation, RadiationZone zone)
     {
         if (_body == null || body != _body)
@@ -77,6 +87,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// KSP refuses a contract by default. It also asks this all the time for contracts on offer, so the real checks are in Generate.
     /// </summary>
+    /// <returns>Always true</returns>
     public override bool MeetRequirements()
     {
         return true;
@@ -85,6 +96,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// Makes a new contract; false when none is possible now
     /// </summary>
+    /// <returns>True when the contract can be offered</returns>
     protected override bool Generate()
     {
         if (!ContractTools.CanOffer<LTechRadiationContract>(MaxOffered) || !ContractTools.IsUnlocked<ModuleRadiationSensor>())
@@ -116,6 +128,8 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// Whether the player has been there, and for a belt whether the body has one. The surface of the home world is too easy.
     /// </summary>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>True when the contract can ask for it</returns>
     private bool IsPossible(CelestialBody body)
     {
         return _place switch
@@ -129,6 +143,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// The same place counts as the same contract
     /// </summary>
+    /// <returns>The text KSP compares contracts by</returns>
     protected override string GetHashString()
     {
         return (_body == null ? string.Empty : _body.name) + _place;
@@ -137,6 +152,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// The title in Mission Control
     /// </summary>
+    /// <returns>The localized title</returns>
     protected override string GetTitle()
     {
         return Localizer.Format(TitleText + _place, ContractTools.BodyName(_body));
@@ -145,6 +161,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// The story in Mission Control
     /// </summary>
+    /// <returns>The localized story</returns>
     protected override string GetDescription()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Radiation_Desc", ContractTools.BodyName(_body));
@@ -153,6 +170,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// One line that says what to do
     /// </summary>
+    /// <returns>The localized line</returns>
     protected override string GetSynopsys()
     {
         return Goal;
@@ -161,6 +179,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// How to do it; for a belt also where to look for it
     /// </summary>
+    /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
         return Localizer.Format(_place == RadiationPlace.Belt ? "#autoLOC_LTech_Contract_Radiation_Notes_Belt" : "#autoLOC_LTech_Contract_Radiation_Notes");
@@ -169,6 +188,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// The message when it is done
     /// </summary>
+    /// <returns>The localized message</returns>
     protected override string MessageCompleted()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Radiation_Done", ContractTools.BodyName(_body));
@@ -177,6 +197,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// Saves the contract with the game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnSave(ConfigNode node)
     {
         ContractTools.SaveBody(node, _body);
@@ -186,6 +207,7 @@ internal class LTechRadiationContract : Contract, ILTechContract
     /// <summary>
     /// Reads the contract from the saved game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnLoad(ConfigNode node)
     {
         _body = ContractTools.LoadBody(node);

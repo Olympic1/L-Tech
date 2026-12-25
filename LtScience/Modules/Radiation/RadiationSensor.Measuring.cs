@@ -22,7 +22,9 @@ using LtScience.Utilities.Radiation;
 
 namespace LtScience.Modules.Radiation;
 
-// ModuleRadiationSensor: starting, checking, stopping and completing a measurement, and storing its result
+/// <remarks>
+/// Starting, checking, stopping and completing a measurement, and storing its result
+/// </remarks>
 public partial class ModuleRadiationSensor
 {
     #region Measuring
@@ -94,6 +96,7 @@ public partial class ModuleRadiationSensor
     /// <summary>
     /// Null while the vessel is still where the measurement started, else the message saying what changed
     /// </summary>
+    /// <returns>Null, or the message for the player</returns>
     private string LeftMeasuringPlace()
     {
         if (vessel.mainBody.bodyName != _bodyName)
@@ -139,6 +142,7 @@ public partial class ModuleRadiationSensor
     /// <summary>
     /// Ends the measurement without a result
     /// </summary>
+    /// <param name="reason">The localized message that says why</param>
     private void Stop(string reason)
     {
         Log.Info($"Radiation sensor on {vessel?.vesselName}: stopped: {reason}");
@@ -152,6 +156,7 @@ public partial class ModuleRadiationSensor
     /// <summary>
     /// Turns a finished measurement into science data for the subject (experiment, body, situation, biome) and shows the result dialog
     /// </summary>
+    /// <param name="note">The measured value that goes with the result</param>
     private void StoreResult(RadiationNote note)
     {
         ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(experimentID);
@@ -178,6 +183,8 @@ public partial class ModuleRadiationSensor
     /// <summary>
     /// "Measured radiation: 0.25 rad/h." plus where the vessel was, for the result dialog
     /// </summary>
+    /// <param name="note">The measured value</param>
+    /// <returns>The localized text</returns>
     private static string NoteText(RadiationNote note)
     {
         string text = Localizer.Format("#autoLOC_LTech_Radiation_Result", FormatDose(note.dose));
@@ -196,6 +203,7 @@ public partial class ModuleRadiationSensor
     /// <summary>
     /// A screen message that also goes to the log, so a refused or stopped measurement can be traced
     /// </summary>
+    /// <param name="text">The localized message</param>
     private static void Message(string text)
     {
         Utils.DisplayScreenMsg(text);
@@ -205,6 +213,8 @@ public partial class ModuleRadiationSensor
     /// <summary>
     /// "0.014 rad/h", "10 rad/h", "0.3 mrad/h"
     /// </summary>
+    /// <param name="dose">The dose in rad/h</param>
+    /// <returns>The localized text with its unit</returns>
     private static string FormatDose(double dose)
     {
         if (dose < 0.01)

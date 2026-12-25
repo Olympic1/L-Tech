@@ -22,7 +22,9 @@ using LtScience.Utilities;
 
 namespace LtScience.Modules.Radio;
 
-// RadioExperiment: starting, checking, stopping and completing a scan, and storing its result
+/// <remarks>
+/// Starting, checking, stopping and completing a scan, and storing its result
+/// </remarks>
 public partial class RadioExperiment
 {
     /// <summary>
@@ -90,6 +92,12 @@ public partial class RadioExperiment
     /// <summary>
     /// Starts a scan of this kind: remembers where it runs (body, situation, biome) and how long it takes, and says so
     /// </summary>
+    /// <param name="kind">What it listens to</param>
+    /// <param name="body">The planet or moon the result is about</param>
+    /// <param name="situation">The situation the result is for</param>
+    /// <param name="biome">The biome, empty when it does not matter</param>
+    /// <param name="duration">The listening time in seconds</param>
+    /// <param name="sourceName">The name of the source for the player</param>
     private void BeginScan(RadioScanKind kind, CelestialBody body, ExperimentSituations situation, string biome, double duration, string sourceName)
     {
         Log.Debug("Radio " + part.partInfo.title + ": " + kind + " scan of " + body.bodyName + ", " + situation + (string.IsNullOrEmpty(biome) ? "" : ", " + biome) + ", " + duration.ToString("0", CultureInfo.InvariantCulture) + " s");
@@ -204,6 +212,7 @@ public partial class RadioExperiment
     /// <summary>
     /// Stops the scan without a result and retracts the antenna if it extended by itself; the message says why (null: none)
     /// </summary>
+    /// <param name="message">The localized message, or null for none</param>
     private void StopScan(string message)
     {
         _scan = RadioScanKind.None;
@@ -263,6 +272,12 @@ public partial class RadioExperiment
     /// <summary>
     /// Turns a finished scan into science data for the subject (experiment, body, situation, biome), with <paramref name="dataFactor"/> of the experiment's full data amount, and shows the result dialog.
     /// </summary>
+    /// <param name="expId">The experiment id</param>
+    /// <param name="body">The planet or moon the result is about</param>
+    /// <param name="situation">The situation the result is for</param>
+    /// <param name="biome">The biome, empty when it does not matter</param>
+    /// <param name="dataFactor">The part of the full data amount, 0 to 1</param>
+    /// <param name="titleKey">The localization key of an own title, or null for the stock one</param>
     private void StoreResult(string expId, CelestialBody body, ExperimentSituations situation, string biome, float dataFactor, string titleKey)
     {
         ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(expId);

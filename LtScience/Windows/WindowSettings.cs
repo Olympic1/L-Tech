@@ -27,10 +27,14 @@ namespace LtScience.Windows;
 /// </summary>
 internal static class WindowSettings
 {
+    // The name of the dialog (also its remembered position), and sizes in pixels
     private const string DialogName = "LTechSettings";
     private const float Width = 300f;
     private const float SliderHeight = 20f;
 
+    /// <summary>
+    /// The open window, or null
+    /// </summary>
     private static PopupDialog _dialog;
 
     /// <summary>
@@ -185,6 +189,7 @@ internal static class WindowSettings
     /// <param name="dialog">The closed dialog</param>
     private static void OnDialogDestroyed(PopupDialog dialog)
     {
+        // Not with ==: to Unity a destroyed dialog equals null, so a dialog we closed ourselves would count too
         if (!ReferenceEquals(_dialog, dialog))
             return;
 
@@ -196,6 +201,7 @@ internal static class WindowSettings
     /// <summary>
     /// The resolution line: the percentage and the picture size in pixels.
     /// </summary>
+    /// <returns>The localized text</returns>
     private static string ResolutionText()
     {
         return Localizer.Format("#autoLOC_LTech_Settings_005", (100 * Settings.resolution).ToString("0", CultureInfo.CurrentCulture), (Settings.resolution * Screen.width).ToString("0", CultureInfo.CurrentCulture), (Settings.resolution * Screen.height).ToString("0", CultureInfo.CurrentCulture));

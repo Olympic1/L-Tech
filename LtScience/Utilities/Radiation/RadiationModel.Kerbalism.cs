@@ -19,7 +19,9 @@ using System.Reflection;
 
 namespace LtScience.Utilities.Radiation;
 
-// RadiationModel: using Kerbalism's radiation when it is installed
+/// <remarks>
+/// Using Kerbalism's radiation when it is installed
+/// </remarks>
 internal static partial class RadiationModel
 {
     #region Kerbalism
@@ -93,6 +95,11 @@ internal static partial class RadiationModel
     /// <summary>
     /// A fast delegate to a public static method of the API, or null when this Kerbalism version doesn't have it
     /// </summary>
+    /// <typeparam name="T">The type of the delegate</typeparam>
+    /// <param name="type">The API class</param>
+    /// <param name="name">The name of the method</param>
+    /// <param name="args">The types of its parameters</param>
+    /// <returns>The delegate, or null</returns>
     private static T Bind<T>(Type type, string name, Type[] args) where T : Delegate
     {
         MethodInfo m = type.GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, args, null);

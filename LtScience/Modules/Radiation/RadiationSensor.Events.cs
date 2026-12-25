@@ -18,7 +18,9 @@ using KSP.Localization;
 
 namespace LtScience.Modules.Radiation;
 
-// ModuleRadiationSensor: the part menu events and the action group
+/// <remarks>
+/// The part menu events and the action group
+/// </remarks>
 public partial class ModuleRadiationSensor
 {
     #region Part menu and actions
@@ -44,6 +46,7 @@ public partial class ModuleRadiationSensor
     /// <summary>
     /// Action group: starts a measurement
     /// </summary>
+    /// <param name="param">What the action group sends (not used)</param>
     [KSPAction("#autoLOC_LTech_RadiationSensor_Experiment")]
     public void MeasureAction(KSPActionParam param)
     {

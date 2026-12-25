@@ -21,11 +21,38 @@ namespace LtScience.Utilities.Radiation;
 /// </summary>
 internal sealed class RadiationBodyField
 {
-    internal double D;              // field strength, home world = 1
-    internal double magnetosphere;  // radius in planet radii, 0 = none
-    internal double pass = 1;       // background factor inside the magnetosphere
+    /// <summary>
+    /// Field strength, relative to the home world (1); 0 = no field
+    /// </summary>
+    internal double D;
+
+    /// <summary>
+    /// Radius of the magnetosphere, 0 = none
+    /// </summary>
+    internal double magnetosphere;
+
+    /// <summary>
+    /// The part of the background radiation that gets through inside the magnetosphere
+    /// </summary>
+    internal double pass = 1;
+
+    /// <summary>
+    /// The inner belt: where it starts and ends, and the dose in its middle in rad/h
+    /// </summary>
     internal double innerFrom, innerTo, innerPeak;
+
+    /// <summary>
+    /// The outer belt: where it starts and ends, and the dose in its middle in rad/h
+    /// </summary>
     internal double outerFrom, outerTo, outerPeak;
+
+    /// <summary>
+    /// Dose of the radiation from the surface itself in rad/h
+    /// </summary>
     internal double surfaceDose;
+
+    /// <summary>
+    /// Why the field is as strong as it is, for the log
+    /// </summary>
     internal string reason = "";
 }

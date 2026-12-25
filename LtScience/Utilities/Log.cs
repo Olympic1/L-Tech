@@ -53,6 +53,7 @@ internal static class Log
     /// <summary>
     /// Logs a warning, always.
     /// </summary>
+    /// <param name="message">The text to log</param>
     internal static void Warning(string message)
     {
         UnityEngine.Debug.LogWarning(Prefix + message);
@@ -61,6 +62,7 @@ internal static class Log
     /// <summary>
     /// Logs an error, always.
     /// </summary>
+    /// <param name="message">The text to log</param>
     internal static void Error(string message)
     {
         UnityEngine.Debug.LogError(Prefix + message);

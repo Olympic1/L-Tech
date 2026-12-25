@@ -49,6 +49,8 @@ internal class SkylabAlarmCleaner : MonoBehaviour
     /// <summary>
     /// A vessel was recovered
     /// </summary>
+    /// <param name="protoVessel">The recovered vessel</param>
+    /// <param name="quick">Passed on by the game event (not used)</param>
     private void OnVesselRecovered(ProtoVessel protoVessel, bool quick)
     {
         RemoveAlarms(protoVessel);
@@ -57,6 +59,7 @@ internal class SkylabAlarmCleaner : MonoBehaviour
     /// <summary>
     /// Removes the alarms of all Skylabs on a saved vessel
     /// </summary>
+    /// <param name="protoVessel">The saved vessel</param>
     private void RemoveAlarms(ProtoVessel protoVessel)
     {
         if (protoVessel == null)
@@ -77,6 +80,7 @@ internal class SkylabAlarmCleaner : MonoBehaviour
     /// <summary>
     /// A part of a loaded vessel was destroyed
     /// </summary>
+    /// <param name="part">The destroyed part</param>
     private void OnPartDie(Part part)
     {
         SkylabExperiment skylab = part == null ? null : part.FindModuleImplementing<SkylabExperiment>();

@@ -21,7 +21,9 @@ using UnityEngine;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: living together with HullcamVDS (optional, found at runtime). Its own module may look through the cameras and zoom the digital one and the telescopes, within their lens
+/// <remarks>
+/// Living together with HullcamVDS (optional, found at runtime). Its own module may look through the cameras and zoom the digital one and the telescopes, within their lens
+/// </remarks>
 internal partial class HullCamera
 {
     private const string HullcamClass = "MuMechModuleHullCamera";
@@ -43,10 +45,14 @@ internal partial class HullCamera
     private PartModule _hullcam;
     private float _hullcamFoV;
 
-    // The viewfinder bars are shown for HullcamVDS
+    /// <summary>
+    /// The viewfinder bars are shown for HullcamVDS
+    /// </summary>
     private bool _hullcamBars;
 
-    // HullcamVDS skips this telescope while cycling, because it can't look now
+    /// <summary>
+    /// HullcamVDS skips this telescope while cycling, because it can't look now
+    /// </summary>
     private bool _hullcamSkips;
 
     /// <summary>

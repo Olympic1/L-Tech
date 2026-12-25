@@ -35,6 +35,8 @@ internal class WindowSkylab : MonoBehaviour
     /// All Skylabs share one remembered position
     /// </summary>
     private const string PositionName = "LTechSkylab";
+
+    // Sizes in pixels
     private const float Width = 460f;
     private const float ButtonHeight = 30f;
 
@@ -44,8 +46,14 @@ internal class WindowSkylab : MonoBehaviour
     private string _clickToCancel;
     private float _clickToCancelTime;
 
+    /// <summary>
+    /// The open window, or null
+    /// </summary>
     private PopupDialog _dialog;
 
+    /// <summary>
+    /// The Skylab this window belongs to
+    /// </summary>
     internal SkylabExperiment LabExp { get; set; }
 
     /// <summary>
@@ -67,6 +75,7 @@ internal class WindowSkylab : MonoBehaviour
         GameEvents.onShowUI.Remove(OnShowUI);
         PopupDialog dialog = _dialog;
         _dialog = null;
+
         dialog?.Dismiss();
     }
 
@@ -152,6 +161,7 @@ internal class WindowSkylab : MonoBehaviour
     /// <param name="dialog">The closed dialog</param>
     private void OnDialogDestroyed(PopupDialog dialog)
     {
+        // Not with ==: to Unity a destroyed dialog equals null, so a dialog we closed ourselves would count too
         if (!ReferenceEquals(_dialog, dialog))
             return;
 
@@ -208,6 +218,9 @@ internal class WindowSkylab : MonoBehaviour
     /// <summary>
     /// How far an experiment is, in percent of its resource.
     /// </summary>
+    /// <param name="exp">The experiment</param>
+    /// <param name="status">Its progress</param>
+    /// <returns>The percentage</returns>
     private static double Percent(Experiment exp, ExpStatus status)
     {
         return exp.resourceAmtRequired > 0 ? status.processedResource / exp.resourceAmtRequired * 100 : 100;
@@ -227,6 +240,8 @@ internal class WindowSkylab : MonoBehaviour
     /// <summary>
     /// The text of an experiment button: what it uses, its progress, why it is paused, or "click to cancel".
     /// </summary>
+    /// <param name="exp">The experiment of the button</param>
+    /// <returns>The localized text</returns>
     private string ButtonText(Experiment exp)
     {
         if (_clickToCancel != null && Time.realtimeSinceStartup - _clickToCancelTime > 5)

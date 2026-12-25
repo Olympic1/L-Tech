@@ -28,7 +28,9 @@ namespace LtScience.Modules;
 /// </summary>
 public abstract class ScienceDataModule : PartModule, IScienceDataContainer
 {
-    // Node of a stored result in the part module
+    /// <summary>
+    /// Node of a stored result in the part module
+    /// </summary>
     protected const string SCIENCE_DATA = "ScienceData";
 
     /// <summary>
@@ -46,6 +48,8 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// Extra text under the result in the dialog (the dose of a radiation measurement or a microbe culture); null for none
     /// </summary>
+    /// <param name="data">The stored result</param>
+    /// <returns>The localized text, or null</returns>
     protected virtual string ResultText(ScienceData data)
     {
         return null;
@@ -54,6 +58,8 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// Whether the result may be transmitted; the film camera says no (and why), its film has to come home
     /// </summary>
+    /// <param name="data">The stored result</param>
+    /// <returns>True when it may be transmitted</returns>
     protected virtual bool CanTransmit(ScienceData data)
     {
         return true;
@@ -63,6 +69,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// Called after a result was added or removed; removed is the result that left, null when one was added.
     /// The modules update their part menu or forget what they kept for the result.
     /// </summary>
+    /// <param name="removed">The result that left, or null</param>
     protected virtual void StoredDataChanged(ScienceData removed)
     {
     }
@@ -74,6 +81,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// Shows the stock result dialog for a stored result
     /// </summary>
+    /// <param name="data">The stored result</param>
     protected void ShowResult(ScienceData data)
     {
         _resultDialog = ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab, ResultText(data));
@@ -91,6 +99,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// Shows one stored result
     /// </summary>
+    /// <param name="data">The stored result</param>
     public void ReviewDataItem(ScienceData data)
     {
         ShowResult(data);
@@ -111,6 +120,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// The dialog's discard button: the result is thrown away
     /// </summary>
+    /// <param name="data">The stored result</param>
     private void OnDiscardData(ScienceData data)
     {
         _resultDialog = null;
@@ -120,6 +130,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// The dialog's keep button: the result stays in the part
     /// </summary>
+    /// <param name="data">The stored result</param>
     private void OnKeepData(ScienceData data)
     {
         _resultDialog = null;
@@ -128,6 +139,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// The dialog's transmit button: sends the result with the vessel's best antenna and removes it once sent
     /// </summary>
+    /// <param name="data">The stored result</param>
     private void OnTransmitData(ScienceData data)
     {
         _resultDialog = null;
@@ -139,6 +151,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// The dialog's lab button: hands the result to a Mobile Processing Lab on the vessel and removes it once taken
     /// </summary>
+    /// <param name="data">The stored result</param>
     private void OnSendToLab(ScienceData data)
     {
         _resultDialog = null;
@@ -154,6 +167,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// The stored results, for stock code (EVA collect, transmitting, labs)
     /// </summary>
+    /// <returns>The results</returns>
     public ScienceData[] GetData()
     {
         return [.. _storedData];
@@ -162,6 +176,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// How many results are stored
     /// </summary>
+    /// <returns>The number of results</returns>
     public int GetScienceCount()
     {
         return _storedData.Count;
@@ -170,6 +185,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// The experiments can run again without a reset
     /// </summary>
+    /// <returns>True, unless a module says otherwise</returns>
     public virtual bool IsRerunnable()
     {
         return true;
@@ -178,6 +194,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// Takes a result back that stock code could not use (a full container, a transmission that failed)
     /// </summary>
+    /// <param name="data">The stored result</param>
     public void ReturnData(ScienceData data)
     {
         if (data == null)
@@ -190,6 +207,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// Removes a result: discarded, transmitted, taken by a Kerbal or a lab
     /// </summary>
+    /// <param name="data">The stored result</param>
     public void DumpData(ScienceData data)
     {
         _storedData.Remove(data);

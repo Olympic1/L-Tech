@@ -48,7 +48,6 @@ internal class Addon : MonoBehaviour
 
     #region Event Handlers
 
-    // Loads the settings
     /// <summary>
     /// Reads the L-Tech settings file
     /// </summary>
@@ -64,7 +63,6 @@ internal class Addon : MonoBehaviour
         }
     }
 
-    // Hooks up game events and the toolbar button, and starts the background processing
     /// <summary>
     /// Hooks up the toolbar button, the scene and UI events and the background processing of the Skylab experiments
     /// </summary>
@@ -100,6 +98,9 @@ internal class Addon : MonoBehaviour
     /// </summary>
     public static Dictionary<string, Experiment> experiments = [];
 
+    /// <summary>
+    /// The experiments were read
+    /// </summary>
     private static bool _experimentsLoaded;
 
     /// <summary>
@@ -155,9 +156,8 @@ internal class Addon : MonoBehaviour
         }
     }
 
-    // Adds the L-Tech button to the stock toolbar (Space Center, Flight and the map view); it opens the settings window
     /// <summary>
-    /// Adds the settings button to the stock toolbar, once the toolbar is ready
+    /// Adds the L-Tech button to the stock toolbar (Space Center, Flight and the map view), once the toolbar is ready; it opens the settings window
     /// </summary>
     private void CreateToolbar()
     {
@@ -183,6 +183,7 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// The toolbar is going away (scene change): removes the button
     /// </summary>
+    /// <param name="scene">The scene the game goes to</param>
     private void OnAppLauncherUnreadifying(GameScenes scene)
     {
         DestroyAppIcon();
@@ -233,6 +234,7 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// The button icon for an open (on) or closed settings window
     /// </summary>
+    /// <param name="on">True while the settings window is open</param>
     private static void SetIcon(bool on)
     {
         _appButton?.SetTexture(on ? _iconOn : _iconOff);
@@ -244,6 +246,7 @@ internal class Addon : MonoBehaviour
     private static void OnSettingsClosedByWindow()
     {
         _appButton?.SetFalse(false);
+
         SetIcon(false);
     }
 
@@ -256,7 +259,7 @@ internal class Addon : MonoBehaviour
     private readonly List<Vessel> vesselsWithSkylab = [];
 
     /// <summary>
-    /// Logged only when it changes, not every cycle
+    /// The number of vessels with a Skylab in the last cycle: logged only when it changes
     /// </summary>
     private int _lastSkylabVesselCount = -1;
 
@@ -289,6 +292,7 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// Every few seconds: progresses the experiments of the Skylabs on unloaded vessels
     /// </summary>
+    /// <returns>The coroutine</returns>
     private IEnumerator SlowUpdate()
     {
         while (true)
@@ -400,6 +404,11 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// Takes up to <paramref name="amount"/> of a resource from the Skylab part first, then from the rest of the unloaded vessel; returns what is still missing.
     /// </summary>
+    /// <param name="v">The unloaded vessel</param>
+    /// <param name="lab">The Skylab part that needs it</param>
+    /// <param name="resourceName">The resource</param>
+    /// <param name="amount">The amount wanted</param>
+    /// <returns>The amount it could not take</returns>
     internal static double DrainVessel(Vessel v, ProtoPartSnapshot lab, string resourceName, double amount)
     {
         double remaining = DrainResource(lab, resourceName, amount, true);
@@ -463,7 +472,7 @@ internal class Addon : MonoBehaviour
     }
 
     /// <summary>
-    /// F2 hides the settings window with the rest of the UI
+    /// F2 shows the UI again: also the settings window
     /// </summary>
     private void OnShowUi()
     {

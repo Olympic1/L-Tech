@@ -27,9 +27,11 @@ namespace LtScience;
 /// </summary>
 public static class KCT_Interface
 {
+    // The KCT assembly and the class that holds its points
     private const string KctAssembly = "KerbalConstructionTime";
     private const string KctGameStates = "KerbalConstructionTime.KCT_GameStates";
 
+    // KCT was looked for; its properties, or null when it is not there
     private static bool _initialized;
     private static PropertyInfo _enabled;
     private static PropertyInfo _sciencePointsAllocated;
@@ -82,6 +84,8 @@ public static class KCT_Interface
     /// <summary>
     /// The value of a static KCT property as a number.
     /// </summary>
+    /// <param name="property">The static property</param>
+    /// <returns>Its value</returns>
     private static double GetDouble(PropertyInfo property)
     {
         return Convert.ToDouble(property.GetValue(null, null), CultureInfo.InvariantCulture);
@@ -90,6 +94,7 @@ public static class KCT_Interface
     /// <summary>
     /// The experiment speed from the KCT research and development points, as the L-Tech settings choose them; 1 when KCT is off.
     /// </summary>
+    /// <returns>The speed factor</returns>
     private static double KCTAdjustment()
     {
         if (!(bool)_enabled.GetValue(null, null))
@@ -109,12 +114,14 @@ public static class KCT_Interface
         if (settings.useKCTResearch)
             kctTotals += GetDouble(_techUpgradePointsAllocated);
 
+        // More points make it faster, but each point adds less than the one before
         return settings.efficiencyMultiplierAdjustment * (kctTotals + 1) * Math.Log(1 + 1 / (0.1 * (kctTotals + 1)));
     }
 
     /// <summary>
     /// The speed factor for the Skylab experiments: from KCT when it is used, else 1.
     /// </summary>
+    /// <returns>The speed factor, 1 for normal speed</returns>
     public static double ResearchTimeAdjustment()
     {
         try

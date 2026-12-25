@@ -29,6 +29,7 @@ internal class LTechSkylabParameter : ContractParameter
     /// <summary>
     /// The goal as shown in the contract
     /// </summary>
+    /// <returns>The localized title</returns>
     protected override string GetTitle()
     {
         return (Root as ILTechContract)?.Goal ?? string.Empty;
@@ -53,6 +54,9 @@ internal class LTechSkylabParameter : ContractParameter
     /// <summary>
     /// An experiment in a Skylab was finished
     /// </summary>
+    /// <param name="experiment">The experiment id</param>
+    /// <param name="body">Where it was started</param>
+    /// <param name="situation">The situation it was started in</param>
     private void OnFinished(string experiment, CelestialBody body, ExperimentSituations situation)
     {
         if (State != ParameterState.Incomplete || Root is not LTechSkylabContract contract || !contract.Accepts(experiment, body, situation))

@@ -21,7 +21,9 @@ using LtScience.Utilities;
 
 namespace LtScience.Modules.Radio;
 
-// RadioExperiment: the signal search for the nearest anomaly
+/// <remarks>
+/// The signal search for the nearest anomaly
+/// </remarks>
 public partial class RadioExperiment
 {
     #region Signal search
@@ -95,6 +97,7 @@ public partial class RadioExperiment
         if (km < 10)
             return Localizer.Format("#autoLOC_LTech_Radio_Km", km.ToString("0.#", CultureInfo.CurrentCulture));
 
+        // The place of the second digit: 1 km below 100 km, 10 km from there on
         double step = Math.Pow(10, Math.Floor(Math.Log10(km)) - 1);
 
         return Localizer.Format("#autoLOC_LTech_Radio_Km", (Math.Round(km / step) * step).ToString("0", CultureInfo.CurrentCulture));

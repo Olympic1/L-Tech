@@ -29,6 +29,7 @@ internal class LTechPictureParameter : ContractParameter
     /// <summary>
     /// The goal as shown in the contract
     /// </summary>
+    /// <returns>The localized title</returns>
     protected override string GetTitle()
     {
         return (Root as IPhotoContract)?.Goal ?? string.Empty;
@@ -53,6 +54,7 @@ internal class LTechPictureParameter : ContractParameter
     /// <summary>
     /// A picture was taken with an L-Tech camera or telescope
     /// </summary>
+    /// <param name="shot">The picture just taken</param>
     private void OnPictureTaken(PhotoShot shot)
     {
         if (State != ParameterState.Incomplete || Root is not IPhotoContract contract || !contract.Accepts(shot))

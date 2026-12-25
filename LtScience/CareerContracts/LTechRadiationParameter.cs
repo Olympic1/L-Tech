@@ -29,6 +29,7 @@ internal class LTechRadiationParameter : ContractParameter
     /// <summary>
     /// The goal as shown in the contract
     /// </summary>
+    /// <returns>The localized title</returns>
     protected override string GetTitle()
     {
         return (Root as ILTechContract)?.Goal ?? string.Empty;
@@ -53,6 +54,9 @@ internal class LTechRadiationParameter : ContractParameter
     /// <summary>
     /// A radiation sensor completed a measurement
     /// </summary>
+    /// <param name="body">Where it was measured</param>
+    /// <param name="situation">The situation it was measured in</param>
+    /// <param name="zone">The zone the vessel was in at the end</param>
     private void OnFinished(CelestialBody body, ExperimentSituations situation, RadiationZone zone)
     {
         if (State != ParameterState.Incomplete || Root is not LTechRadiationContract contract || !contract.Accepts(body, situation, zone))

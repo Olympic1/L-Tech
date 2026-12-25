@@ -18,7 +18,9 @@ using KSP.Localization;
 
 namespace LtScience.Modules.Radio;
 
-// RadioExperiment: the part menu events and the action groups
+/// <remarks>
+/// The part menu events and the action groups
+/// </remarks>
 public partial class RadioExperiment
 {
     #region Part menu and actions
@@ -44,6 +46,7 @@ public partial class RadioExperiment
     /// <summary>
     /// Action group: listens to the radio waves around the body the vessel is at
     /// </summary>
+    /// <param name="param">What the action group sends (not used)</param>
     [KSPAction("#autoLOC_LTech_Radio_Experiment")]
     public void ScanRadioWavesAction(KSPActionParam param)
     {
@@ -62,6 +65,7 @@ public partial class RadioExperiment
     /// <summary>
     /// Action group: radio astronomy, on parts that can do it
     /// </summary>
+    /// <param name="param">What the action group sends (not used)</param>
     [KSPAction("#autoLOC_LTech_Radio_Astronomy")]
     public void RadioAstronomyAction(KSPActionParam param)
     {
@@ -81,6 +85,7 @@ public partial class RadioExperiment
     /// <summary>
     /// Action group: radio traffic, on parts that can do it
     /// </summary>
+    /// <param name="param">What the action group sends (not used)</param>
     [KSPAction("#autoLOC_LTech_Radio_Traffic")]
     public void RadioTrafficAction(KSPActionParam param)
     {
@@ -100,6 +105,7 @@ public partial class RadioExperiment
     /// <summary>
     /// Action group: the signal search, on parts that can do it
     /// </summary>
+    /// <param name="param">What the action group sends (not used)</param>
     [KSPAction("#autoLOC_LTech_Radio_Signal")]
     public void SearchSignalsAction(KSPActionParam param)
     {

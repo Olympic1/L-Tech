@@ -29,7 +29,12 @@ namespace LtScience.Modules;
 /// </remarks>
 public class ModuleTankVariant : PartModule
 {
+    /// <summary>
+    /// The value in a variant's EXTRA_INFO
+    /// </summary>
     private const string ResourceKey = "resourceName";
+
+    // Node and value names of a resource in a part
     private const string RESOURCE = "RESOURCE";
     private const string NAME = "name";
     private const string AMOUNT = "amount";
@@ -38,6 +43,7 @@ public class ModuleTankVariant : PartModule
     /// <summary>
     /// Gives the tank the resource of its variant (a loaded craft can still hold the prefab's) and follows variant changes in the editor
     /// </summary>
+    /// <param name="state">Where the part starts (editor, flight, ...)</param>
     public override void OnStart(StartState state)
     {
         base.OnStart(state);
@@ -61,6 +67,8 @@ public class ModuleTankVariant : PartModule
     /// <summary>
     /// A variant chosen in the editor: the tank gets the new resource, with the amount of the old one
     /// </summary>
+    /// <param name="p">The part whose variant was chosen</param>
+    /// <param name="variant">The chosen variant</param>
     private void OnVariantApplied(Part p, PartVariant variant)
     {
         if (p != part)
@@ -73,6 +81,8 @@ public class ModuleTankVariant : PartModule
     /// <summary>
     /// The resource that <paramref name="variant"/> puts in the tank, or null
     /// </summary>
+    /// <param name="variant">The variant, or null</param>
+    /// <returns>The resource name, or null</returns>
     internal static string VariantResource(PartVariant variant)
     {
         return variant?.GetExtraInfoValue(ResourceKey);
@@ -83,6 +93,7 @@ public class ModuleTankVariant : PartModule
     /// </summary>
     /// <param name="variant">The selected variant</param>
     /// <param name="fill">Give a newly added resource the old amount (editor); in flight it starts empty</param>
+    /// <returns>True when something changed</returns>
     private bool Apply(PartVariant variant, bool fill)
     {
         string wanted = VariantResource(variant);
@@ -104,6 +115,7 @@ public class ModuleTankVariant : PartModule
     /// </summary>
     /// <param name="wanted">A known resource</param>
     /// <param name="fill">Give a newly added resource the old amount (editor); in flight it starts empty</param>
+    /// <returns>True when something changed</returns>
     internal bool Apply(string wanted, bool fill)
     {
         // The capacity stays the same for every variant, and like stock the new resource keeps the old amount

@@ -23,16 +23,24 @@ using UnityEngine;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: the zoom lens, the filters and the lenses to choose from in the editor (with their cost and mass)
+/// <remarks>
+/// The zoom lens, the filters and the lenses to choose from in the editor (with their cost and mass)
+/// </remarks>
 internal partial class HullCamera
 {
     #region Zoom and filters
 
+    /// <summary>
+    /// Whether the camera has a zoom lens
+    /// </summary>
     private bool HasZoom => TryZoom(out _, out _);
 
     /// <summary>
     /// The shortest and longest focal length of the zoom lens, from "min, max"
     /// </summary>
+    /// <param name="min">Gets the shortest focal length in mm</param>
+    /// <param name="max">Gets the longest focal length in mm</param>
+    /// <returns>True when the camera has a zoom lens</returns>
     private bool TryZoom(out float min, out float max)
     {
         string[] range = zoom.Split(',');
@@ -78,11 +86,15 @@ internal partial class HullCamera
         }
     }
 
+    /// <summary>
+    /// Whether there are filters to choose from
+    /// </summary>
     private bool HasFilters => !string.IsNullOrEmpty(filters);
 
     /// <summary>
     /// The filters of the config list (color, bw, sepia), in their order
     /// </summary>
+    /// <returns>The filters</returns>
     private List<string> FilterList()
     {
         return [.. filters.Split(',').Select(f => f.Trim()).Where(f => f.Length > 0)];
@@ -91,6 +103,8 @@ internal partial class HullCamera
     /// <summary>
     /// The localized name of a filter
     /// </summary>
+    /// <param name="tone">The filter: color, bw or sepia</param>
+    /// <returns>Its name for the player</returns>
     private static string FilterName(string tone)
     {
         return Localizer.Format("#autoLOC_LTech_Hullcam_Filter_" + tone);
@@ -129,6 +143,9 @@ internal partial class HullCamera
     
     #region Lenses
 
+    /// <summary>
+    /// Whether there are lenses to choose from
+    /// </summary>
     private bool HasLenses => !string.IsNullOrEmpty(lenses);
 
     /// <summary>
@@ -139,6 +156,8 @@ internal partial class HullCamera
     /// <summary>
     /// Angle of view in degrees of a lens on the square film frame
     /// </summary>
+    /// <param name="focal">The focal length in mm</param>
+    /// <returns>The angle in degrees</returns>
     private static double FieldOfView(double focal)
     {
         return ViewAngle(FrameHalfSize, focal);
@@ -147,6 +166,9 @@ internal partial class HullCamera
     /// <summary>
     /// Angle of view in degrees across a frame of this half size, both in mm
     /// </summary>
+    /// <param name="halfSize">Half the size of the frame in mm</param>
+    /// <param name="focal">The focal length in mm</param>
+    /// <returns>The angle in degrees</returns>
     private static double ViewAngle(double halfSize, double focal)
     {
         return 2.0 * Math.Atan(halfSize / focal) * 180.0 / Math.PI;
@@ -155,6 +177,9 @@ internal partial class HullCamera
     /// <summary>
     /// The focal length in mm that gives this angle of view in degrees: the reverse of ViewAngle
     /// </summary>
+    /// <param name="halfSize">Half the size of the frame in mm</param>
+    /// <param name="angle">The angle of view in degrees</param>
+    /// <returns>The focal length in mm</returns>
     private static double FocalLength(double halfSize, double angle)
     {
         return halfSize / Math.Tan(angle * Math.PI / 360.0);
@@ -163,6 +188,9 @@ internal partial class HullCamera
     /// <summary>
     /// Reads a focal length in mm; false when it is not a positive number
     /// </summary>
+    /// <param name="text">The text to read</param>
+    /// <param name="focal">Gets the focal length in mm</param>
+    /// <returns>True when it is a positive number</returns>
     private static bool TryFocal(string text, out double focal)
     {
         return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out focal) && focal > 0;
@@ -171,6 +199,7 @@ internal partial class HullCamera
     /// <summary>
     /// The lenses of the config list, in their order
     /// </summary>
+    /// <returns>The focal lengths in mm, as text</returns>
     private List<string> LensList()
     {
         return [.. lenses.Split(',').Select(l => l.Trim()).Where(l => l.Length > 0)];
@@ -179,6 +208,7 @@ internal partial class HullCamera
     /// <summary>
     /// The lenses this game may use: those without an upgrade, and those whose upgrade is unlocked (in R&amp;D, or always where the game has no upgrades)
     /// </summary>
+    /// <returns>The focal lengths in mm, as text</returns>
     private List<string> AvailableLenses()
     {
         return [.. LensList().Where(l =>
@@ -192,6 +222,9 @@ internal partial class HullCamera
     /// <summary>
     /// The text for a lens from "focal length: text" pairs, empty when it is not listed
     /// </summary>
+    /// <param name="pairs">The config list</param>
+    /// <param name="key">The focal length, or for a film list the resource</param>
+    /// <returns>The text, or empty</returns>
     private static string PairText(string pairs, string key)
     {
         foreach (string pair in pairs.Split(','))
@@ -208,6 +241,8 @@ internal partial class HullCamera
     /// <summary>
     /// The value for the chosen lens from "focal length: value" pairs, 0 when it is not listed
     /// </summary>
+    /// <param name="pairs">The config list</param>
+    /// <returns>The value, or 0</returns>
     private float LensValue(string pairs)
     {
         return float.TryParse(PairText(pairs, lens), NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : 0f;
@@ -216,6 +251,7 @@ internal partial class HullCamera
     /// <summary>
     /// Fills the lens choice in the editor ("80 mm (37.9°)"). A craft with a lens that is not available (yet) gets the standard lens.
     /// </summary>
+    /// <param name="state">Where the part starts (editor, flight, ...)</param>
     private void SetupLenses(StartState state)
     {
         BaseField field = Fields[nameof(lens)];
@@ -240,6 +276,8 @@ internal partial class HullCamera
     /// <summary>
     /// Cost and mass follow the lens: let the editor recalculate them
     /// </summary>
+    /// <param name="field">The lens field</param>
+    /// <param name="oldValue">The lens before the change</param>
     private void OnLensChanged(BaseField field, object oldValue)
     {
         if (HighLogic.LoadedSceneIsEditor && EditorLogic.fetch != null)
@@ -249,6 +287,9 @@ internal partial class HullCamera
     /// <summary>
     /// The extra cost of the chosen lens
     /// </summary>
+    /// <param name="defaultCost">The cost of the part without its modules</param>
+    /// <param name="sit">When the part is staged (not used)</param>
+    /// <returns>The cost to add</returns>
     public float GetModuleCost(float defaultCost, ModifierStagingSituation sit)
     {
         return HasLenses ? LensValue(lensCosts) : 0f;
@@ -257,6 +298,7 @@ internal partial class HullCamera
     /// <summary>
     /// The lens cost is fixed once the lens is chosen
     /// </summary>
+    /// <returns>Always fixed</returns>
     public ModifierChangeWhen GetModuleCostChangeWhen()
     {
         return ModifierChangeWhen.FIXED;
@@ -265,6 +307,9 @@ internal partial class HullCamera
     /// <summary>
     /// The extra mass of the chosen lens
     /// </summary>
+    /// <param name="defaultMass">The mass of the part without its modules</param>
+    /// <param name="sit">When the part is staged (not used)</param>
+    /// <returns>The mass to add in t</returns>
     public float GetModuleMass(float defaultMass, ModifierStagingSituation sit)
     {
         return HasLenses ? LensValue(lensMasses) : 0f;
@@ -273,6 +318,7 @@ internal partial class HullCamera
     /// <summary>
     /// The lens mass is fixed once the lens is chosen
     /// </summary>
+    /// <returns>Always fixed</returns>
     public ModifierChangeWhen GetModuleMassChangeWhen()
     {
         return ModifierChangeWhen.FIXED;

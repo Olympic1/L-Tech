@@ -21,8 +21,23 @@ namespace LtScience.Modules.Radio;
 /// </summary>
 internal enum RadioScanKind
 {
+    /// <summary>
+    /// Nothing: the radio is free
+    /// </summary>
     None,
+
+    /// <summary>
+    /// The radio waves of the body the vessel is at
+    /// </summary>
     Local,
+
+    /// <summary>
+    /// A targeted body, from afar
+    /// </summary>
     Astronomy,
+
+    /// <summary>
+    /// The vessels and ground stations around the body
+    /// </summary>
     Traffic
 }

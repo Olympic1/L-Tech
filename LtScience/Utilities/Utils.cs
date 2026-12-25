@@ -22,8 +22,14 @@ using KSP.UI.TooltipTypes;
 
 namespace LtScience.Utilities;
 
+/// <summary>
+/// Helpers shared by the parts and windows: part info, messages, tooltips, resources, situations and texts.
+/// </summary>
 internal static class Utils
 {
+    /// <summary>
+    /// The resource name of ElectricCharge
+    /// </summary>
     internal const string EC = "ElectricCharge";
 
     #region Part info
@@ -31,6 +37,8 @@ internal static class Utils
     /// <summary>
     /// Displays "Requires:" in orange, then the lines: like the part info of stock experiments that use a resource.
     /// </summary>
+    /// <param name="lines">The lines below the heading</param>
+    /// <returns>The text for the part info</returns>
     internal static string Requires(params string[] lines)
     {
         return $"\n<b><color=orange>{Localizer.Format("#autoLOC_244332")}</color></b>\n" + string.Concat(lines);
@@ -39,6 +47,9 @@ internal static class Utils
     /// <summary>
     /// Displays "- Electric Charge: 1/sec." in the part info, like stock.
     /// </summary>
+    /// <param name="resourceName">The resource</param>
+    /// <param name="rate">The amount per second</param>
+    /// <returns>The line for the part info</returns>
     internal static string EcPerSecond(string resourceName, double rate)
     {
         return Localizer.Format("#autoLOC_244197", ResourceDisplayName(resourceName), rate.ToString("0.##", CultureInfo.CurrentCulture));
@@ -47,6 +58,9 @@ internal static class Utils
     /// <summary>
     /// Displays "- Film: 1 per picture." in the part info, like stock.
     /// </summary>
+    /// <param name="name">The localized name of what a picture uses</param>
+    /// <param name="amount">The amount per picture</param>
+    /// <returns>The line for the part info</returns>
     internal static string FilmPerPicture(string name, double amount)
     {
         return Localizer.Format("#autoLOC_LTech_PerPicture", name, amount.ToString("0.##", CultureInfo.CurrentCulture));
@@ -55,6 +69,8 @@ internal static class Utils
     /// <summary>
     /// The localized name of a resource, or its internal name when it has none.
     /// </summary>
+    /// <param name="resourceName">The resource</param>
+    /// <returns>Its name for the player</returns>
     internal static string ResourceDisplayName(string resourceName)
     {
         return PartResourceLibrary.Instance?.GetDefinition(resourceName)?.displayName.LocalizeRemoveGender() ?? resourceName;

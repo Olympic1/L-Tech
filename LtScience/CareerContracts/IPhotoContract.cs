@@ -27,5 +27,6 @@ internal interface IPhotoContract : ILTechContract
     /// Whether this picture is the one asked for
     /// </summary>
     /// <param name="shot">The picture just taken</param>
+    /// <returns>True when it completes the contract</returns>
     bool Accepts(PhotoShot shot);
 }

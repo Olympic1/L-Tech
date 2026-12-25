@@ -28,7 +28,9 @@ namespace LtScience.CareerContracts;
 /// </summary>
 internal class LTechSkylabContract : Contract, ILTechContract
 {
-    // On offer at the same time
+    /// <summary>
+    /// On offer at the same time
+    /// </summary>
     private const int MaxOffered = 1;
 
     // Seconds at normal speed: up to here an experiment is short, from there it is a long stay (10 Kerbin days)
@@ -42,16 +44,21 @@ internal class LTechSkylabContract : Contract, ILTechContract
     private const float ReputationFailureBase = 6f;
     private const float ScienceBase = 4f;
 
+    // Names of the saved values
     private const string ExperimentValue = "experiment";
     private const string SurfaceValue = "surface";
 
+    // The situations that count as in space, and as on the surface
     private const uint SpaceMask = (uint)(ExperimentSituations.InSpaceLow | ExperimentSituations.InSpaceHigh);
     private const uint SurfaceMask = (uint)(ExperimentSituations.SrfLanded | ExperimentSituations.SrfSplashed);
 
+    // What the contract asks for, saved with it
     private CelestialBody _body;
     private string _experiment = string.Empty;
 
-    // On the surface (landed or splashed down), otherwise in space
+    /// <summary>
+    /// On the surface (landed or splashed down), otherwise in space
+    /// </summary>
     private bool _surface;
 
     /// <summary>
@@ -67,6 +74,10 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// The right experiment, at the right body, in space or on the surface as asked
     /// </summary>
+    /// <param name="experiment">The id of the finished experiment</param>
+    /// <param name="body">Where it was started</param>
+    /// <param name="situation">The situation it was started in</param>
+    /// <returns>True when it completes the contract</returns>
     internal bool Accepts(string experiment, CelestialBody body, ExperimentSituations situation)
     {
         return _body != null && body == _body && experiment == _experiment && ((uint)situation & (_surface ? SurfaceMask : SpaceMask)) != 0;
@@ -75,6 +86,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// KSP refuses a contract by default. It also asks this all the time for contracts on offer, so the real checks are in Generate.
     /// </summary>
+    /// <returns>Always true</returns>
     public override bool MeetRequirements()
     {
         return true;
@@ -83,6 +95,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// Makes a new contract; false when none is possible now
     /// </summary>
+    /// <returns>True when the contract can be offered</returns>
     protected override bool Generate()
     {
         if (!ContractTools.CanOffer<LTechSkylabContract>(MaxOffered) || !ContractTools.IsUnlocked<SkylabExperiment>())
@@ -119,6 +132,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// The experiments that fit the place and the difficulty
     /// </summary>
+    /// <returns>The experiments to choose from</returns>
     private IEnumerable<Experiment> Experiments()
     {
         Addon.InitExperiments();
@@ -139,6 +153,8 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// Whether another contract on offer or active asks for the same experiment at the same place
     /// </summary>
+    /// <param name="experiment">The experiment id</param>
+    /// <returns>True when there is one</returns>
     private bool IsRunning(string experiment)
     {
         return ContractSystem.Instance.AnyCurrentContracts<LTechSkylabContract>(c => c != this && c._body == _body && c._surface == _surface && c._experiment == experiment);
@@ -147,6 +163,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// The name of the experiment for the player
     /// </summary>
+    /// <returns>The title, or the id when the experiment is gone</returns>
     private string ExperimentTitle()
     {
         return ResearchAndDevelopment.GetExperiment(_experiment)?.experimentTitle ?? _experiment;
@@ -155,6 +172,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// The same experiment at the same place counts as the same contract
     /// </summary>
+    /// <returns>The text KSP compares contracts by</returns>
     protected override string GetHashString()
     {
         return (_body == null ? string.Empty : _body.name) + _experiment + _surface;
@@ -163,6 +181,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// The title in Mission Control
     /// </summary>
+    /// <returns>The localized title</returns>
     protected override string GetTitle()
     {
         return Localizer.Format(_surface ? "#autoLOC_LTech_Contract_Skylab_Title_Surface" : "#autoLOC_LTech_Contract_Skylab_Title_Space", ExperimentTitle(), ContractTools.BodyName(_body));
@@ -171,6 +190,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// The story in Mission Control
     /// </summary>
+    /// <returns>The localized story</returns>
     protected override string GetDescription()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Skylab_Desc", ExperimentTitle(), ContractTools.BodyName(_body));
@@ -179,6 +199,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// One line that says what to do
     /// </summary>
+    /// <returns>The localized line</returns>
     protected override string GetSynopsys()
     {
         return Goal;
@@ -187,6 +208,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// How to do it
     /// </summary>
+    /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Skylab_Notes");
@@ -195,6 +217,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// The message when it is done
     /// </summary>
+    /// <returns>The localized message</returns>
     protected override string MessageCompleted()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Skylab_Done", ExperimentTitle(), ContractTools.BodyName(_body));
@@ -203,6 +226,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// Saves the contract with the game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnSave(ConfigNode node)
     {
         ContractTools.SaveBody(node, _body);
@@ -213,6 +237,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// <summary>
     /// Reads the contract from the saved game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnLoad(ConfigNode node)
     {
         _body = ContractTools.LoadBody(node);

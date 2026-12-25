@@ -21,6 +21,13 @@ namespace LtScience.Modules.Radiation;
 /// </summary>
 internal sealed class RadiationNote
 {
-    internal double dose;       // rad/h
+    /// <summary>
+    /// The average dose over the measurement in rad/h
+    /// </summary>
+    internal double dose;
+
+    /// <summary>
+    /// Where the vessel was at the end
+    /// </summary>
     internal RadiationZone zone;
 }

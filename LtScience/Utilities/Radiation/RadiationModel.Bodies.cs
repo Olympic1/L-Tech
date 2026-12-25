@@ -20,17 +20,23 @@ using System.Globalization;
 
 namespace LtScience.Utilities.Radiation;
 
-// RadiationModel: the magnetic field, belts and surface dose of each body
+/// <remarks>
+/// The magnetic field, belts and surface dose of each body
+/// </remarks>
 internal static partial class RadiationModel
 {
     #region Bodies
 
-    // Bodies don't change during a game, so each field is calculated only once
+    /// <summary>
+    /// Bodies don't change during a game, so each field is calculated only once
+    /// </summary>
     private static readonly Dictionary<CelestialBody, RadiationBodyField> fields = [];
 
     /// <summary>
     /// The field of a body, calculated on first use and logged (Debug) with the reason for its strength
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>Its field, belts and surface dose</returns>
     internal static RadiationBodyField Field(CelestialBody body)
     {
         LoadSettings();
@@ -51,6 +57,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// Whether the body has a radiation belt of its own. Kerbalism does not tell which bodies have one, so with Kerbalism the answer is no.
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>True when it has an inner or an outer belt</returns>
     internal static bool HasBelt(CelestialBody body)
     {
         if (UsesKerbalism)
@@ -79,6 +87,8 @@ internal static partial class RadiationModel
     /// </list>
     /// A "field" set in a BODY block replaces all of this.
     /// </remarks>
+    /// <param name="body">The body</param>
+    /// <returns>Its field, belts and surface dose</returns>
     private static RadiationBodyField Calculate(CelestialBody body)
     {
         RadiationBodyField f = new();
@@ -161,7 +171,7 @@ internal static partial class RadiationModel
             return f;
 
         // Magnetosphere: 12 planet radii for the home world, larger for stronger fields.
-        // Inside it only part of the background gets through: 55% for the home world, less for stronger fields.
+        // Inside it, only part of the background gets through: 55% for the home world, less for stronger fields.
         f.magnetosphere = 12 * Math.Pow(f.D, 0.7);
         f.pass = Math.Pow(MagnetospherePass, Math.Pow(f.D, 0.4));
 
@@ -185,6 +195,9 @@ internal static partial class RadiationModel
     /// <summary>
     /// Rotation factor: sqrt(home rotation period / rotation period) within limits. A tidally locked body turns once per orbit.
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <param name="home">The home world</param>
+    /// <returns>The factor, between MinRotation and MaxRotation</returns>
     private static double Rotation(CelestialBody body, CelestialBody home)
     {
         double period = body.tidallyLocked && body.orbit != null ? body.orbit.period : body.rotationPeriod;
@@ -197,6 +210,9 @@ internal static partial class RadiationModel
     /// A gas or ice giant: no solid surface, or at least 3 times the home world's radius.
     /// Stars, the center and barycenters are no giants.
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <param name="home">The home world</param>
+    /// <returns>True for a giant</returns>
     private static bool IsGiant(CelestialBody body, CelestialBody home)
     {
         if (IsStar(body) || IsCenter(body) || IsBarycenter(body))
@@ -208,12 +224,17 @@ internal static partial class RadiationModel
     /// <summary>
     /// The giant formula alone, before config, threshold, system scale and cap
     /// </summary>
+    /// <param name="body">The giant</param>
+    /// <param name="home">The home world</param>
+    /// <returns>The field strength, relative to the home world</returns>
     private static double GiantField(CelestialBody body, CelestialBody home)
     {
         return 2.8 * Math.Pow(body.Mass / home.Mass, 1.0 / 3.0) * Rotation(body, home);
     }
 
-    // System scale per star, calculated once
+    /// <summary>
+    /// System scale per star, calculated once
+    /// </summary>
     private static readonly Dictionary<CelestialBody, double> systemScales = [];
 
     /// <summary>
@@ -227,6 +248,9 @@ internal static partial class RadiationModel
     /// Stock, where Jool stays below the cap, does not change.
     /// With this, the giants come closer to the belts the pack authors chose for Kerbalism.
     /// </remarks>
+    /// <param name="body">The giant</param>
+    /// <param name="home">The home world</param>
+    /// <returns>The factor, 1 or less</returns>
     private static double SystemScale(CelestialBody body, CelestialBody home)
     {
         CelestialBody star = SystemStar(body);
@@ -266,6 +290,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// The star (or center) a body orbits, through its parents; null for a star itself
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>Its star, or null</returns>
     private static CelestialBody SystemStar(CelestialBody body)
     {
         for (CelestialBody b = body.referenceBody; b != null; b = b.referenceBody == b ? null : b.referenceBody)
@@ -281,6 +307,8 @@ internal static partial class RadiationModel
     /// A star: isStar is not always set by planet packs, the star shader on the scaled body is.
     /// A star that Kopernicus turned into a barycenter keeps its shader, but its scaled body is hidden.
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>True for a star</returns>
     private static bool IsStar(CelestialBody body)
     {
         return (body.isStar || HasSunShader(body)) && !IsHidden(body);
@@ -289,6 +317,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// The scaled body (the model seen from far away) carries the shader that makes a star glow
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>True when it does</returns>
     private static bool HasSunShader(CelestialBody body)
     {
         return body.scaledBody != null && body.scaledBody.GetComponentsInChildren<SunShaderController>(true).Length > 0;
@@ -297,6 +327,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// The body everything orbits (no orbit of its own): a star, but in some planet packs a black hole or the barycenter of a binary star
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>True when it has no orbit</returns>
     private static bool IsCenter(CelestialBody body)
     {
         return body.orbitDriver == null;
@@ -305,6 +337,8 @@ internal static partial class RadiationModel
     /// <summary>
     /// Kopernicus deactivates the scaled body of a body with "barycenter = true"
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>True when its scaled body is not active</returns>
     private static bool IsHidden(CelestialBody body)
     {
         return body.scaledBody != null && !body.scaledBody.activeSelf;
@@ -314,6 +348,8 @@ internal static partial class RadiationModel
     /// The center of a binary system: a body Kopernicus marked as barycenter, or an invisible stand-in made by the pack itself.
     /// Such a stand-in has a star orbiting it, or is no star, has no surface and, unlike a gas giant, is far smaller than a body orbiting it.
     /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>True for a barycenter</returns>
     private static bool IsBarycenter(CelestialBody body)
     {
         if (IsHidden(body))

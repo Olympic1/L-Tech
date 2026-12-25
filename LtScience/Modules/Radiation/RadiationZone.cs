@@ -21,8 +21,23 @@ namespace LtScience.Modules.Radiation;
 /// </summary>
 internal enum RadiationZone
 {
+    /// <summary>
+    /// Outside every magnetosphere and belt
+    /// </summary>
     None,
+
+    /// <summary>
+    /// In a magnetosphere, outside its belts
+    /// </summary>
     Magnetosphere,
+
+    /// <summary>
+    /// In an outer belt
+    /// </summary>
     OuterBelt,
+
+    /// <summary>
+    /// In an inner belt
+    /// </summary>
     InnerBelt
 }

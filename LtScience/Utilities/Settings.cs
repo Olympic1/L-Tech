@@ -40,10 +40,17 @@ internal static class Settings
     private const string ALARM = "AlarmForLongExperiments";
     private const string DETAILED_LOGGING = "DetailedLogging";
 
+    /// <summary>
+    /// The settings were read; before that they are not saved
+    /// </summary>
     internal static bool loaded;
 
+    /// <summary>
+    /// The whole settings file; null until it is read
+    /// </summary>
     private static ConfigNode settings;
 
+    // The folder and the file
     private static readonly string settingsPath = $"{KSPUtil.ApplicationRootPath}GameData/LTech/PluginData";
     private static readonly string settingsFile = $"{settingsPath}/Settings.cfg";
 
@@ -57,19 +64,29 @@ internal static class Settings
     internal const float minShuttertime = 0.2f;
     internal const float maxShuttertime = 3f;
 
-    // Hide the UI when taking a screenshot
+    /// <summary>
+    /// Hide the UI when taking a screenshot
+    /// </summary>
     internal static bool hideUiOnScreenshot = true;
 
-    // Save the pictures of the cameras as screenshots in Screenshots/LTech; the science does not need them
+    /// <summary>
+    /// Save the pictures of the cameras as screenshots in Screenshots/LTech; the science does not need them
+    /// </summary>
     internal static bool savePictures = true;
 
-    // Stop time warp when a Skylab experiment is completed; also switched in the Skylab window
+    /// <summary>
+    /// Stop time warp when a Skylab experiment is completed; also switched in the Skylab window
+    /// </summary>
     internal static bool exitWarpWhenDone = true;
 
-    // Put long Skylab experiments in the stock alarm clock; also switched in the Skylab window
+    /// <summary>
+    /// Put long Skylab experiments in the stock alarm clock; also switched in the Skylab window
+    /// </summary>
     internal static bool alarmForLongExperiments = false;
 
-    // Detailed logging (Log.Debug) also in Release builds, for bug reports; Debug builds always log it
+    /// <summary>
+    /// Detailed logging (Log.Debug) also in Release builds, for bug reports; Debug builds always log it
+    /// </summary>
     internal static bool detailedLogging = false;
 
     #endregion
@@ -195,6 +212,7 @@ internal static class Settings
     /// <summary>
     /// The toggle in the Skylab window: takes effect and is saved at once, also when the settings window is open (its Cancel does not undo it).
     /// </summary>
+    /// <param name="value">True to stop time warp</param>
     internal static void SetExitWarpWhenDone(bool value)
     {
         exitWarpWhenDone = value;
@@ -205,6 +223,7 @@ internal static class Settings
     /// <summary>
     /// The alarm toggle in the Skylab window: takes effect and is saved at once, like SetExitWarpWhenDone.
     /// </summary>
+    /// <param name="value">True to add alarms</param>
     internal static void SetAlarmForLongExperiments(bool value)
     {
         alarmForLongExperiments = value;
@@ -229,6 +248,9 @@ internal static class Settings
     /// <summary>
     /// Sets a value in the node, written in the invariant culture.
     /// </summary>
+    /// <param name="node">The settings node</param>
+    /// <param name="name">The name of the value</param>
+    /// <param name="value">The value</param>
     private static void WriteValue(ConfigNode node, string name, object value)
     {
         if (node.HasValue(name))

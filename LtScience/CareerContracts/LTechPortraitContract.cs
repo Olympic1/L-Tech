@@ -41,9 +41,12 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     private const float ReputationFailureBase = 3f;
     private const float ScienceBase = 2f;
 
-    // A telescope has to be able to show the body a little bigger than the score needs
+    /// <summary>
+    /// A telescope has to be able to show the body a little bigger than the score needs
+    /// </summary>
     private const double SizeMargin = 1.1;
 
+    // What the contract asks for, saved with it
     private CelestialBody _body;
     private int _score;
 
@@ -60,6 +63,8 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// The right planet or moon, with a high enough score
     /// </summary>
+    /// <param name="shot">The picture just taken</param>
+    /// <returns>True when it completes the contract</returns>
     public bool Accepts(PhotoShot shot)
     {
         return _body != null && shot.Body == _body && shot.Score >= _score;
@@ -68,6 +73,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// KSP refuses a contract by default. It also asks this all the time for contracts on offer, so the real checks are in Generate.
     /// </summary>
+    /// <returns>Always true</returns>
     public override bool MeetRequirements()
     {
         return true;
@@ -76,6 +82,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// Makes a new contract; false when none is possible now
     /// </summary>
+    /// <returns>True when the contract can be offered</returns>
     protected override bool Generate()
     {
         if (!ContractTools.CanOffer<IPhotoContract>(ContractTools.MaxPhotoContracts) || !ContractTools.HasOrbited(FlightGlobals.GetHomeBody()))
@@ -107,6 +114,8 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// Whether the player has been there, at least in a flyby
     /// </summary>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>True when the player has</returns>
     private static bool HasVisited(CelestialBody body)
     {
         return body.isHomeWorld || ProgressUtilities.GetAnyBodyProgress(body, MannedStatus.ANY);
@@ -115,6 +124,10 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// Whether an unlocked telescope near the home world can show the body this big at the best moment, with most of its lit side in view
     /// </summary>
+    /// <param name="cameras">The cameras the player can build with</param>
+    /// <param name="body">The planet or moon</param>
+    /// <param name="size">The size it needs in the picture, 0 to 1</param>
+    /// <returns>True when one of them can</returns>
     private static bool CanSee(List<HullCamera> cameras, CelestialBody body, double size)
     {
         double distance = BestDistance(FlightGlobals.GetHomeBody(), body);
@@ -126,6 +139,9 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// The distance to a body from home when it is best seen: a planet farther from the Sun when it is closest, a planet nearer to the Sun
     /// when it is on the far side, because close by it shows its dark side. A moon of the home world: the height of its orbit.
     /// </summary>
+    /// <param name="home">The home world</param>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>The distance in m; infinity when there is no telling</returns>
     private static double BestDistance(CelestialBody home, CelestialBody body)
     {
         CelestialBody homePlanet = PlanetOf(home);
@@ -146,6 +162,8 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// The planet a moon belongs to, or the planet itself
     /// </summary>
+    /// <param name="body">A planet or moon</param>
+    /// <returns>The planet</returns>
     private static CelestialBody PlanetOf(CelestialBody body)
     {
         while (body.referenceBody != null && body.referenceBody != body && !body.referenceBody.isStar)
@@ -157,6 +175,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// The same kind of contract for the same body and score counts as the same contract
     /// </summary>
+    /// <returns>The text KSP compares contracts by</returns>
     protected override string GetHashString()
     {
         return (_body == null ? string.Empty : _body.name) + _score;
@@ -165,6 +184,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// The title in Mission Control
     /// </summary>
+    /// <returns>The localized title</returns>
     protected override string GetTitle()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Portrait_Title", ContractTools.BodyName(_body));
@@ -173,6 +193,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// The story in Mission Control
     /// </summary>
+    /// <returns>The localized story</returns>
     protected override string GetDescription()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Portrait_Desc", ContractTools.BodyName(_body));
@@ -181,6 +202,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// One line that says what to do
     /// </summary>
+    /// <returns>The localized line</returns>
     protected override string GetSynopsys()
     {
         return Goal;
@@ -189,6 +211,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// How to get there
     /// </summary>
+    /// <returns>The localized notes</returns>
     protected override string GetNotes()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Portrait_Notes");
@@ -197,6 +220,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// The message when it is done
     /// </summary>
+    /// <returns>The localized message</returns>
     protected override string MessageCompleted()
     {
         return Localizer.Format("#autoLOC_LTech_Contract_Portrait_Done", ContractTools.BodyName(_body));
@@ -205,6 +229,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// Saves the contract with the game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnSave(ConfigNode node)
     {
         ContractTools.Save(node, _body, _score);
@@ -213,6 +238,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <summary>
     /// Reads the contract from the saved game
     /// </summary>
+    /// <param name="node">The node of the contract</param>
     protected override void OnLoad(ConfigNode node)
     {
         ContractTools.Load(node, out _body, out _score);

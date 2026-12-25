@@ -36,6 +36,7 @@ internal static class ScienceResults
     /// <param name="onTransmitData">Called by the transmit button</param>
     /// <param name="onSendToLab">Called by the lab button</param>
     /// <param name="extraText">Optional line added below the experiment's result text (a measured value, for example)</param>
+    /// <returns>The dialog</returns>
     internal static ExperimentsResultDialog Show(Part part, ScienceData experimentData, Callback<ScienceData> onDiscardData, Callback<ScienceData> onKeepData, Callback<ScienceData> onTransmitData, Callback<ScienceData> onSendToLab, string extraText = null)
     {
         ScienceLabSearch labSearch = new(part.vessel, experimentData);
@@ -53,6 +54,7 @@ internal static class ScienceResults
     /// </summary>
     /// <param name="vessel">The vessel that sends it</param>
     /// <param name="experimentData">The data to send</param>
+    /// <returns>True when it was sent</returns>
     internal static bool Transmit(Vessel vessel, ScienceData experimentData)
     {
         IScienceDataTransmitter transmitter = ScienceUtil.GetBestTransmitter(vessel);
@@ -74,6 +76,7 @@ internal static class ScienceResults
     /// <param name="owner">The module that starts the lab's coroutine</param>
     /// <param name="vessel">The vessel with the lab</param>
     /// <param name="experimentData">The data to process</param>
+    /// <returns>True when a lab took it</returns>
     internal static bool SendToLab(MonoBehaviour owner, Vessel vessel, ScienceData experimentData)
     {
         ScienceLabSearch labSearch = new(vessel, experimentData);

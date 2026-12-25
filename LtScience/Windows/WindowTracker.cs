@@ -1,14 +1,14 @@
 /*
  * L-Tech Scientific Industries Continued
- * Copyright © 2015-2026, Arne Peirs (Olympic1)
- * Copyright © 2016-2026, Jonathan Bayer (linuxgurugamer)
+ * Copyright Â© 2015-2026, Arne Peirs (Olympic1)
+ * Copyright Â© 2016-2026, Jonathan Bayer (linuxgurugamer)
  *
- * Kerbal Space Program is Copyright © 2011-2022 Squad. See https://kerbalspaceprogram.com/.
+ * Kerbal Space Program is Copyright Â© 2011-2022 Squad. See https://kerbalspaceprogram.com/.
  * This project is in no way associated with nor endorsed by Squad.
  *
  * This file is part of Olympic1's L-Tech (Continued). Original author of L-Tech is 'ludsoe' on the KSP Forums.
  * This file was not part of the original L-Tech but was written by Arne Peirs.
- * Copyright © 2015-2026, Arne Peirs (Olympic1)
+ * Copyright Â© 2015-2026, Arne Peirs (Olympic1)
  *
  * Continues to be licensed under the MIT License.
  * See <https://opensource.org/licenses/MIT> for full details.
@@ -40,6 +40,10 @@ internal class WindowTracker : MonoBehaviour
     /// Several Skylab windows can be open, each with its own lock
     /// </summary>
     private string LockName => "LTechWindowLock_" + GetInstanceID();
+
+    /// <summary>
+    /// The controls locked now
+    /// </summary>
     private ControlTypes _lockedControls = ControlTypes.None;
 
     /// <summary>
@@ -47,6 +51,7 @@ internal class WindowTracker : MonoBehaviour
     /// </summary>
     private bool _cameraButtonHeld;
 
+    // The name the position is remembered by, and the window itself
     private string _key;
     private RectTransform _window;
 
@@ -60,6 +65,7 @@ internal class WindowTracker : MonoBehaviour
     /// </summary>
     /// <param name="key">Name of the window</param>
     /// <param name="width">Width of the window</param>
+    /// <returns>The rectangle: its middle as a fraction of the screen, its size in pixels</returns>
     internal static Rect GetRect(string key, float width)
     {
         Vector2 position = GetPosition(key);
@@ -78,6 +84,11 @@ internal class WindowTracker : MonoBehaviour
         tracker._window = (RectTransform)dialog.popupWindow.transform;
     }
 
+    /// <summary>
+    /// Where the window was last, or the middle of the screen
+    /// </summary>
+    /// <param name="key">Name of the window</param>
+    /// <returns>Its middle, as a fraction of the screen</returns>
     private static Vector2 GetPosition(string key)
     {
         return _positions.TryGetValue(key, out Vector2 position) ? position : new Vector2(0.5f, 0.5f);
@@ -86,6 +97,7 @@ internal class WindowTracker : MonoBehaviour
     /// <summary>
     /// The camera that draws the window, or null if it is drawn directly on the screen
     /// </summary>
+    /// <param name="uiCamera">Gets the camera, or null</param>
     /// <returns>False if the window is not on a canvas</returns>
     private bool TryGetCamera(out Camera uiCamera)
     {
@@ -131,7 +143,7 @@ internal class WindowTracker : MonoBehaviour
 
         SetLock(controls);
 
-        // Double clicks on the map ignore the lock
+        // Double-clicks on the map ignore the lock
         if (controls != ControlTypes.None)
             Mouse.Left.ClearMouseState();
     }
@@ -148,6 +160,7 @@ internal class WindowTracker : MonoBehaviour
     /// <summary>
     /// Locks these controls instead of the ones locked now
     /// </summary>
+    /// <param name="controls">The controls to lock, None to unlock</param>
     private void SetLock(ControlTypes controls)
     {
         if (_lockedControls == controls)

@@ -27,6 +27,7 @@ namespace LtScience;
 [KSPAddon(KSPAddon.Startup.MainMenu, true)]
 internal class InstallChecker : MonoBehaviour
 {
+    // The name in the messages, and the folder of the DLL inside GameData
     private const string MODNAME = "L-Tech";
     private const string FOLDERNAME = "LTech";
     private const string EXPECTEDPATH = FOLDERNAME + "/Plugins";

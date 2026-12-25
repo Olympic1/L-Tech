@@ -33,22 +33,33 @@ namespace LtScience.Modules.Skylab;
 /// </summary>
 public partial class SkylabExperiment : ScienceDataModule
 {
-
-    // Saved with a microbe culture result: the total radiation dose the cultures received
+    /// <summary>
+    /// Saved with a microbe culture result: the total radiation dose the cultures received
+    /// </summary>
     private const string DOSE = "radiationDose";
 
     // Total dose (rad) where the microbe culture result changes from low to medium, and from medium to high
     private const double DoseLow = 1;
     private const double DoseHigh = 20;
 
-    // Below this much ElectricCharge the experiment pauses (the battery is empty)
+    /// <summary>
+    /// Below this much ElectricCharge the experiment pauses (the battery is empty)
+    /// </summary>
     private const double MinCharge = 0.001;
+
+    /// <summary>
+    /// Time warp is being stopped (see CancelWarp)
+    /// </summary>
     private bool _cancellingWarp;
 
-    // Paused because the crew requirements are no longer met; this holds for the whole lab, so it is said once
+    /// <summary>
+    /// Paused because the crew requirements are no longer met; this holds for the whole lab, so it is said once
+    /// </summary>
     private bool _crewPaused;
 
-    // Screen messages shown in this update, so two running experiments do not say the same thing twice
+    /// <summary>
+    /// Screen messages shown in this update, so two running experiments do not say the same thing twice
+    /// </summary>
     private readonly HashSet<string> _said = [];
 
     /// <summary>
@@ -68,21 +79,31 @@ public partial class SkylabExperiment : ScienceDataModule
     [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_019")]
     public string parallelStatus = string.Empty;
 
+    /// <summary>
+    /// The crew requirements of this part
+    /// </summary>
     private SkylabCore skylabcoreModule;
 
+    /// <summary>
+    /// The open Skylab window of this part, or null
+    /// </summary>
     internal WindowSkylab windowSkylab;
 
-    // Every experiment finished in a Skylab (experiment id, body, situation), for the Skylab contracts
+    /// <summary>
+    /// Every experiment finished in a Skylab (experiment id, body, situation), for the Skylab contracts
+    /// </summary>
     internal static event Action<string, CelestialBody, ExperimentSituations> ExperimentFinished;
 
     #region Properties
 
-    // Finished results, waiting to be transmitted, collected or kept
-
-    // The total radiation dose that goes with a stored microbe culture result
+    /// <summary>
+    /// The total radiation dose that goes with a stored microbe culture result
+    /// </summary>
     private readonly Dictionary<ScienceData, double> _doses = [];
 
-    // Experiment progress, by ActiveExperiment.Key
+    /// <summary>
+    /// Experiment progress, by ActiveExperiment.Key
+    /// </summary>
     internal Dictionary<string, ExpStatus> expStatuses = [];
 
     #endregion
@@ -343,6 +364,8 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <summary>
     /// The dose text of a microbe culture result, under the result
     /// </summary>
+    /// <param name="data">The stored result</param>
+    /// <returns>The localized text, or null</returns>
     protected override string ResultText(ScienceData data)
     {
         return DoseText(data);
@@ -352,6 +375,7 @@ public partial class SkylabExperiment : ScienceDataModule
     /// For a microbe culture result: the total dose and what it did to the cultures (low, medium or high); null for other results
     /// </summary>
     /// <param name="data">A stored result</param>
+    /// <returns>The localized text, or null</returns>
     private string DoseText(ScienceData data)
     {
         if (!_doses.TryGetValue(data, out double dose))
@@ -365,6 +389,7 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <summary>
     /// Forgets the dose of a result that left the part
     /// </summary>
+    /// <param name="removed">The result that left, or null when one was added</param>
     protected override void StoredDataChanged(ScienceData removed)
     {
         if (removed != null)

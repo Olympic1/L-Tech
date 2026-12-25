@@ -19,7 +19,9 @@ using UnityEngine;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: switching the flight camera to the part's view and back, and keeping the part menu open
+/// <remarks>
+/// Switching the flight camera to the part's view and back, and keeping the part menu open
+/// </remarks>
 internal partial class HullCamera
 {
     /// <summary>
@@ -76,6 +78,7 @@ internal partial class HullCamera
         ViewfinderBars.Hide();
 
         _currentCamera?.ltCamActive = false;
+
         _currentCamera = null;
     }
 

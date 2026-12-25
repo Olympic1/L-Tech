@@ -99,6 +99,10 @@ internal static class SkylabAlarm
     /// <summary>
     /// Adds a stock alarm that stops time warp, shows a message and removes itself afterwards
     /// </summary>
+    /// <param name="status">The progress of the experiment; gets the id of the alarm</param>
+    /// <param name="experiment">The experiment</param>
+    /// <param name="vessel">The vessel with the Skylab</param>
+    /// <param name="end">The universal time the alarm goes off</param>
     private static void Add(ExpStatus status, Experiment experiment, Vessel vessel, double end)
     {
         AlarmTypeRaw alarm = new()

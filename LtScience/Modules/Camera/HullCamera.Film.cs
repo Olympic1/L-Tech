@@ -22,16 +22,23 @@ using LtScience.Utilities;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: the films to choose from and changing the film magazine on EVA
+/// <remarks>
+/// The films to choose from and changing the film magazine on EVA
+/// </remarks>
 internal partial class HullCamera
 {
     #region Films
 
+    /// <summary>
+    /// Whether there are films to choose from
+    /// </summary>
     private bool HasFilms => !string.IsNullOrEmpty(films);
 
     /// <summary>
     /// The keys of a "key: value, key: value" config list, in their order
     /// </summary>
+    /// <param name="pairs">The config list</param>
+    /// <returns>The keys</returns>
     private static List<string> PairKeys(string pairs)
     {
         return [.. pairs.Split(',').Select(p => p.Split(':')[0].Trim()).Where(k => k.Length > 0)];
@@ -40,6 +47,7 @@ internal partial class HullCamera
     /// <summary>
     /// The films this game may use: those without an upgrade, and those whose upgrade is unlocked (in R&amp;D, or always where the game has no upgrades)
     /// </summary>
+    /// <returns>The resource names of the films</returns>
     private List<string> AvailableFilms()
     {
         return [.. PairKeys(films).Where(f =>
@@ -53,6 +61,8 @@ internal partial class HullCamera
     /// <summary>
     /// Pictures in a full magazine of this film
     /// </summary>
+    /// <param name="resource">The film (a resource)</param>
+    /// <returns>The number of pictures, 0 for an unknown film</returns>
     private double FilmShots(string resource)
     {
         return double.TryParse(PairText(films, resource), NumberStyles.Float, CultureInfo.InvariantCulture, out double shots) ? shots : 0;
@@ -61,6 +71,8 @@ internal partial class HullCamera
     /// <summary>
     /// "Color Film (24)": the film's name and its pictures
     /// </summary>
+    /// <param name="resource">The film (a resource)</param>
+    /// <returns>The text for the player</returns>
     private string FilmText(string resource)
     {
         PartResourceDefinition definition = PartResourceLibrary.Instance?.GetDefinition(resource);
@@ -71,6 +83,7 @@ internal partial class HullCamera
     /// <summary>
     /// Fills the film choice in the editor and loads a full magazine of the chosen film
     /// </summary>
+    /// <param name="state">Where the part starts (editor, flight, ...)</param>
     private void SetupFilms(StartState state)
     {
         BaseField field = Fields[nameof(film)];
@@ -107,6 +120,7 @@ internal partial class HullCamera
     /// <summary>
     /// The inventory of the Kerbal on EVA (the active vessel)
     /// </summary>
+    /// <returns>The inventory, or null when no Kerbal on EVA is active</returns>
     private static ModuleInventoryPart KerbalInventory()
     {
         Vessel kerbal = FlightGlobals.ActiveVessel;
@@ -117,6 +131,8 @@ internal partial class HullCamera
     /// <summary>
     /// The film in a magazine part, empty when the part is no film magazine
     /// </summary>
+    /// <param name="partName">The name of the part</param>
+    /// <returns>The film (a resource), or empty</returns>
     private string MagazineFilm(string partName)
     {
         foreach (string pair in magazines.Split(','))
@@ -133,6 +149,8 @@ internal partial class HullCamera
     /// <summary>
     /// A part name as KSP knows it after loading: it turns "_" into "." (LT_FilmMagazineBW is LT.FilmMagazineBW)
     /// </summary>
+    /// <param name="configName">The name as written in the config</param>
+    /// <returns>The name as KSP uses it</returns>
     private static string PartName(string configName)
     {
         return configName.Trim().Replace('_', '.');
@@ -141,6 +159,8 @@ internal partial class HullCamera
     /// <summary>
     /// The inventory slots with a film magazine
     /// </summary>
+    /// <param name="inventory">The inventory of the Kerbal, or null</param>
+    /// <returns>The slot numbers, empty without magazines</returns>
     private List<int> MagazineSlots(ModuleInventoryPart inventory)
     {
         List<int> slots = [];
@@ -160,6 +180,9 @@ internal partial class HullCamera
     /// <summary>
     /// The film left in a stored magazine
     /// </summary>
+    /// <param name="stored">The magazine in the inventory</param>
+    /// <param name="resource">The film (a resource)</param>
+    /// <returns>The film in it, or null</returns>
     private static ProtoPartResourceSnapshot MagazineResource(StoredPart stored, string resource)
     {
         return stored.snapshot.resources.FirstOrDefault(r => r.resourceName == resource);
@@ -168,6 +191,9 @@ internal partial class HullCamera
     /// <summary>
     /// "B/W Film: 12 of 30 pictures"
     /// </summary>
+    /// <param name="inventory">The inventory of the Kerbal</param>
+    /// <param name="slot">The slot with the magazine</param>
+    /// <returns>The text for the player</returns>
     private string MagazineText(ModuleInventoryPart inventory, int slot)
     {
         StoredPart stored = inventory.storedParts[slot];
@@ -182,6 +208,8 @@ internal partial class HullCamera
     /// Loads the magazine from this inventory slot, like on Apollo: the pictures on the old film go with the Kerbal (like "Take data"),
     /// and the old magazine with its unused film takes the place of the new one in the inventory, so there is always room for it.
     /// </summary>
+    /// <param name="inventory">The inventory of the Kerbal</param>
+    /// <param name="slot">The slot with the new magazine</param>
     private void ChangeFilm(ModuleInventoryPart inventory, int slot)
     {
         if (inventory == null || !inventory.storedParts.TryGetValue(slot, out StoredPart stored) || stored?.snapshot == null)
@@ -279,6 +307,8 @@ internal partial class HullCamera
     /// <summary>
     /// Another film: also in the symmetry counterparts (the choice itself is copied to them), then the editor recalculates cost and mass
     /// </summary>
+    /// <param name="field">The film field</param>
+    /// <param name="oldValue">The film before the change</param>
     private void OnFilmChanged(BaseField field, object oldValue)
     {
         LoadFilm();

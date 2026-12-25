@@ -23,13 +23,19 @@ using UnityEngine;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: what is in the picture (anomalies, landscapes, bodies, surveys) and the science it gives
+/// <remarks>
+/// What is in the picture (anomalies, landscapes, bodies, surveys) and the science it gives
+/// </remarks>
 internal partial class HullCamera
 {
     /// <summary>
     /// The nearest anomaly when it is within photo range (2.5 km) and inside the camera's view; also its distance and how well it is aimed at
     /// (0 at the edge of the view, 1 dead centre)
     /// </summary>
+    /// <param name="anomaly">Gets the nearest anomaly, or null</param>
+    /// <param name="nearest">Gets its distance in m</param>
+    /// <param name="aim">Gets how well it is aimed at</param>
+    /// <returns>True when it is in view and near enough</returns>
     private bool AnomalyInView(out PQSSurfaceObject anomaly, out double nearest, out double aim)
     {
         aim = 0;
@@ -88,6 +94,9 @@ internal partial class HullCamera
     /// <summary>
     /// The nearest anomaly of the body to the camera and its distance in m; null and infinity on a body without any
     /// </summary>
+    /// <param name="anomalies">The anomalies of the body, or null</param>
+    /// <param name="nearest">Gets the distance in m</param>
+    /// <param name="anomaly">Gets the nearest anomaly</param>
     private void GetClosestAnomaly(PQSSurfaceObject[] anomalies, out double nearest, out PQSSurfaceObject anomaly)
     {
         nearest = double.PositiveInfinity;
@@ -112,9 +121,12 @@ internal partial class HullCamera
     /// <summary>
     /// Where the camera looks: cameraPosition and cameraForward are local to the camera transform; a telescope may follow its target instead
     /// </summary>
+    /// <param name="eye">Gets the position of the camera</param>
+    /// <param name="look">Gets the direction it looks in</param>
     private void View(out Vector3d eye, out Vector3d look)
     {
         Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) ?? part.transform : part.transform;
+
         eye = mount.TransformPoint(cameraPosition);
         look = mount.TransformDirection(cameraForward).normalized;
 
@@ -125,6 +137,9 @@ internal partial class HullCamera
     /// <summary>
     /// Half the angle an object of this radius takes up in view, in degrees (90 when the eye is inside it)
     /// </summary>
+    /// <param name="radius">The radius of the object in m</param>
+    /// <param name="distance">The distance to its middle in m</param>
+    /// <returns>The angle in degrees</returns>
     internal static double AngularRadius(double radius, double distance)
     {
         return distance <= radius ? 90.0 : Math.Asin(radius / distance) * Mathf.Rad2Deg;
@@ -133,6 +148,10 @@ internal partial class HullCamera
     /// <summary>
     /// How much of an object is in the frame: 1 when all of it is (or it fills the frame), down to 0 when it leaves the frame
     /// </summary>
+    /// <param name="radius">The angular radius of the object in degrees</param>
+    /// <param name="offCenter">The angle between its middle and the middle of the frame in degrees</param>
+    /// <param name="halfView">Half the angle of view in degrees</param>
+    /// <returns>The part of it in the frame, 0 to 1</returns>
     private static double Framing(double radius, double offCenter, double halfView)
     {
         return UtilMath.Clamp01((halfView + radius - offCenter) / (2.0 * Math.Min(radius, halfView)));
@@ -141,6 +160,9 @@ internal partial class HullCamera
     /// <summary>
     /// How big an object is in the frame: 1 when it fills half the frame or more
     /// </summary>
+    /// <param name="radius">The angular radius of the object in degrees</param>
+    /// <param name="halfView">Half the angle of view in degrees</param>
+    /// <returns>The size, 0 to 1</returns>
     internal static double Size(double radius, double halfView)
     {
         return Math.Min(1.0, 2.0 * radius / halfView);
@@ -155,6 +177,9 @@ internal partial class HullCamera
     /// A multispectral survey on infrared film: from a low orbit or flying high, of the ground in the middle of the picture (its biome),
     /// as good as the sun is high there, like a landscape. Nothing else counts on this film.
     /// </summary>
+    /// <param name="home">The body the vessel is at</param>
+    /// <param name="situation">The situation of the vessel</param>
+    /// <returns>The picture; without an experiment, its message says why</returns>
     private PhotoShot Survey(CelestialBody home, ExperimentSituations situation)
     {
         ScienceExperiment exp = ResearchAndDevelopment.GetExperiment(specialExperimentName + "survey");
@@ -201,6 +226,7 @@ internal partial class HullCamera
     /// What the picture shows, in this order: an anomaly in view, a landscape (the frame all on the body the vessel is at), the body in view with the best composition, a vessel in view (only a score).
     /// The value comes from the picture alone, never from the camera.
     /// </summary>
+    /// <returns>The picture and its score</returns>
     private PhotoShot Compose()
     {
         CelestialBody home = vessel.mainBody;
@@ -301,6 +327,11 @@ internal partial class HullCamera
     /// <summary>
     /// How good a vessel is in the picture: size x framing, 0 when it is this vessel, in the dark or out of view
     /// </summary>
+    /// <param name="other">The vessel in the picture</param>
+    /// <param name="eye">The position of the camera</param>
+    /// <param name="look">The direction it looks in</param>
+    /// <param name="halfView">Half the angle of view in degrees</param>
+    /// <returns>The score, 0 to 1</returns>
     private float VesselComposition(Vessel other, Vector3d eye, Vector3d look, double halfView)
     {
         if (other == vessel || !other.directSunlight)
@@ -318,6 +349,7 @@ internal partial class HullCamera
     /// What only the photo contracts look at: where the camera is, and the best vessel in orbit in the picture, whatever is behind it.
     /// Only real vessels count (no debris, asteroids, flags or Kerbals). A survey on infrared film is no picture for a contract.
     /// </summary>
+    /// <param name="shot">The picture just taken</param>
     private void AddContractSubjects(PhotoShot shot)
     {
         shot.Home = vessel.mainBody;
@@ -337,9 +369,15 @@ internal partial class HullCamera
     /// <summary>
     /// Where the line of sight hits the body (as a sphere at sea level), if it does
     /// </summary>
+    /// <param name="body">The planet or moon</param>
+    /// <param name="eye">The position of the camera</param>
+    /// <param name="look">The direction it looks in</param>
+    /// <param name="spot">Gets the point it hits</param>
+    /// <returns>True when it hits the body</returns>
     private static bool HitsBody(CelestialBody body, Vector3d eye, Vector3d look, out Vector3d spot)
     {
         spot = Vector3d.zero;
+        // The distance t along the line where it crosses the sphere: t² + 2bt + c = 0
         Vector3d fromCenter = eye - body.position;
         double b = Vector3d.Dot(fromCenter, look);
         double c = fromCenter.sqrMagnitude - body.Radius * body.Radius;
@@ -362,6 +400,11 @@ internal partial class HullCamera
     /// <summary>
     /// Whether a nearer body covers the middle of the target
     /// </summary>
+    /// <param name="target">The planet or moon to look at</param>
+    /// <param name="eye">The position of the camera</param>
+    /// <param name="to">The vector from the camera to the middle of the target</param>
+    /// <param name="distance">The distance to the middle of the target in m</param>
+    /// <returns>True when it is hidden</returns>
     private static bool Hidden(CelestialBody target, Vector3d eye, Vector3d to, double distance)
     {
         foreach (CelestialBody other in FlightGlobals.Bodies)
@@ -391,7 +434,7 @@ internal partial class HullCamera
         if (shot == null)
             return;
 
-        // The photo contracts judge every picture, also one that gives no science any more
+        // The photo contracts judge every picture, also one that gives no science anymore
         PictureTaken?.Invoke(shot);
 
         if (shot.Message != null)

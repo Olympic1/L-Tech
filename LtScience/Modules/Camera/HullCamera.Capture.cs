@@ -26,7 +26,9 @@ using UnityEngine.Experimental.Rendering;
 
 namespace LtScience.Modules.Camera;
 
-// HullCamera: taking the screenshot and giving it the look of the film or filter
+/// <remarks>
+/// Taking the screenshot and giving it the look of the film or filter
+/// </remarks>
 internal partial class HullCamera
 {
     /// <summary>
@@ -136,6 +138,12 @@ internal partial class HullCamera
     /// Film gets its look: color a little more saturated or black and white with a little more contrast, both with a vignette and grain.
     /// Cutting, the tone and encoding run off the main thread: a large screenshot takes a while.
     /// </summary>
+    /// <param name="pngName">The full path of the file</param>
+    /// <param name="resolution">The size, as a multiple of the screen size</param>
+    /// <param name="aspect">Width / height of the picture, 0 for the whole screen</param>
+    /// <param name="filmLook">True to give it the look of film</param>
+    /// <param name="tone">The tone: color, bw, sepia or ir</param>
+    /// <returns>The coroutine</returns>
     private static IEnumerator Capture(string pngName, int resolution, float aspect, bool filmLook, string tone)
     {
         yield return new WaitForEndOfFrame();
@@ -245,6 +253,8 @@ internal partial class HullCamera
     /// <summary>
     /// A color value rounded to a byte, clamped to 0..255
     /// </summary>
+    /// <param name="value">The color value</param>
+    /// <returns>The byte</returns>
     private static byte ToByte(float value)
     {
         return value <= 0f ? (byte)0 : value >= 255f ? (byte)255 : (byte)(value + 0.5f);

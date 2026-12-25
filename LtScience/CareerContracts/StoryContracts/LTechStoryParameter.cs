@@ -22,7 +22,7 @@ using LtScience.Modules.Skylab;
 using LtScience.Utilities;
 using LtScience.Utilities.Radiation;
 
-namespace LtScience.CareerContracts;
+namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
 /// The goal of a story contract: complete as soon as the player does what the chapter asks for, also when it has no science left.

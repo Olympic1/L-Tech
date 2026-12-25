@@ -21,7 +21,7 @@ using LtScience.Modules.Radiation;
 using LtScience.Modules.Skylab;
 using LtScience.Utilities;
 
-namespace LtScience.CareerContracts;
+namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
 /// One chapter of a story, read from a CHAPTER node: what to do, where, and what it pays. Its texts have fixed names:

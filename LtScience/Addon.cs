@@ -19,7 +19,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using KSP.UI.Screens;
-using LtScience.CareerContracts;
+using LtScience.CareerContracts.StoryContracts;
 using LtScience.Modules.Skylab;
 using LtScience.Utilities;
 using LtScience.Utilities.Radiation;

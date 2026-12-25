@@ -22,7 +22,7 @@ using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
 
-namespace LtScience.CareerContracts;
+namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
 /// The area on the map in which the anomaly of a story contract is: a circle on the surface, with a stock waypoint in its center to navigate to.

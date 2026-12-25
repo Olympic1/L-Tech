@@ -18,7 +18,7 @@ using System.Collections.Generic;
 using System.Linq;
 using LtScience.Utilities;
 
-namespace LtScience.CareerContracts;
+namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
 /// One story, read from an LTECH_STORY node (see Resources/Stories.cfg): chapters that are contracts, one after the other

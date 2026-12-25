@@ -19,7 +19,7 @@ using KSP.Localization;
 using LtScience.Modules.Camera;
 using LtScience.Modules.Skylab;
 
-namespace LtScience.CareerContracts;
+namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
 /// One chapter of a story (see Resources/Stories.cfg). It never expires and has no deadline; cancelling only costs the advance,

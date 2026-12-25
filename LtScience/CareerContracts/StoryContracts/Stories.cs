@@ -21,7 +21,7 @@ using Contracts;
 using FinePrint.Utilities;
 using LtScience.Utilities;
 
-namespace LtScience.CareerContracts;
+namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
 /// The stories and which chapter is next. The progress is not saved apart: it follows from the completed contracts.

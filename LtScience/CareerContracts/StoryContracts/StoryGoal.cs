@@ -14,7 +14,7 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
-namespace LtScience.CareerContracts;
+namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
 /// What a chapter of a story asks for

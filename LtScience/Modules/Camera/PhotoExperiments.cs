@@ -32,13 +32,13 @@ namespace LtScience.Modules.Camera;
 internal class PhotoExperiments : MonoBehaviour
 {
     // Start of the experiment ids, and the definition they are copied from
-    internal const string BodyPrefix = "photo-body-";
+    private const string BodyPrefix = "photo-body-";
     private const string Template = "photo-body";
 
     // Node and value names of an experiment definition
-    private const string EXPERIMENT_DEFINITION = "EXPERIMENT_DEFINITION";
-    private const string ID = "id";
-    private const string TITLE = "title";
+    private const string DefinitionNode = "EXPERIMENT_DEFINITION";
+    private const string IdValue = "id";
+    private const string TitleValue = "title";
 
     /// <summary>
     /// The experiments are made only once per game session
@@ -74,7 +74,7 @@ internal class PhotoExperiments : MonoBehaviour
             return;
 
         _registered = true;
-        ConfigNode template = GameDatabase.Instance.GetConfigNodes(EXPERIMENT_DEFINITION).FirstOrDefault(n => n.GetValue(ID) == Template);
+        ConfigNode template = GameDatabase.Instance.GetConfigNodes(DefinitionNode).FirstOrDefault(n => n.GetValue(IdValue) == Template);
 
         if (template == null)
         {
@@ -99,8 +99,8 @@ internal class PhotoExperiments : MonoBehaviour
                 continue;
 
             ConfigNode node = template.CreateCopy();
-            node.SetValue(ID, id);
-            node.SetValue(TITLE, Localizer.Format("#autoLOC_LTech_Photo_Body_Title", body.displayName.LocalizeRemoveGender()));
+            node.SetValue(IdValue, id);
+            node.SetValue(TitleValue, Localizer.Format("#autoLOC_LTech_Photo_Body_Title", body.displayName.LocalizeRemoveGender()));
 
             ScienceExperiment exp = new();
             exp.Load(node);

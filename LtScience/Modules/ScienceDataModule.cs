@@ -31,17 +31,17 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <summary>
     /// Node of a stored result in the part module
     /// </summary>
-    protected const string SCIENCE_DATA = "ScienceData";
+    protected const string ScienceDataNode = "ScienceData";
 
     /// <summary>
     /// The results stored in the part
     /// </summary>
-    protected readonly List<ScienceData> _storedData = [];
+    protected readonly List<ScienceData> StoredData = [];
 
     /// <summary>
     /// The result dialog that is open, or null; the Skylab hides it while the game is paused
     /// </summary>
-    protected ExperimentsResultDialog _resultDialog;
+    protected ExperimentsResultDialog ResultDialog;
 
     #region What the modules fill in
 
@@ -84,7 +84,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <param name="data">The stored result</param>
     protected void ShowResult(ScienceData data)
     {
-        _resultDialog = ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab, ResultText(data));
+        ResultDialog = ScienceResults.Show(part, data, OnDiscardData, OnKeepData, OnTransmitData, OnSendToLab, ResultText(data));
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// </summary>
     public void ReviewData()
     {
-        foreach (ScienceData data in _storedData.ToArray())
+        foreach (ScienceData data in StoredData.ToArray())
             ShowResult(data);
     }
 
@@ -113,7 +113,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     {
         ModuleScienceContainer evaCont = FlightGlobals.ActiveVessel.FindPartModulesImplementing<ModuleScienceContainer>().FirstOrDefault();
 
-        if (evaCont != null && _storedData.Count > 0)
+        if (evaCont != null && StoredData.Count > 0)
             evaCont.StoreData([this], false);
     }
 
@@ -123,7 +123,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <param name="data">The stored result</param>
     private void OnDiscardData(ScienceData data)
     {
-        _resultDialog = null;
+        ResultDialog = null;
         DumpData(data);
     }
 
@@ -133,7 +133,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <param name="data">The stored result</param>
     private void OnKeepData(ScienceData data)
     {
-        _resultDialog = null;
+        ResultDialog = null;
     }
 
     /// <summary>
@@ -142,7 +142,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <param name="data">The stored result</param>
     private void OnTransmitData(ScienceData data)
     {
-        _resultDialog = null;
+        ResultDialog = null;
 
         if (CanTransmit(data) && ScienceResults.Transmit(vessel, data))
             DumpData(data);
@@ -154,7 +154,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <param name="data">The stored result</param>
     private void OnSendToLab(ScienceData data)
     {
-        _resultDialog = null;
+        ResultDialog = null;
 
         if (ScienceResults.SendToLab(this, vessel, data))
             DumpData(data);
@@ -170,7 +170,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <returns>The results</returns>
     public ScienceData[] GetData()
     {
-        return [.. _storedData];
+        return [.. StoredData];
     }
 
     /// <summary>
@@ -179,7 +179,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <returns>The number of results</returns>
     public int GetScienceCount()
     {
-        return _storedData.Count;
+        return StoredData.Count;
     }
 
     /// <summary>
@@ -200,7 +200,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
         if (data == null)
             return;
 
-        _storedData.Add(data);
+        StoredData.Add(data);
         StoredDataChanged(null);
     }
 
@@ -210,7 +210,7 @@ public abstract class ScienceDataModule : PartModule, IScienceDataContainer
     /// <param name="data">The stored result</param>
     public void DumpData(ScienceData data)
     {
-        _storedData.Remove(data);
+        StoredData.Remove(data);
         StoredDataChanged(data);
     }
 

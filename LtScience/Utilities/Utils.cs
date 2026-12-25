@@ -149,7 +149,7 @@ internal static class Utils
             return 0;
 
         // Only the flowing amounts: a tank with its flow off is not counted
-        part.GetConnectedResourceTotals(resource.id, out double amount, out double maxAmount);
+        part.GetConnectedResourceTotals(resource.id, out double amount, out double _);
 
         return amount + LockedAmount(part, resourceName);
     }

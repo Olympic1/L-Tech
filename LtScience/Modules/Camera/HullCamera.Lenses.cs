@@ -62,8 +62,8 @@ internal partial class HullCamera
 
         field.guiActive = field.guiActiveEditor = hasZoom && !longZoom;
 
-        foreach (string name in new[] { nameof(zoomLevel), nameof(focalText) })
-            Fields[name].guiActive = Fields[name].guiActiveEditor = hasZoom && longZoom;
+        foreach (string fieldName in new[] { nameof(zoomLevel), nameof(focalText) })
+            Fields[fieldName].guiActive = Fields[fieldName].guiActiveEditor = hasZoom && longZoom;
 
         if (!hasZoom)
             return;
@@ -269,7 +269,7 @@ internal partial class HullCamera
 
         UI_ChooseOption choose = (UI_ChooseOption)field.uiControlEditor;
         choose.options = [.. list];
-        choose.display = [.. list.Select(l => TryFocal(l, out double focal) ? Localizer.Format("#autoLOC_LTech_Hullcam_LensOption", l, FieldOfView(focal).ToString("0.#", CultureInfo.CurrentCulture)) : l)];
+        choose.display = [.. list.Select(l => TryFocal(l, out double lensFocal) ? Localizer.Format("#autoLOC_LTech_Hullcam_LensOption", l, FieldOfView(lensFocal).ToString("0.#", CultureInfo.CurrentCulture)) : l)];
         choose.onFieldChanged = OnLensChanged;
     }
 

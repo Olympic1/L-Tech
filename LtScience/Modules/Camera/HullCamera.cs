@@ -155,7 +155,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// </summary>
     [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Zoom", guiUnits = " mm", guiFormat = "0")]
     [UI_FloatRange(minValue = 28f, maxValue = 135f, stepIncrement = 1f, scene = UI_Scene.All)]
-    public float focal = 0f;
+    public float focal;
 
     /// <summary>
     /// Telescope: a zoom range too long for a slider in mm. The slider goes from 0 to 100 % in equal factors instead of equal steps
@@ -168,7 +168,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// </summary>
     [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = "#autoLOC_LTech_Hullcam_Zoom", guiUnits = " %", guiFormat = "0")]
     [UI_FloatRange(minValue = 0f, maxValue = 100f, stepIncrement = 1f, scene = UI_Scene.All)]
-    public float zoomLevel = 0f;
+    public float zoomLevel;
 
     /// <summary>
     /// Telescope: the line in the part menu with the focal length and the angle of view
@@ -245,10 +245,10 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     private const float FixedFoV = 60f;          // degrees, the view without lenses
 
     // Camera properties; static because only one camera can be looked through at a time
-    private static readonly List<HullCamera> _cameras = [];
+    private static readonly List<HullCamera> Cameras = [];
     private static HullCamera _currentCamera;
-    private readonly float cameraClip = 0.01f;   // near clip plane in m, so the part itself does not hide the view
-    private bool ltCamActive;
+    private const float CameraClip = 0.01f;   // near clip plane in m, so the part itself does not hide the view
+    private bool _ltCamActive;
 
     // FlightCamera properties, saved to restore the normal view afterward (only valid while _mainSaved)
     private static FlightCamera _cam;
@@ -266,7 +266,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <summary>
     /// Screenshot properties
     /// </summary>
-    private static string folder;
+    private static string _folder;
 
     /// <summary>
     /// What the picture shows, worked out when the screenshot is taken; turned into science after the shutter time
@@ -320,12 +320,12 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
 
     // Anomaly hint while looking through the camera: checked once a second, shown once per anomaly that comes into view
     private float _nextViewCheck;
+    private PQSSurfaceObject _anomalyShown;
 
     /// <summary>
     /// While looking through the camera its part menu is the only way to take a picture or go back: reopened when closed
     /// </summary>
     private float _nextMenuCheck;
-    private PQSSurfaceObject _anomalyShown;
 
     /// <summary>
     /// The vessel whose destroy event we listen to (a part can change vessel by docking or decoupling)
@@ -339,7 +339,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// </summary>
     private void Start()
     {
-        folder = KSPUtil.ApplicationRootPath + "Screenshots/LTech/";
+        _folder = KSPUtil.ApplicationRootPath + "Screenshots/LTech/";
     }
 
     #region Event Handlers
@@ -384,7 +384,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
             if (_timer > 0.1f && !_tookPic)
                 TakeScreenshot();
 
-            if (_timer > Settings.shuttertime)
+            if (_timer > Settings.Shuttertime)
             {
                 // Back to the normal view, unless another camera is being looked through (picture by action group)
                 if (_currentCamera == null || _currentCamera == this)
@@ -407,7 +407,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         UpdateHullcamBars();
         AimHullcam();
 
-        if (!ltCamActive || _currentCamera != this)
+        if (!_ltCamActive || _currentCamera != this)
             return;
 
         // The map covers the view: no viewfinder bars over it and no zoom; FixedUpdate shows the bars again afterward
@@ -450,12 +450,12 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
 
         if (part.State == PartStates.DEAD)
         {
-            if (ltCamActive)
+            if (_ltCamActive)
                 LeaveCamera();
 
             Events[nameof(ActivateCameraEvent)].guiActive = false;
             Events[nameof(TakePictureEvent)].guiActive = false;
-            ltCamActive = false;
+            _ltCamActive = false;
             CleanUp();
 
             return;
@@ -465,10 +465,10 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         if (GameSettings.CAMERA_RESET.GetKeyDown() || GameSettings.CAMERA_NEXT.GetKeyDown())
             LeaveCamera();
 
-        Events[nameof(ActivateCameraEvent)].guiName = ltCamActive ? Localizer.Format("#autoLOC_LTech_Hullcam_005") : Localizer.Format("#autoLOC_LTech_Hullcam_003");
-        Events[nameof(TakePictureEvent)].guiActive = ltCamActive;
+        Events[nameof(ActivateCameraEvent)].guiName = _ltCamActive ? Localizer.Format("#autoLOC_LTech_Hullcam_005") : Localizer.Format("#autoLOC_LTech_Hullcam_003");
+        Events[nameof(TakePictureEvent)].guiActive = _ltCamActive;
 
-        if (!ltCamActive)
+        if (!_ltCamActive)
             return;
 
         // The lens cover closed or the vessel came down into an atmosphere
@@ -497,7 +497,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         _cam.transform.localPosition = cameraPosition;
         AimCamera();
         _cam.SetFoV(CameraFoV);
-        UnityEngine.Camera.main.nearClipPlane = cameraClip;
+        UnityEngine.Camera.main.nearClipPlane = CameraClip;
 
         // Black bars beside the picture (square film, 3:2 digital), like a real viewfinder (not while a picture is taken)
         if (PictureAspect > 0f && !_takingPic)
@@ -520,8 +520,8 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
 
         if (state != StartState.None && state != StartState.Editor)
         {
-            if (!_cameras.Contains(this))
-                _cameras.Add(this);
+            if (!Cameras.Contains(this))
+                Cameras.Add(this);
 
             _registeredVessel = vessel;
             _registeredVessel.OnJustAboutToBeDestroyed += CleanUp;
@@ -553,8 +553,8 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <param name="node">The module node</param>
     public override void OnSave(ConfigNode node)
     {
-        foreach (ScienceData data in _storedData)
-            data.Save(node.AddNode(SCIENCE_DATA));
+        foreach (ScienceData data in StoredData)
+            data.Save(node.AddNode(ScienceDataNode));
     }
 
     /// <summary>
@@ -563,10 +563,10 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// <param name="node">The module node</param>
     public override void OnLoad(ConfigNode node)
     {
-        _storedData.Clear();
+        StoredData.Clear();
 
-        foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
-            _storedData.Add(new ScienceData(dataNode));
+        foreach (ConfigNode dataNode in node.GetNodes(ScienceDataNode))
+            StoredData.Add(new ScienceData(dataNode));
     }
 
     /// <summary>
@@ -574,8 +574,8 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     /// </summary>
     private void UpdateEvents()
     {
-        Events[nameof(ReviewDataEvent)].guiActive = _storedData.Count > 0;
-        Events[nameof(EvaCollect)].active = _storedData.Count > 0;
+        Events[nameof(ReviewDataEvent)].guiActive = StoredData.Count > 0;
+        Events[nameof(EvaCollect)].active = StoredData.Count > 0;
     }
 
     /// <summary>
@@ -589,7 +589,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
 
         if (_currentCamera != null)
         {
-            _cameras.Clear();
+            Cameras.Clear();
             _currentCamera = null;
         }
 
@@ -605,11 +605,11 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         if (_currentCamera == this)
             LeaveCamera();
 
-        if (_cameras.Contains(this))
+        if (Cameras.Contains(this))
         {
-            _cameras.Remove(this);
+            Cameras.Remove(this);
 
-            if (_cameras.Count < 1 && _mainSaved && !ltCamActive)
+            if (Cameras.Count < 1 && _mainSaved && !_ltCamActive)
             {
                 _currentCamera = null;
                 ToMainCamera();

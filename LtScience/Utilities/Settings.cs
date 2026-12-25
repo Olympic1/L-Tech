@@ -30,64 +30,64 @@ internal static class Settings
     #region Properties
 
     // Node and value names in Settings.cfg
-    private const string LT_SETTINGS = "LT_Settings";
-    private const string LT_WINDOWS = "LT_Windows";
-    private const string RESOLUTION = "Resolution";
-    private const string SHUTTERTIME = "Shuttertime";
-    private const string HIDE_UI = "HideUIOnScreenshot";
-    private const string SAVE_PICTURES = "SavePictures";
-    private const string EXIT_WARP = "ExitWarpWhenDone";
-    private const string ALARM = "AlarmForLongExperiments";
-    private const string DETAILED_LOGGING = "DetailedLogging";
+    private const string SettingsNode = "LT_Settings";
+    private const string WindowsNode = "LT_Windows";
+    private const string ResolutionValue = "Resolution";
+    private const string ShuttertimeValue = "Shuttertime";
+    private const string HideUiValue = "HideUIOnScreenshot";
+    private const string SavePicturesValue = "SavePictures";
+    private const string ExitWarpValue = "ExitWarpWhenDone";
+    private const string AlarmValue = "AlarmForLongExperiments";
+    private const string DetailedLoggingValue = "DetailedLogging";
 
     /// <summary>
     /// The settings were read; before that they are not saved
     /// </summary>
-    internal static bool loaded;
+    internal static bool Loaded;
 
     /// <summary>
     /// The whole settings file; null until it is read
     /// </summary>
-    private static ConfigNode settings;
+    private static ConfigNode _settings;
 
     // The folder and the file
-    private static readonly string settingsPath = $"{KSPUtil.ApplicationRootPath}GameData/LTech/PluginData";
-    private static readonly string settingsFile = $"{settingsPath}/Settings.cfg";
+    private static readonly string SettingsPath = $"{KSPUtil.ApplicationRootPath}GameData/LTech/PluginData";
+    private static readonly string SettingsFile = $"{SettingsPath}/Settings.cfg";
 
     // Screenshot size multiplier. The resolution is a whole multiple of the screen size (Unity's screenshot "superSize").
-    internal static float resolution = 1f;
-    internal const float minResolution = 1f;
-    internal const float maxResolution = 4f;
+    internal static float Resolution = 1f;
+    internal const float MinResolution = 1f;
+    internal const float MaxResolution = 4f;
 
     // Shutter time for the camera, in seconds. The camera takes a picture for this long, then the picture is processed and saved.
-    internal static float shuttertime = 0.2f;
-    internal const float minShuttertime = 0.2f;
-    internal const float maxShuttertime = 3f;
+    internal static float Shuttertime = 0.2f;
+    internal const float MinShuttertime = 0.2f;
+    internal const float MaxShuttertime = 3f;
 
     /// <summary>
     /// Hide the UI when taking a screenshot
     /// </summary>
-    internal static bool hideUiOnScreenshot = true;
+    internal static bool HideUiOnScreenshot = true;
 
     /// <summary>
     /// Save the pictures of the cameras as screenshots in Screenshots/LTech; the science does not need them
     /// </summary>
-    internal static bool savePictures = true;
+    internal static bool SavePictures = true;
 
     /// <summary>
     /// Stop time warp when a Skylab experiment is completed; also switched in the Skylab window
     /// </summary>
-    internal static bool exitWarpWhenDone = true;
+    internal static bool ExitWarpWhenDone = true;
 
     /// <summary>
     /// Put long Skylab experiments in the stock alarm clock; also switched in the Skylab window
     /// </summary>
-    internal static bool alarmForLongExperiments = false;
+    internal static bool AlarmForLongExperiments;
 
     /// <summary>
     /// Detailed logging (Log.Debug) also in Release builds, for bug reports; Debug builds always log it
     /// </summary>
-    internal static bool detailedLogging = false;
+    internal static bool DetailedLogging;
 
     #endregion
 
@@ -99,7 +99,7 @@ internal static class Settings
     /// <returns>The settings node of the file</returns>
     private static ConfigNode LoadSettingsFile()
     {
-        return settings ??= ConfigNode.Load(settingsFile) ?? new ConfigNode();
+        return _settings ??= ConfigNode.Load(SettingsFile) ?? new ConfigNode();
     }
 
     /// <summary>
@@ -107,39 +107,39 @@ internal static class Settings
     /// </summary>
     internal static void LoadSettings()
     {
-        if (settings == null)
+        if (_settings == null)
             LoadSettingsFile();
 
-        if (settings != null)
+        if (_settings != null)
         {
-            ConfigNode settingsNode = settings.HasNode(LT_SETTINGS) ? settings.GetNode(LT_SETTINGS) : settings.AddNode(LT_SETTINGS);
+            ConfigNode settingsNode = _settings.HasNode(SettingsNode) ? _settings.GetNode(SettingsNode) : _settings.AddNode(SettingsNode);
 
-            if (settingsNode.HasValue(RESOLUTION) && float.TryParse(settingsNode.GetValue(RESOLUTION), NumberStyles.Float, CultureInfo.InvariantCulture, out float res))
-                resolution = res;
+            if (settingsNode.HasValue(ResolutionValue) && float.TryParse(settingsNode.GetValue(ResolutionValue), NumberStyles.Float, CultureInfo.InvariantCulture, out float res))
+                Resolution = res;
 
-            if (settingsNode.HasValue(SHUTTERTIME) && float.TryParse(settingsNode.GetValue(SHUTTERTIME), NumberStyles.Float, CultureInfo.InvariantCulture, out float shutter))
-                shuttertime = shutter;
+            if (settingsNode.HasValue(ShuttertimeValue) && float.TryParse(settingsNode.GetValue(ShuttertimeValue), NumberStyles.Float, CultureInfo.InvariantCulture, out float shutter))
+                Shuttertime = shutter;
 
             // Older versions allowed 0.5x and fractions; keep the values within the current range
-            resolution = Mathf.Clamp(Mathf.Round(resolution), minResolution, maxResolution);
-            shuttertime = Mathf.Clamp(shuttertime, minShuttertime, maxShuttertime);
+            Resolution = Mathf.Clamp(Mathf.Round(Resolution), MinResolution, MaxResolution);
+            Shuttertime = Mathf.Clamp(Shuttertime, MinShuttertime, MaxShuttertime);
 
-            if (settingsNode.HasValue(HIDE_UI) && bool.TryParse(settingsNode.GetValue(HIDE_UI), out bool hideUi))
-                hideUiOnScreenshot = hideUi;
+            if (settingsNode.HasValue(HideUiValue) && bool.TryParse(settingsNode.GetValue(HideUiValue), out bool hideUi))
+                HideUiOnScreenshot = hideUi;
 
-            if (settingsNode.HasValue(SAVE_PICTURES) && bool.TryParse(settingsNode.GetValue(SAVE_PICTURES), out bool save))
-                savePictures = save;
+            if (settingsNode.HasValue(SavePicturesValue) && bool.TryParse(settingsNode.GetValue(SavePicturesValue), out bool save))
+                SavePictures = save;
 
-            if (settingsNode.HasValue(EXIT_WARP) && bool.TryParse(settingsNode.GetValue(EXIT_WARP), out bool exitWarp))
-                exitWarpWhenDone = exitWarp;
+            if (settingsNode.HasValue(ExitWarpValue) && bool.TryParse(settingsNode.GetValue(ExitWarpValue), out bool exitWarp))
+                ExitWarpWhenDone = exitWarp;
 
-            if (settingsNode.HasValue(ALARM) && bool.TryParse(settingsNode.GetValue(ALARM), out bool alarm))
-                alarmForLongExperiments = alarm;
+            if (settingsNode.HasValue(AlarmValue) && bool.TryParse(settingsNode.GetValue(AlarmValue), out bool alarm))
+                AlarmForLongExperiments = alarm;
 
-            if (settingsNode.HasValue(DETAILED_LOGGING) && bool.TryParse(settingsNode.GetValue(DETAILED_LOGGING), out bool detailed))
-                detailedLogging = detailed;
+            if (settingsNode.HasValue(DetailedLoggingValue) && bool.TryParse(settingsNode.GetValue(DetailedLoggingValue), out bool detailed))
+                DetailedLogging = detailed;
 
-            loaded = true;
+            Loaded = true;
         }
     }
 
@@ -148,27 +148,27 @@ internal static class Settings
     /// </summary>
     internal static void SaveSettings()
     {
-        if (loaded && (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight))
+        if (Loaded && (HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedSceneIsFlight))
         {
-            settings ??= LoadSettingsFile();
+            _settings ??= LoadSettingsFile();
 
             // Window positions were saved by older versions; the stock dialog opens centered
-            settings.RemoveNode(LT_WINDOWS);
-            ConfigNode settingsNode = settings.HasNode(LT_SETTINGS) ? settings.GetNode(LT_SETTINGS) : settings.AddNode(LT_SETTINGS);
+            _settings.RemoveNode(WindowsNode);
+            ConfigNode settingsNode = _settings.HasNode(SettingsNode) ? _settings.GetNode(SettingsNode) : _settings.AddNode(SettingsNode);
 
-            WriteValue(settingsNode, RESOLUTION, resolution.ToString("0", CultureInfo.InvariantCulture));
-            WriteValue(settingsNode, SHUTTERTIME, shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
+            WriteValue(settingsNode, ResolutionValue, Resolution.ToString("0", CultureInfo.InvariantCulture));
+            WriteValue(settingsNode, ShuttertimeValue, Shuttertime.ToString("0.#", CultureInfo.InvariantCulture));
 
-            WriteValue(settingsNode, HIDE_UI, hideUiOnScreenshot);
-            WriteValue(settingsNode, SAVE_PICTURES, savePictures);
-            WriteValue(settingsNode, EXIT_WARP, exitWarpWhenDone);
-            WriteValue(settingsNode, ALARM, alarmForLongExperiments);
-            WriteValue(settingsNode, DETAILED_LOGGING, detailedLogging);
+            WriteValue(settingsNode, HideUiValue, HideUiOnScreenshot);
+            WriteValue(settingsNode, SavePicturesValue, SavePictures);
+            WriteValue(settingsNode, ExitWarpValue, ExitWarpWhenDone);
+            WriteValue(settingsNode, AlarmValue, AlarmForLongExperiments);
+            WriteValue(settingsNode, DetailedLoggingValue, DetailedLogging);
 
-            if (!Directory.Exists(settingsPath))
-                Directory.CreateDirectory(settingsPath);
+            if (!Directory.Exists(SettingsPath))
+                Directory.CreateDirectory(SettingsPath);
 
-            settings.Save(settingsFile);
+            _settings.Save(SettingsFile);
         }
     }
 
@@ -186,13 +186,13 @@ internal static class Settings
     /// </summary>
     internal static void TakeSnapshot()
     {
-        _snapResolution = resolution;
-        _snapShuttertime = shuttertime;
-        _snapHideUi = hideUiOnScreenshot;
-        _snapSavePictures = savePictures;
-        _snapExitWarp = exitWarpWhenDone;
-        _snapAlarm = alarmForLongExperiments;
-        _snapDetailedLogging = detailedLogging;
+        _snapResolution = Resolution;
+        _snapShuttertime = Shuttertime;
+        _snapHideUi = HideUiOnScreenshot;
+        _snapSavePictures = SavePictures;
+        _snapExitWarp = ExitWarpWhenDone;
+        _snapAlarm = AlarmForLongExperiments;
+        _snapDetailedLogging = DetailedLogging;
     }
 
     /// <summary>
@@ -200,13 +200,13 @@ internal static class Settings
     /// </summary>
     internal static void RestoreSnapshot()
     {
-        resolution = _snapResolution;
-        shuttertime = _snapShuttertime;
-        hideUiOnScreenshot = _snapHideUi;
-        savePictures = _snapSavePictures;
-        exitWarpWhenDone = _snapExitWarp;
-        alarmForLongExperiments = _snapAlarm;
-        detailedLogging = _snapDetailedLogging;
+        Resolution = _snapResolution;
+        Shuttertime = _snapShuttertime;
+        HideUiOnScreenshot = _snapHideUi;
+        SavePictures = _snapSavePictures;
+        ExitWarpWhenDone = _snapExitWarp;
+        AlarmForLongExperiments = _snapAlarm;
+        DetailedLogging = _snapDetailedLogging;
     }
 
     /// <summary>
@@ -215,7 +215,7 @@ internal static class Settings
     /// <param name="value">True to stop time warp</param>
     internal static void SetExitWarpWhenDone(bool value)
     {
-        exitWarpWhenDone = value;
+        ExitWarpWhenDone = value;
         _snapExitWarp = value;
         SaveSettings();
     }
@@ -226,7 +226,7 @@ internal static class Settings
     /// <param name="value">True to add alarms</param>
     internal static void SetAlarmForLongExperiments(bool value)
     {
-        alarmForLongExperiments = value;
+        AlarmForLongExperiments = value;
         _snapAlarm = value;
         SaveSettings();
     }
@@ -236,13 +236,13 @@ internal static class Settings
     /// </summary>
     internal static void ResetSettings()
     {
-        resolution = 1f;
-        shuttertime = 0.2f;
-        hideUiOnScreenshot = true;
-        savePictures = true;
-        exitWarpWhenDone = true;
-        alarmForLongExperiments = false;
-        detailedLogging = false;
+        Resolution = 1f;
+        Shuttertime = 0.2f;
+        HideUiOnScreenshot = true;
+        SavePictures = true;
+        ExitWarpWhenDone = true;
+        AlarmForLongExperiments = false;
+        DetailedLogging = false;
     }
 
     /// <summary>

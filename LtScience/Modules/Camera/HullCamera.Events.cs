@@ -87,10 +87,10 @@ internal partial class HullCamera
     /// <param name="kerbal">The science container of the Kerbal, or null</param>
     private void GiveToKerbal(ModuleScienceContainer kerbal)
     {
-        if (kerbal == null || _storedData.Count == 0)
+        if (kerbal == null || StoredData.Count == 0)
             return;
 
-        foreach (ScienceData data in _storedData.ToList())
+        foreach (ScienceData data in StoredData.ToList())
         {
             ScienceData held = kerbal.GetData().FirstOrDefault(d => d.subjectID == data.subjectID);
 
@@ -111,7 +111,7 @@ internal partial class HullCamera
         }
 
         // StoreData calls our DumpData for each picture it takes; what it refuses stays here
-        if (_storedData.Count > 0)
+        if (StoredData.Count > 0)
             kerbal.StoreData([this], false);
     }
 

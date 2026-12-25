@@ -27,48 +27,48 @@ internal class ActiveExperiment
     /// <summary>
     /// The experiment id
     /// </summary>
-    internal string activeExpid;
+    internal readonly string ActiveExpId;
 
     /// <summary>
     /// The biome it was started in
     /// </summary>
-    internal string biomeSit;
+    internal readonly string BiomeSit;
 
     /// <summary>
     /// The internal name of the body it was started at
     /// </summary>
-    internal string bodyName;
+    internal readonly string BodyName;
 
     /// <summary>
     /// The situation it was started in
     /// </summary>
-    internal ExperimentSituations expSit;
+    internal readonly ExperimentSituations ExpSit;
 
     /// <summary>
     /// Why it does not progress (shown in the Skylab window and part menu), or null while it runs.
     /// Like the fields below only used in a loaded Skylab and not saved; the progress is in ExpStatus.
     /// </summary>
-    internal string pauseReason;
+    internal string PauseReason;
 
     /// <summary>
     /// The resource it waits for (its own or ElectricCharge), or null; the messages are shown once per pause
     /// </summary>
-    internal string starvedResource;
+    internal string StarvedResource;
 
     /// <summary>
     /// The "situation changed" message was shown; once per pause
     /// </summary>
-    internal bool pausedMsgShown;
+    internal bool PausedMsgShown;
 
     /// <summary>
     /// Universal time of its last update
     /// </summary>
-    internal double lastUpdateTime;
+    internal double LastUpdateTime;
 
     /// <summary>
     /// Loaded with the vessel: its first update catches up the time it was away
     /// </summary>
-    internal bool catchingUp;
+    internal bool CatchingUp;
 
     /// <summary>
     /// A running experiment, started at this body, in this situation and biome
@@ -79,16 +79,16 @@ internal class ActiveExperiment
     /// <param name="biomeSit">The biome</param>
     internal ActiveExperiment(string expId, string bodyName, ExperimentSituations sit, string biomeSit)
     {
-        activeExpid = expId;
-        this.bodyName = bodyName;
-        expSit = sit;
-        this.biomeSit = biomeSit;
+        ActiveExpId = expId;
+        this.BodyName = bodyName;
+        ExpSit = sit;
+        this.BiomeSit = biomeSit;
     }
 
     /// <summary>
     /// Identifies this experiment and where it runs (see KeyUnpacked); null when it cannot run there
     /// </summary>
-    public string Key => KeyUnpacked(activeExpid);
+    public string Key => KeyUnpacked(ActiveExpId);
 
     /// <summary>
     /// Share of the science value a transmission gives: the experiment's own, else the stock default
@@ -97,7 +97,7 @@ internal class ActiveExperiment
     /// <returns>The share, 0 to 1</returns>
     internal static float XmitDataScalar(string expId)
     {
-        return experiments.TryGetValue(expId, out Experiment e) && e.xmitDataScalar > 0 ? e.xmitDataScalar : 0.5f;
+        return Experiments.TryGetValue(expId, out Experiment e) && e.XmitDataScalar > 0 ? e.XmitDataScalar : 0.5f;
     }
 
     /// <summary>
@@ -110,22 +110,22 @@ internal class ActiveExperiment
     {
         InitExperiments();
 
-        if (!experiments.TryGetValue(expId, out Experiment e))
+        if (!Experiments.TryGetValue(expId, out Experiment e))
             return null;
 
         string sit = "";
 
-        if (e.situationMask > 0)
+        if (e.SituationMask > 0)
         {
-            if ((e.situationMask & (uint)expSit) == 0)
+            if ((e.SituationMask & (uint)ExpSit) == 0)
                 return null;
 
-            sit = expSit.ToString();
+            sit = ExpSit.ToString();
         }
 
-        string biome = IsBiomeRelevant(expId, expSit) ? biomeSit ?? "" : "";
+        string biome = IsBiomeRelevant(expId, ExpSit) ? BiomeSit ?? "" : "";
 
-        return expId + ":" + bodyName + ":" + sit + ":" + biome;
+        return expId + ":" + BodyName + ":" + sit + ":" + biome;
     }
 
     /// <summary>
@@ -154,7 +154,7 @@ internal class ActiveExperiment
 
         InitExperiments();
 
-        if (!experiments.TryGetValue(expId, out Experiment e) || (e.situationMask > 0 && (e.situationMask & (uint)current) == 0))
+        if (!Experiments.TryGetValue(expId, out Experiment e) || (e.SituationMask > 0 && (e.SituationMask & (uint)current) == 0))
             return current;
 
         return started;
@@ -168,6 +168,6 @@ internal class ActiveExperiment
     /// <returns>True when each biome has its own result</returns>
     internal static bool IsBiomeRelevant(string expId, ExperimentSituations sit)
     {
-        return experiments.TryGetValue(expId, out Experiment e) && (e.biomeMask & (uint)sit) != 0;
+        return Experiments.TryGetValue(expId, out Experiment e) && (e.BiomeMask & (uint)sit) != 0;
     }
 }

@@ -111,7 +111,7 @@ internal partial class HullCamera
             RemoveOtherFilms();
 
         // A film is always loaded full: no slider in the editor (also for crafts saved before this)
-        if (part.Resources[film] is PartResource loaded)
+        if (part.Resources[film] is { } loaded)
             loaded.isTweakable = false;
 
         Events[nameof(ChangeFilmEvent)].active = usesFilm && !string.IsNullOrEmpty(magazines);
@@ -222,11 +222,11 @@ internal partial class HullCamera
             return;
 
         // The pictures first: if the Kerbal can't take them all, the old film stays in the camera
-        if (_storedData.Count > 0)
+        if (StoredData.Count > 0)
         {
             GiveToKerbal(inventory.vessel.FindPartModuleImplementing<ModuleScienceContainer>());
 
-            if (_storedData.Count > 0)
+            if (StoredData.Count > 0)
             {
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_PicturesStay"));
                 return;

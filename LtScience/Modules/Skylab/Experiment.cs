@@ -25,91 +25,91 @@ namespace LtScience.Modules.Skylab;
 public class Experiment
 {
     // Node and value names of the experiment definitions (Resources/ScienceDefs.cfg)
-    internal const string EXPERIMENT_DEFINITION = "EXPERIMENT_DEFINITION";
-    internal const string LTECH = "LTECH";
-    private const string ID = "id";
-    private const string BIOME_MASK = "biomeMask";
-    private const string SITUATION_MASK = "situationMask";
-    private const string GROUP = "group";
-    private const string LABEL = "label";
-    private const string TOOLTIP = "tooltip";
-    private const string RESOURCE_USED = "resourceUsed";
-    private const string RESOURCE_AMT_REQUIRED = "resourceAmtRequired";
-    private const string XMIT_DATA_SCALAR = "xmitDataScalar";
-    private const string RESOURCE_USAGE_RATE = "resourceUsageRate";
-    private const string EC_REQUIRED = "ecRequired";
-    private const string RADIATION_DOSE = "radiationDose";
-    private const string PARALLEL = "parallel";
+    internal const string DefinitionNode = "EXPERIMENT_DEFINITION";
+    internal const string LTechNode = "LTECH";
+    private const string IdValue = "id";
+    private const string BiomeMaskValue = "biomeMask";
+    private const string SituationMaskValue = "situationMask";
+    private const string GroupValue = "group";
+    private const string LabelValue = "label";
+    private const string TooltipValue = "tooltip";
+    private const string ResourceUsedValue = "resourceUsed";
+    private const string ResourceAmtRequiredValue = "resourceAmtRequired";
+    private const string XmitDataScalarValue = "xmitDataScalar";
+    private const string ResourceUsageRateValue = "resourceUsageRate";
+    private const string EcRequiredValue = "ecRequired";
+    private const string RadiationDoseValue = "radiationDose";
+    private const string ParallelValue = "parallel";
 
     /// <summary>
     /// The situations in which each biome has its own result (a mask of ExperimentSituations)
     /// </summary>
-    internal uint biomeMask;
+    internal uint BiomeMask;
 
     /// <summary>
     /// ElectricCharge used next to the resource over the whole experiment, in step with the progress (0: none)
     /// </summary>
-    internal double ecRequired;
+    internal double EcRequired;
 
     /// <summary>
     /// The experiment adds up the radiation dose at the vessel while it runs (microbe cultures); the total sets the result text
     /// </summary>
-    internal bool radiationDose;
+    internal bool RadiationDose;
 
     /// <summary>
     /// Theme the Skylab window lists it under (a localized heading; empty: at the end)
     /// </summary>
-    internal string group = "";
+    internal string Group = "";
 
     /// <summary>
     /// Runs next to another experiment (the long stay): it follows the crew, the lab stays free
     /// </summary>
-    internal bool parallel;
+    internal bool Parallel;
 
     /// <summary>
     /// The localized name on its button
     /// </summary>
-    internal string label = "";
+    internal string Label = "";
 
     /// <summary>
     /// The experiment id
     /// </summary>
-    internal string name;
+    internal readonly string Name;
 
     /// <summary>
     /// The resource it uses
     /// </summary>
-    internal string neededResourceName = "";
+    internal string NeededResourceName = "";
 
     /// <summary>
     /// The amount of the resource the whole experiment uses
     /// </summary>
-    internal double resourceAmtRequired;
+    internal double ResourceAmtRequired;
 
     /// <summary>
     /// The amount used per physics frame of 0.02 s at normal speed
     /// </summary>
-    internal double resourceUsageRate;
+    internal double ResourceUsageRate;
 
     /// <summary>
     /// The situations it can run in (a mask of ExperimentSituations)
     /// </summary>
-    internal uint situationMask;
+    internal uint SituationMask;
 
     /// <summary>
     /// The localized tooltip of its button
     /// </summary>
-    internal string tooltip = "";
+    internal string Tooltip = "";
 
     /// <summary>
     /// Share of the science value a transmission gives, 0 to 1 (0: the stock default)
     /// </summary>
-    internal float xmitDataScalar;
+    internal float XmitDataScalar;
 
     /// <summary>
     /// Seconds the experiment takes at normal speed; the usage rate is per physics frame of 0.02 s
     /// </summary>
-    internal double Duration => resourceUsageRate > 0 ? resourceAmtRequired / resourceUsageRate * 0.02 : 0;
+    internal double Duration => ResourceUsageRate > 0 ? ResourceAmtRequired / ResourceUsageRate * 0.02 : 0;
 
     /// <summary>
     /// An experiment with only its id; Load fills in the rest
@@ -117,7 +117,7 @@ public class Experiment
     /// <param name="id">The experiment id</param>
     private Experiment(string id)
     {
-        name = id;
+        Name = id;
     }
 
     /// <summary>
@@ -128,29 +128,29 @@ public class Experiment
     internal static Experiment Load(ConfigNode definition)
     {
         string id = "";
-        definition.TryGetValue(ID, ref id);
+        definition.TryGetValue(IdValue, ref id);
 
         Experiment experiment = new(id);
-        definition.TryGetValue(BIOME_MASK, ref experiment.biomeMask);
-        definition.TryGetValue(SITUATION_MASK, ref experiment.situationMask);
+        definition.TryGetValue(BiomeMaskValue, ref experiment.BiomeMask);
+        definition.TryGetValue(SituationMaskValue, ref experiment.SituationMask);
 
-        ConfigNode node = definition.GetNode(LTECH);
+        ConfigNode node = definition.GetNode(LTechNode);
 
-        node.TryGetValue(GROUP, ref experiment.group);
-        node.TryGetValue(LABEL, ref experiment.label);
-        node.TryGetValue(TOOLTIP, ref experiment.tooltip);
-        node.TryGetValue(RESOURCE_USED, ref experiment.neededResourceName);
-        node.TryGetValue(RESOURCE_AMT_REQUIRED, ref experiment.resourceAmtRequired);
-        node.TryGetValue(XMIT_DATA_SCALAR, ref experiment.xmitDataScalar);
-        node.TryGetValue(RESOURCE_USAGE_RATE, ref experiment.resourceUsageRate);
-        node.TryGetValue(EC_REQUIRED, ref experiment.ecRequired);
-        node.TryGetValue(RADIATION_DOSE, ref experiment.radiationDose);
-        node.TryGetValue(PARALLEL, ref experiment.parallel);
+        node.TryGetValue(GroupValue, ref experiment.Group);
+        node.TryGetValue(LabelValue, ref experiment.Label);
+        node.TryGetValue(TooltipValue, ref experiment.Tooltip);
+        node.TryGetValue(ResourceUsedValue, ref experiment.NeededResourceName);
+        node.TryGetValue(ResourceAmtRequiredValue, ref experiment.ResourceAmtRequired);
+        node.TryGetValue(XmitDataScalarValue, ref experiment.XmitDataScalar);
+        node.TryGetValue(ResourceUsageRateValue, ref experiment.ResourceUsageRate);
+        node.TryGetValue(EcRequiredValue, ref experiment.EcRequired);
+        node.TryGetValue(RadiationDoseValue, ref experiment.RadiationDose);
+        node.TryGetValue(ParallelValue, ref experiment.Parallel);
 
         // The cfg holds localization keys; KSP does not translate custom nodes by itself
-        experiment.group = Localizer.Format(experiment.group);
-        experiment.label = Localizer.Format(experiment.label);
-        experiment.tooltip = Localizer.Format(experiment.tooltip);
+        experiment.Group = Localizer.Format(experiment.Group);
+        experiment.Label = Localizer.Format(experiment.Label);
+        experiment.Tooltip = Localizer.Format(experiment.Tooltip);
 
         return experiment;
     }

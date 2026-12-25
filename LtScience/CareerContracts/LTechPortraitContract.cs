@@ -118,7 +118,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
     /// <returns>True when the player has</returns>
     private static bool HasVisited(CelestialBody body)
     {
-        return body.isHomeWorld || ProgressUtilities.GetAnyBodyProgress(body, MannedStatus.ANY);
+        return body.isHomeWorld || ProgressUtilities.GetAnyBodyProgress(body);
     }
 
     /// <summary>

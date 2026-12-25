@@ -123,7 +123,7 @@ internal static class ContractTools
     /// <returns>True when it has, with or without crew</returns>
     internal static bool HasOrbited(CelestialBody body)
     {
-        return ProgressUtilities.GetBodyProgress(ProgressType.ORBIT, body, MannedStatus.ANY);
+        return ProgressUtilities.GetBodyProgress(ProgressType.ORBIT, body);
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ internal static class ContractTools
     /// <returns>True when it has, with or without crew</returns>
     internal static bool HasLanded(CelestialBody body)
     {
-        return ProgressUtilities.GetBodyProgress(ProgressType.LANDING, body, MannedStatus.ANY) || ProgressUtilities.GetBodyProgress(ProgressType.SPLASHDOWN, body, MannedStatus.ANY);
+        return ProgressUtilities.GetBodyProgress(ProgressType.LANDING, body) || ProgressUtilities.GetBodyProgress(ProgressType.SPLASHDOWN, body);
     }
 
     /// <summary>

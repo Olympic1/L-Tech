@@ -107,7 +107,7 @@ public partial class RadioExperiment
         _biome = biome ?? string.Empty;
         _progress = 0;
         _duration = duration;
-        _lastUT = Planetarium.GetUniversalTime();
+        _lastUt = Planetarium.GetUniversalTime();
 
         Message(Localizer.Format("#autoLOC_LTech_Radio_Started", sourceName, Utils.FormatDuration(duration), (ecPerSecond * duration).ToString("0", CultureInfo.CurrentCulture)));
     }
@@ -299,7 +299,7 @@ public partial class RadioExperiment
             subject.title = Localizer.Format(titleKey, exp.experimentTitle, body.displayName);
 
         ScienceData data = new(exp.baseValue * exp.dataScale * dataFactor, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
-        _storedData.Add(data);
+        StoredData.Add(data);
 
         Message(Localizer.Format("#autoLOC_238419", part.partInfo.title, data.dataAmount.ToString("0.#", CultureInfo.CurrentCulture), subject.title));
         ShowResult(data);

@@ -28,9 +28,9 @@ namespace LtScience;
 internal class InstallChecker : MonoBehaviour
 {
     // The name in the messages, and the folder of the DLL inside GameData
-    private const string MODNAME = "L-Tech";
-    private const string FOLDERNAME = "LTech";
-    private const string EXPECTEDPATH = FOLDERNAME + "/Plugins";
+    private const string ModName = "L-Tech";
+    private const string FolderName = "LTech";
+    private const string ExpectedPath = FolderName + "/Plugins";
 
     /// <summary>
     /// Warns when this DLL is loaded from another folder than GameData/LTech/Plugins (a wrong or double install).
@@ -39,7 +39,7 @@ internal class InstallChecker : MonoBehaviour
     {
         // This DLL anywhere else than the expected folder; also catches duplicate copies, since only one can be in the right place
         string dllName = Assembly.GetExecutingAssembly().GetName().Name;
-        List<AssemblyLoader.LoadedAssembly> badAssemblies = [.. AssemblyLoader.loadedAssemblies.Where(a => a.assembly.GetName().Name == dllName && a.url != EXPECTEDPATH)];
+        List<AssemblyLoader.LoadedAssembly> badAssemblies = [.. AssemblyLoader.loadedAssemblies.Where(a => a.assembly.GetName().Name == dllName && a.url != ExpectedPath)];
 
         if (badAssemblies.Count == 0)
             return;
@@ -48,8 +48,8 @@ internal class InstallChecker : MonoBehaviour
         Uri root = new(Path.GetFullPath(KSPUtil.ApplicationRootPath));
         string badPaths = string.Join("\n", badAssemblies.Select(a => Uri.UnescapeDataString(root.MakeRelativeUri(new Uri(a.path)).ToString()).Replace('/', Path.DirectorySeparatorChar)));
 
-        string title = Localizer.Format("#autoLOC_LTech_Install_001", MODNAME);
-        string message = Localizer.Format("#autoLOC_LTech_Install_002", MODNAME, FOLDERNAME, badPaths);
+        string title = Localizer.Format("#autoLOC_LTech_Install_001", ModName);
+        string message = Localizer.Format("#autoLOC_LTech_Install_002", ModName, FolderName, badPaths);
 
         PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), "LTechInstallChecker", title, message, Localizer.Format("#autoLOC_LTech_Install_003"), false, HighLogic.UISkin);
         Log.Error(title + ": " + message);

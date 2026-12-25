@@ -1,4 +1,3 @@
-using System.Globalization;
 /*
  * L-Tech Scientific Industries Continued
  * Copyright © 2015-2026, Arne Peirs (Olympic1)
@@ -16,6 +15,7 @@ using System.Globalization;
  */
 
 using System.Collections;
+using System.Globalization;
 using KSP.Localization;
 using LtScience.Utilities;
 using UnityEngine;
@@ -106,10 +106,7 @@ public class SkylabCore : PartModule
             return;
         }
 
-        if (Utils.CheckBoring(vessel))
-            status = Localizer.Format("#autoLOC_LTech_LabCore_003");
-        else
-            status = Localizer.Format("#autoLOC_LTech_LabCore_005");
+        status = Localizer.Format(Utils.CheckBoring(vessel) ? "#autoLOC_LTech_LabCore_003" : "#autoLOC_LTech_LabCore_005");
     }
 
     /// <summary>

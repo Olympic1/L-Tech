@@ -26,79 +26,79 @@ namespace LtScience.Modules.Skylab;
 internal class ExpStatus
 {
     // Name of the status node, and of the values in it
-    internal const string EXPERIMENT_STATUS = "ExpStatus";
-    private const string EXP_ID = "expId";
-    private const string KEY = "key";
-    private const string BODY_NAME = "bodyName";
-    private const string VESSEL_SIT = "vesselSit";
-    private const string BIOME = "biome";
-    private const string PROCESSED_RESOURCE = "processedResource";
-    private const string REQ_RESOURCE = "reqResource";
-    private const string REQ_AMOUNT = "reqAmount";
-    private const string ACTIVE = "active";
-    private const string LAST_TIME_UPDATED = "lastTimeUpdated";
-    private const string DOSE = "dose";
-    private const string ALARM_ID = "alarmId";
+    internal const string StatusNode = "ExpStatus";
+    private const string ExpIdValue = "expId";
+    private const string KeyValue = "key";
+    private const string BodyNameValue = "bodyName";
+    private const string VesselSitValue = "vesselSit";
+    private const string BiomeValue = "biome";
+    private const string ProcessedResourceValue = "processedResource";
+    private const string ReqResourceValue = "reqResource";
+    private const string ReqAmountValue = "reqAmount";
+    private const string ActiveValue = "active";
+    private const string LastTimeUpdatedValue = "lastTimeUpdated";
+    private const string DoseValue = "dose";
+    private const string AlarmIdValue = "alarmId";
 
     /// <summary>
     /// The experiment runs (it can be paused)
     /// </summary>
-    internal bool active;
+    internal bool Active;
 
     /// <summary>
     /// Its alarm in the stock alarm clock (see SkylabAlarm), or 0 without one
     /// </summary>
-    internal uint alarmId;
+    internal uint AlarmId;
 
     /// <summary>
     /// The biome it was started in
     /// </summary>
-    internal string biome;
+    internal string Biome;
 
     /// <summary>
     /// The internal name of the body it was started at
     /// </summary>
-    internal string bodyName;
+    internal string BodyName;
 
     /// <summary>
-    /// Radiation received so far in rad, for experiments that add it up (see Experiment.radiationDose)
+    /// Radiation received so far in rad, for experiments that add it up (see Experiment.RadiationDose)
     /// </summary>
-    internal double dose;
+    internal double Dose;
 
     /// <summary>
     /// The experiment id
     /// </summary>
-    internal string expId;
+    internal string ExpId;
 
     /// <summary>
     /// Identifies the experiment and where it runs (see ActiveExperiment.Key)
     /// </summary>
-    internal string key;
+    internal string Key;
 
     /// <summary>
     /// Universal time of the last update, in flight or in the background
     /// </summary>
-    internal double lastTimeUpdated;
+    internal double LastTimeUpdated;
 
     /// <summary>
     /// The amount of its resource used so far: this is the progress
     /// </summary>
-    internal double processedResource;
+    internal double ProcessedResource;
 
     /// <summary>
     /// The amount of its resource it needs
     /// </summary>
-    internal double reqAmount;
+    internal double ReqAmount;
 
     /// <summary>
     /// The resource it uses
     /// </summary>
-    internal string reqResource;
+    internal string ReqResource;
 
     /// <summary>
     /// The situation it was started in
     /// </summary>
-    internal ExperimentSituations vesselSit;
+    internal ExperimentSituations VesselSit;
 
     /// <summary>
     /// The progress of a new experiment: nothing used yet
@@ -112,16 +112,16 @@ internal class ExpStatus
     /// <param name="reqAmount">The amount it needs</param>
     public ExpStatus(string expId, string key, string bodyName, ExperimentSituations vesselSit, string biome, string reqResource, double reqAmount)
     {
-        this.expId = expId;
-        this.key = key;
-        this.bodyName = bodyName;
-        this.vesselSit = vesselSit;
-        processedResource = 0;
-        this.biome = biome;
-        this.reqResource = reqResource;
-        this.reqAmount = reqAmount;
-        active = false;
-        lastTimeUpdated = 0;
+        this.ExpId = expId;
+        this.Key = key;
+        this.BodyName = bodyName;
+        this.VesselSit = vesselSit;
+        ProcessedResource = 0;
+        this.Biome = biome;
+        this.ReqResource = reqResource;
+        this.ReqAmount = reqAmount;
+        Active = false;
+        LastTimeUpdated = 0;
     }
 
     /// <summary>
@@ -129,16 +129,14 @@ internal class ExpStatus
     /// </summary>
     private ExpStatus()
     {
-        expId = "";
-        key = "";
-        bodyName = "";
-        reqResource = "";
-        biome = "";
-        processedResource = 0;
-        active = false;
+        ExpId = "";
+        Key = "";
+        BodyName = "";
+        ReqResource = "";
+        Biome = "";
+        ProcessedResource = 0;
+        Active = false;
     }
-
-    public string Key => key;
 
     /// <summary>
     /// Reads a saved status.
@@ -152,26 +150,26 @@ internal class ExpStatus
         InitExperiments();
         ExpStatus expStatus = new();
 
-        node.TryGetValue(EXP_ID, ref expStatus.expId);
-        node.TryGetValue(KEY, ref expStatus.key);
-        node.TryGetValue(BODY_NAME, ref expStatus.bodyName);
-        node.TryGetEnum<ExperimentSituations>(VESSEL_SIT, ref expStatus.vesselSit, 0);
-        node.TryGetValue(BIOME, ref expStatus.biome);
-        node.TryGetValue(PROCESSED_RESOURCE, ref expStatus.processedResource);
-        node.TryGetValue(REQ_RESOURCE, ref expStatus.reqResource);
-        node.TryGetValue(REQ_AMOUNT, ref expStatus.reqAmount);
-        node.TryGetValue(ACTIVE, ref expStatus.active);
-        node.TryGetValue(LAST_TIME_UPDATED, ref expStatus.lastTimeUpdated);
-        node.TryGetValue(DOSE, ref expStatus.dose);
-        node.TryGetValue(ALARM_ID, ref expStatus.alarmId);
+        node.TryGetValue(ExpIdValue, ref expStatus.ExpId);
+        node.TryGetValue(KeyValue, ref expStatus.Key);
+        node.TryGetValue(BodyNameValue, ref expStatus.BodyName);
+        node.TryGetEnum<ExperimentSituations>(VesselSitValue, ref expStatus.VesselSit, 0);
+        node.TryGetValue(BiomeValue, ref expStatus.Biome);
+        node.TryGetValue(ProcessedResourceValue, ref expStatus.ProcessedResource);
+        node.TryGetValue(ReqResourceValue, ref expStatus.ReqResource);
+        node.TryGetValue(ReqAmountValue, ref expStatus.ReqAmount);
+        node.TryGetValue(ActiveValue, ref expStatus.Active);
+        node.TryGetValue(LastTimeUpdatedValue, ref expStatus.LastTimeUpdated);
+        node.TryGetValue(DoseValue, ref expStatus.Dose);
+        node.TryGetValue(AlarmIdValue, ref expStatus.AlarmId);
 
         // Restore from the saved values only: during OnLoad the vessel may not exist or be in place yet
-        if (expStatus.active && instance != null)
+        if (expStatus.Active && instance != null)
         {
-            if (experiments.ContainsKey(expStatus.expId))
+            if (Experiments.ContainsKey(expStatus.ExpId))
                 instance.RestoreActiveExperiment(expStatus);
             else
-                Log.Warning("Saved experiment '" + expStatus.expId + "' is not defined (missing config?); it is ignored.");
+                Log.Warning("Saved experiment '" + expStatus.ExpId + "' is not defined (missing config?); it is ignored.");
         }
 
         return expStatus;
@@ -183,17 +181,17 @@ internal class ExpStatus
     /// <param name="node">The status node</param>
     public void Save(ConfigNode node)
     {
-        node.SetValue(EXP_ID, expId, true);
-        node.SetValue(KEY, key, true);
-        node.SetValue(BODY_NAME, bodyName, true);
-        node.SetValue(VESSEL_SIT, vesselSit.ToString(), true);
-        node.SetValue(BIOME, biome, true);
-        node.SetValue(PROCESSED_RESOURCE, processedResource, true);
-        node.SetValue(REQ_RESOURCE, reqResource, true);
-        node.SetValue(REQ_AMOUNT, reqAmount, true);
-        node.SetValue(ACTIVE, active, true);
-        node.SetValue(LAST_TIME_UPDATED, lastTimeUpdated, true);
-        node.SetValue(DOSE, dose, true);
-        node.SetValue(ALARM_ID, alarmId, true);
+        node.SetValue(ExpIdValue, ExpId, true);
+        node.SetValue(KeyValue, Key, true);
+        node.SetValue(BodyNameValue, BodyName, true);
+        node.SetValue(VesselSitValue, VesselSit.ToString(), true);
+        node.SetValue(BiomeValue, Biome, true);
+        node.SetValue(ProcessedResourceValue, ProcessedResource, true);
+        node.SetValue(ReqResourceValue, ReqResource, true);
+        node.SetValue(ReqAmountValue, ReqAmount, true);
+        node.SetValue(ActiveValue, Active, true);
+        node.SetValue(LastTimeUpdatedValue, LastTimeUpdated, true);
+        node.SetValue(DoseValue, Dose, true);
+        node.SetValue(AlarmIdValue, AlarmId, true);
     }
 }

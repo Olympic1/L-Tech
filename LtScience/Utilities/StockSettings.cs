@@ -64,7 +64,7 @@ public class LTech_1 : GameParameters.CustomParameterNode
     /// Done as soon as the resource is there: the whole amount is used at once
     /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_002", toolTip = "#autoLOC_LTech_Stock_tt_002")]
-    public bool instantExperiments = false;
+    public bool instantExperiments;
 
     /// <summary>
     /// Percentage of the normal resource use per second: 200 = twice as fast
@@ -77,7 +77,7 @@ public class LTech_1 : GameParameters.CustomParameterNode
     /// On: the two values below
     /// </summary>
     [GameParameters.CustomParameterUI("#autoLOC_LTech_Stock_004", toolTip = "#autoLOC_LTech_Stock_tt_004")]
-    public bool overrideRequirements = false;
+    public bool overrideRequirements;
 
     /// <summary>
     /// Kerbals the Skylab needs, with custom crew requirements

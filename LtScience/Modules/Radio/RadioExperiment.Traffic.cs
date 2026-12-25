@@ -105,7 +105,7 @@ public partial class RadioExperiment
         if (own == null)
             return 0;
 
-        return own.Keys.Count(node => node != null && node.isHome && Vector3d.Distance(node.position, body.position) < body.Radius * 1.1);
+        return own.Keys.Count(node => node is { isHome: true } && Vector3d.Distance(node.position, body.position) < body.Radius * 1.1);
     }
 
     #endregion

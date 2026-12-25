@@ -36,18 +36,18 @@ namespace LtScience.Modules.Radiation;
 public partial class ModuleRadiationSensor : ScienceDataModule
 {
     // Node and value names of a running measurement in the save file, and the last dose
-    private const string MEASUREMENT = "RadiationMeasurement";
-    private const string BODY = "body";
-    private const string BIOME = "biome";
-    private const string SITUATION = "situation";
-    private const string PROGRESS = "progress";
-    private const string DURATION = "duration";
-    private const string LAST_DOSE = "lastDose";
-    private const string DOSE_SUM = "doseSum";
+    private const string MeasurementNode = "RadiationMeasurement";
+    private const string BodyValue = "body";
+    private const string BiomeValue = "biome";
+    private const string SituationValue = "situation";
+    private const string ProgressValue = "progress";
+    private const string DurationValue = "duration";
+    private const string LastDoseValue = "lastDose";
+    private const string DoseSumValue = "doseSum";
 
     // Saved with each result, so the dose is still shown when the result is reviewed later
-    private const string DOSE = "radiationDose";
-    private const string ZONE = "radiationZone";
+    private const string DoseValue = "radiationDose";
+    private const string ZoneValue = "radiationZone";
 
     /// <summary>
     /// Every measurement completed (body, situation, zone at the end), for the radiation contracts
@@ -68,7 +68,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     private ExperimentSituations _situation;
     private string _biome = string.Empty;   // empty when the biome doesn't matter in this situation
 
-    private double _lastUT;             // universal time of the last FixedUpdate
+    private double _lastUt;             // universal time of the last FixedUpdate
     private double _nextLog;            // universal time of the next sample in the log
     private double _lastDose = -1;      // result of the last finished measurement, rad/h (-1 = none yet)
 
@@ -115,11 +115,11 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     public override void OnStart(StartState state)
     {
         // Time while the vessel was not loaded does not count, like the radio
-        _lastUT = Planetarium.GetUniversalTime();
+        _lastUt = Planetarium.GetUniversalTime();
         UpdateEvents();
 
         if (HighLogic.LoadedSceneIsFlight)
-            Log.Debug(FormattableString.Invariant($"Radiation sensor {part.partInfo?.title} on {(vessel == null ? "" : vessel.vesselName)}: started, measuring {_measuring} ({_progress:0}/{_duration:0} s), {_storedData.Count} result(s), model: {(RadiationModel.UsesKerbalism ? "Kerbalism" : "L-Tech")}"));
+            Log.Debug(FormattableString.Invariant($"Radiation sensor {part.partInfo?.title} on {(vessel == null ? "" : vessel.vesselName)}: started, measuring {_measuring} ({_progress:0}/{_duration:0} s), {StoredData.Count} result(s), model: {(RadiationModel.UsesKerbalism ? "Kerbalism" : "L-Tech")}"));
     }
 
     /// <summary>
@@ -128,29 +128,29 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <param name="node">The module node</param>
     public override void OnSave(ConfigNode node)
     {
-        foreach (ScienceData data in _storedData)
+        foreach (ScienceData data in StoredData)
         {
-            ConfigNode dataNode = node.AddNode(SCIENCE_DATA);
+            ConfigNode dataNode = node.AddNode(ScienceDataNode);
             data.Save(dataNode);
 
             if (_notes.TryGetValue(data, out RadiationNote note))
             {
-                dataNode.AddValue(DOSE, note.dose.ToString("R", CultureInfo.InvariantCulture));
-                dataNode.AddValue(ZONE, note.zone.ToString());
+                dataNode.AddValue(DoseValue, note.Dose.ToString("R", CultureInfo.InvariantCulture));
+                dataNode.AddValue(ZoneValue, note.Zone.ToString());
             }
         }
 
-        node.AddValue(LAST_DOSE, _lastDose.ToString("R", CultureInfo.InvariantCulture));
+        node.AddValue(LastDoseValue, _lastDose.ToString("R", CultureInfo.InvariantCulture));
 
         if (_measuring)
         {
-            ConfigNode m = node.AddNode(MEASUREMENT);
-            m.AddValue(PROGRESS, _progress.ToString("R", CultureInfo.InvariantCulture));
-            m.AddValue(DURATION, _duration.ToString("R", CultureInfo.InvariantCulture));
-            m.AddValue(DOSE_SUM, _doseSum.ToString("R", CultureInfo.InvariantCulture));
-            m.AddValue(BODY, _bodyName);
-            m.AddValue(SITUATION, _situation.ToString());
-            m.AddValue(BIOME, _biome);
+            ConfigNode m = node.AddNode(MeasurementNode);
+            m.AddValue(ProgressValue, _progress.ToString("R", CultureInfo.InvariantCulture));
+            m.AddValue(DurationValue, _duration.ToString("R", CultureInfo.InvariantCulture));
+            m.AddValue(DoseSumValue, _doseSum.ToString("R", CultureInfo.InvariantCulture));
+            m.AddValue(BodyValue, _bodyName);
+            m.AddValue(SituationValue, _situation.ToString());
+            m.AddValue(BiomeValue, _biome);
         }
     }
 
@@ -160,37 +160,37 @@ public partial class ModuleRadiationSensor : ScienceDataModule
     /// <param name="node">The module node</param>
     public override void OnLoad(ConfigNode node)
     {
-        _storedData.Clear();
+        StoredData.Clear();
         _notes.Clear();
 
-        foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
+        foreach (ConfigNode dataNode in node.GetNodes(ScienceDataNode))
         {
             ScienceData data = new(dataNode);
-            _storedData.Add(data);
+            StoredData.Add(data);
 
             RadiationNote note = new();
 
-            if (dataNode.TryGetValue(DOSE, ref note.dose))
+            if (dataNode.TryGetValue(DoseValue, ref note.Dose))
             {
-                dataNode.TryGetEnum(ZONE, ref note.zone, RadiationZone.None);
+                dataNode.TryGetEnum(ZoneValue, ref note.Zone, RadiationZone.None);
                 _notes[data] = note;
             }
         }
 
-        node.TryGetValue(LAST_DOSE, ref _lastDose);
+        node.TryGetValue(LastDoseValue, ref _lastDose);
 
         _measuring = false;
-        ConfigNode m = node.GetNode(MEASUREMENT);
+        ConfigNode m = node.GetNode(MeasurementNode);
 
         if (m != null)
         {
             _measuring = true;
-            m.TryGetValue(PROGRESS, ref _progress);
-            m.TryGetValue(DURATION, ref _duration);
-            m.TryGetValue(DOSE_SUM, ref _doseSum);
-            m.TryGetValue(BODY, ref _bodyName);
-            m.TryGetEnum(SITUATION, ref _situation, ExperimentSituations.InSpaceHigh);
-            m.TryGetValue(BIOME, ref _biome);
+            m.TryGetValue(ProgressValue, ref _progress);
+            m.TryGetValue(DurationValue, ref _duration);
+            m.TryGetValue(DoseSumValue, ref _doseSum);
+            m.TryGetValue(BodyValue, ref _bodyName);
+            m.TryGetEnum(SituationValue, ref _situation, ExperimentSituations.InSpaceHigh);
+            m.TryGetValue(BiomeValue, ref _biome);
         }
     }
 
@@ -211,8 +211,8 @@ public partial class ModuleRadiationSensor : ScienceDataModule
         Events[nameof(MeasureEvent)].guiActive = !_measuring;
         Events[nameof(MeasureExternalEvent)].active = !_measuring && evaStart;
         Events[nameof(StopEvent)].active = _measuring;
-        Events[nameof(ReviewDataEvent)].active = _storedData.Count > 0;
-        Events[nameof(EvaCollect)].active = _storedData.Count > 0;
+        Events[nameof(ReviewDataEvent)].active = StoredData.Count > 0;
+        Events[nameof(EvaCollect)].active = StoredData.Count > 0;
     }
 
     /// <summary>
@@ -244,8 +244,8 @@ public partial class ModuleRadiationSensor : ScienceDataModule
             return;
 
         double now = Planetarium.GetUniversalTime();
-        double dt = now - _lastUT;
-        _lastUT = now;
+        double dt = now - _lastUt;
+        _lastUt = now;
 
         if (!_measuring || dt <= 0)
             return;
@@ -278,14 +278,14 @@ public partial class ModuleRadiationSensor : ScienceDataModule
 
         RadiationReading reading = RadiationModel.Measure(vessel);
 
-        _doseSum += reading.dose * dt;
+        _doseSum += reading.Dose * dt;
         _progress += dt;
 
         if (now >= _nextLog)
         {
             _nextLog = now + 10;
             Log.Debug(string.Format(CultureInfo.InvariantCulture, "Radiation sample at {0:0} m, {1:0.#}/{2:0} s: {3}",
-                vessel.altitude, _progress, _duration, reading.detail));
+                vessel.altitude, _progress, _duration, reading.Detail));
         }
 
         if (_progress >= _duration - 0.001)

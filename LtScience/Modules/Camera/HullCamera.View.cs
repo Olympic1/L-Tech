@@ -79,7 +79,7 @@ internal partial class HullCamera
         ViewfinderBars.Hide();
 
         if (_currentCamera != null)
-            _currentCamera.ltCamActive = false;
+            _currentCamera._ltCamActive = false;
 
         _currentCamera = null;
     }
@@ -103,7 +103,7 @@ internal partial class HullCamera
         if (part.State == PartStates.DEAD)
             return;
 
-        if (ltCamActive)
+        if (_ltCamActive)
         {
             ToMainCamera();
             return;
@@ -117,12 +117,12 @@ internal partial class HullCamera
 
         // Switching straight from another camera: that one stops, or both would move the flight camera
         if (_currentCamera != null && _currentCamera != this)
-            _currentCamera.ltCamActive = false;
+            _currentCamera._ltCamActive = false;
 
         LeaveHullcam();
 
         _currentCamera = this;
-        ltCamActive = true;
+        _ltCamActive = true;
         _anomalyShown = null;
     }
 

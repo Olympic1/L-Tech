@@ -29,7 +29,7 @@ internal class WindowTracker : MonoBehaviour
     /// <summary>
     /// Middle of the windows, as a fraction of the screen
     /// </summary>
-    private static readonly Dictionary<string, Vector2> _positions = [];
+    private static readonly Dictionary<string, Vector2> Positions = [];
 
     /// <summary>
     /// Everything in the map that listens to clicks. Not CAMERACONTROLS: that also stops the camera from moving to its place when the map opens.
@@ -91,7 +91,7 @@ internal class WindowTracker : MonoBehaviour
     /// <returns>Its middle, as a fraction of the screen</returns>
     private static Vector2 GetPosition(string key)
     {
-        return _positions.TryGetValue(key, out Vector2 position) ? position : new Vector2(0.5f, 0.5f);
+        return Positions.TryGetValue(key, out Vector2 position) ? position : new Vector2(0.5f, 0.5f);
     }
 
     /// <summary>
@@ -195,6 +195,6 @@ internal class WindowTracker : MonoBehaviour
         }
 
         Vector2 center = RectTransformUtility.WorldToScreenPoint(uiCamera, _window.position);
-        _positions[_key] = new Vector2(Mathf.Clamp(center.x / Screen.width, 0.05f, 0.95f), Mathf.Clamp(center.y / Screen.height, 0.05f, 0.95f));
+        Positions[_key] = new Vector2(Mathf.Clamp(center.x / Screen.width, 0.05f, 0.95f), Mathf.Clamp(center.y / Screen.height, 0.05f, 0.95f));
     }
 }

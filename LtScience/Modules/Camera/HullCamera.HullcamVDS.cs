@@ -17,7 +17,6 @@
 using System;
 using System.Reflection;
 using LtScience.Utilities;
-using UnityEngine;
 
 namespace LtScience.Modules.Camera;
 
@@ -196,7 +195,7 @@ internal partial class HullCamera
     {
         CheckHullcamTelescope();
 
-        if (ltCamActive && _currentCamera == this && HullcamCurrent != null)
+        if (_ltCamActive && _currentCamera == this && HullcamCurrent != null)
             LeaveCamera();
     }
 

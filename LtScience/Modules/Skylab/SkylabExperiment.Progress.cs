@@ -42,10 +42,10 @@ public partial class SkylabExperiment
     /// <returns>The amount to use now</returns>
     internal static double ResourceNeeded(Experiment experiment, double processedResource, double deltaTime)
     {
-        double stillNeeded = experiment.resourceAmtRequired - processedResource;
+        double stillNeeded = experiment.ResourceAmtRequired - processedResource;
         LTech_1 settings = LTech_1.Current;
 
-        if (settings != null && settings.instantExperiments)
+        if (settings is { instantExperiments: true })
             return Math.Max(0, stillNeeded);
 
         return Math.Max(0, Math.Min(deltaTime * UsePerSecond(experiment), stillNeeded));
@@ -60,12 +60,12 @@ public partial class SkylabExperiment
     {
         LTech_1 settings = LTech_1.Current;
 
-        if (settings != null && settings.instantExperiments)
+        if (settings is { instantExperiments: true })
             return double.PositiveInfinity;
 
         double speed = settings != null ? settings.experimentSpeed / 100.0 : 1.0;
 
-        return experiment.resourceUsageRate / Planetarium.fetch.fixedDeltaTime * speed * KCT_Interface.ResearchTimeAdjustment();
+        return experiment.ResourceUsageRate / Planetarium.fetch.fixedDeltaTime * speed * KCT_Interface.ResearchTimeAdjustment();
     }
 
     /// <summary>
@@ -79,50 +79,50 @@ public partial class SkylabExperiment
             return;
 
         double curTime = Planetarium.GetUniversalTime();
-        double delta = curTime - run.lastUpdateTime;
-        run.lastUpdateTime = curTime;
-        bool catchingUp = run.catchingUp;
-        run.catchingUp = false;
+        double delta = curTime - run.LastUpdateTime;
+        run.LastUpdateTime = curTime;
+        bool catchingUp = run.CatchingUp;
+        run.CatchingUp = false;
 
         string key = run.Key;
 
-        if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status) || !experiments.TryGetValue(run.activeExpid, out Experiment experiment))
+        if (key == null || !ExpStatuses.TryGetValue(key, out ExpStatus status) || !Experiments.TryGetValue(run.ActiveExpId, out Experiment experiment))
         {
-            Log.Error("Active experiment " + run.activeExpid + " has no status (key: " + key + "); it is stopped.");
-            running.Remove(run);
+            Log.Error("Active experiment " + run.ActiveExpId + " has no status (key: " + key + "); it is stopped.");
+            _runningExperiments.Remove(run);
 
             return;
         }
 
         // Microbe cultures keep receiving radiation while they are aboard, also while the experiment is paused
-        if (experiment.radiationDose && delta > 0)
-            status.dose += RadiationModel.Measure(vessel).dose * delta / 3600;
+        if (experiment.RadiationDose && delta > 0)
+            status.Dose += RadiationModel.Measure(vessel).Dose * delta / 3600;
 
         // The experiment only progresses while the vessel stays in the situation (and biome, when relevant) it started in
         // InSpace low and high count as one (see SituationAsStarted)
-        ExperimentSituations curSit = ActiveExperiment.SituationAsStarted(run.activeExpid, ScienceUtil.GetExperimentSituation(vessel), run.expSit);
-        ActiveExperiment curExp = new(run.activeExpid, vessel.mainBody.bodyName, curSit, Utils.CurrentBiome(vessel));
+        ExperimentSituations curSit = ActiveExperiment.SituationAsStarted(run.ActiveExpId, ScienceUtil.GetExperimentSituation(vessel), run.ExpSit);
+        ActiveExperiment curExp = new(run.ActiveExpId, vessel.mainBody.bodyName, curSit, Utils.CurrentBiome(vessel));
 
         if (curExp.Key == key)
         {
-            run.pausedMsgShown = false;
+            run.PausedMsgShown = false;
 
             // The crew must stay aboard for the whole experiment, not only at the start
             if (crewPaused)
             {
-                run.starvedResource = null;
-                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_014");
+                run.StarvedResource = null;
+                run.PauseReason = Localizer.Format("#autoLOC_LTech_Skylab_014");
             }
             else
             {
-                double amtNeeded = ResourceNeeded(experiment, status.processedResource, delta);
+                double amtNeeded = ResourceNeeded(experiment, status.ProcessedResource, delta);
 
                 if (amtNeeded > 0)
                 {
                     // ElectricCharge next to the resource, in step with the progress
-                    double ecNeeded = experiment.ecRequired > 0 && experiment.neededResourceName != Utils.EC ? experiment.ecRequired * amtNeeded / experiment.resourceAmtRequired : 0;
+                    double ecNeeded = experiment.EcRequired > 0 && experiment.NeededResourceName != Utils.EC ? experiment.EcRequired * amtNeeded / experiment.ResourceAmtRequired : 0;
                     // While the vessel was away, its solar panels and generators worked too; two running experiments share that
-                    double ecProduced = ecNeeded > 0 && catchingUp ? BackgroundPower.ProductionRate(vessel) * delta / running.Count : 0;
+                    double ecProduced = ecNeeded > 0 && catchingUp ? BackgroundPower.ProductionRate(vessel) * delta / _runningExperiments.Count : 0;
                     double ecAvailable = ecNeeded > 0 ? part.ResourceAvailable(Utils.EC) + ecProduced : 0;
 
                     // Not enough for the whole step (a long step in time warp): progress as far as the charge goes, so it is used up to the last bit
@@ -138,34 +138,34 @@ public partial class SkylabExperiment
                     }
                     else
                     {
-                        double taken = part.TakeResource(experiment.neededResourceName, amtNeeded);
+                        double taken = part.TakeResource(experiment.NeededResourceName, amtNeeded);
 
                         if (ecNeeded > 0 && taken > 0)
                             part.TakeResource(Utils.EC, Math.Max(0, ecNeeded * taken / amtNeeded - ecProduced));
 
-                        status.processedResource += taken;
-                        CheckResourcePause(run, experiment.neededResourceName, taken < amtNeeded * 0.01);
+                        status.ProcessedResource += taken;
+                        CheckResourcePause(run, experiment.NeededResourceName, taken < amtNeeded * 0.01);
                     }
                 }
             }
 
-            if (status.processedResource >= experiment.resourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
+            if (status.ProcessedResource >= experiment.ResourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
                 StartCoroutine(CancelWarp());
         }
         else
         {
-            if (!run.pausedMsgShown)
+            if (!run.PausedMsgShown)
             {
-                Log.Debug(run.activeExpid + " paused: the vessel left the situation it started in (" + key + "), now " + curExp.Key);
+                Log.Debug(run.ActiveExpId + " paused: the vessel left the situation it started in (" + key + "), now " + curExp.Key);
                 Say(Localizer.Format("#autoLOC_LTech_Experiment_008"));
-                run.pausedMsgShown = true;
-                run.starvedResource = null;
-                run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_012");
+                run.PausedMsgShown = true;
+                run.StarvedResource = null;
+                run.PauseReason = Localizer.Format("#autoLOC_LTech_Skylab_012");
             }
         }
 
         // Also while paused, so the background processing does not count the paused time later
-        status.lastTimeUpdated = curTime;
+        status.LastTimeUpdated = curTime;
         SkylabAlarm.Update(status, experiment, vessel);
     }
 
@@ -179,24 +179,24 @@ public partial class SkylabExperiment
     {
         if (starved)
         {
-            if (run.starvedResource == resource)
+            if (run.StarvedResource == resource)
                 return;
 
-            run.starvedResource = resource;
-            run.pauseReason = Localizer.Format("#autoLOC_LTech_Skylab_013", Utils.ResourceDisplayName(resource));
-            Log.Debug(run.activeExpid + " paused: no " + resource + " available");
+            run.StarvedResource = resource;
+            run.PauseReason = Localizer.Format("#autoLOC_LTech_Skylab_013", Utils.ResourceDisplayName(resource));
+            Log.Debug(run.ActiveExpId + " paused: no " + resource + " available");
             Say(Localizer.Format("#autoLOC_LTech_Experiment_009", Utils.ResourceDisplayName(resource)));
         }
-        else if (run.starvedResource != null || run.pauseReason != null)
+        else if (run.StarvedResource != null || run.PauseReason != null)
         {
-            if (run.starvedResource != null)
+            if (run.StarvedResource != null)
             {
-                Log.Debug(run.activeExpid + " continues: " + run.starvedResource + " available again");
-                Say(Localizer.Format("#autoLOC_LTech_Experiment_010", Utils.ResourceDisplayName(run.starvedResource)));
+                Log.Debug(run.ActiveExpId + " continues: " + run.StarvedResource + " available again");
+                Say(Localizer.Format("#autoLOC_LTech_Experiment_010", Utils.ResourceDisplayName(run.StarvedResource)));
             }
 
-            run.starvedResource = null;
-            run.pauseReason = null;
+            run.StarvedResource = null;
+            run.PauseReason = null;
         }
     }
 
@@ -211,7 +211,7 @@ public partial class SkylabExperiment
             if (!_crewPaused)
             {
                 _crewPaused = true;
-                string status = skylabcoreModule != null ? skylabcoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001");
+                string status = _skylabCoreModule != null ? _skylabCoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001");
                 Log.Debug("Skylab experiments paused: crew requirements not met (" + status + ")");
                 Say(Localizer.Format("#autoLOC_LTech_Experiment_011", status));
             }
@@ -232,7 +232,7 @@ public partial class SkylabExperiment
     /// <summary>
     /// The toggle in the Skylab window wins; until it is opened, the game setting is used
     /// </summary>
-    private static bool ExitWarpWhenDone => Settings.exitWarpWhenDone;
+    private static bool ExitWarpWhenDone => Settings.ExitWarpWhenDone;
 
     /// <summary>
     /// Lowers time warp one step at a time, so the vessel is not damaged by a sudden drop

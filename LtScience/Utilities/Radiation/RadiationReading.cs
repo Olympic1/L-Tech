@@ -24,30 +24,30 @@ internal struct RadiationReading
     /// <summary>
     /// The dose in rad/h
     /// </summary>
-    internal double dose;
+    internal double Dose;
 
     /// <summary>
     /// The dose comes from Kerbalism, not from L-Tech's own model
     /// </summary>
-    internal bool kerbalism;
+    internal bool Kerbalism;
 
     /// <summary>
     /// The vessel is in an inner belt
     /// </summary>
-    internal bool innerBelt;
+    internal bool InnerBelt;
 
     /// <summary>
     /// The vessel is in an outer belt
     /// </summary>
-    internal bool outerBelt;
+    internal bool OuterBelt;
 
     /// <summary>
     /// The vessel is in a magnetosphere
     /// </summary>
-    internal bool magnetosphere;
+    internal bool Magnetosphere;
 
     /// <summary>
     /// How the dose was made up, for the log
     /// </summary>
-    internal string detail;
+    internal string Detail;
 }

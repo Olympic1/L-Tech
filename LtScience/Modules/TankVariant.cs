@@ -35,10 +35,10 @@ public class ModuleTankVariant : PartModule
     private const string ResourceKey = "resourceName";
 
     // Node and value names of a resource in a part
-    private const string RESOURCE = "RESOURCE";
-    private const string NAME = "name";
-    private const string AMOUNT = "amount";
-    private const string MAX_AMOUNT = "maxAmount";
+    private const string ResourceNode = "RESOURCE";
+    private const string NameValue = "name";
+    private const string AmountValue = "amount";
+    private const string MaxAmountValue = "maxAmount";
 
     /// <summary>
     /// Gives the tank the resource of its variant (a loaded craft can still hold the prefab's) and follows variant changes in the editor
@@ -138,10 +138,10 @@ public class ModuleTankVariant : PartModule
 
         if (!part.Resources.Contains(wanted) && capacity > 0)
         {
-            ConfigNode node = new(RESOURCE);
-            node.AddValue(NAME, wanted);
-            node.AddValue(AMOUNT, (fill ? amount : 0).ToString(CultureInfo.InvariantCulture));
-            node.AddValue(MAX_AMOUNT, capacity.ToString(CultureInfo.InvariantCulture));
+            ConfigNode node = new(ResourceNode);
+            node.AddValue(NameValue, wanted);
+            node.AddValue(AmountValue, (fill ? amount : 0).ToString(CultureInfo.InvariantCulture));
+            node.AddValue(MaxAmountValue, capacity.ToString(CultureInfo.InvariantCulture));
             part.AddResource(node);
             changed = true;
         }

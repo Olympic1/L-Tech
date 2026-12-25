@@ -27,22 +27,22 @@ internal static partial class RadiationModel
     #region Kerbalism
 
     // Kerbalism's API, bound once by reflection so L-Tech has no hard dependency on it; null = not available
-    private static bool kerbalismChecked;
-    private static Func<bool> kerbalismEnabled;
-    private static Func<Vessel, double> kerbalismRadiation;     // rad/s
-    private static Func<Vessel, bool> kerbalismInnerBelt;
-    private static Func<Vessel, bool> kerbalismOuterBelt;
-    private static Func<Vessel, bool> kerbalismMagnetosphere;
+    private static bool _kerbalismChecked;
+    private static Func<bool> _kerbalismEnabled;
+    private static Func<Vessel, double> _kerbalismRadiation;     // rad/s
+    private static Func<Vessel, bool> _kerbalismInnerBelt;
+    private static Func<Vessel, bool> _kerbalismOuterBelt;
+    private static Func<Vessel, bool> _kerbalismMagnetosphere;
 
     /// <summary>
     /// Finds KERBALISM.API in any loaded assembly (the plugin is named Kerbalism, but don't rely on it)
     /// </summary>
     private static void FindKerbalism()
     {
-        if (kerbalismChecked)
+        if (_kerbalismChecked)
             return;
 
-        kerbalismChecked = true;
+        _kerbalismChecked = true;
 
         Type api = null;
 
@@ -72,24 +72,24 @@ internal static partial class RadiationModel
 
         try
         {
-            kerbalismEnabled = Bind<Func<bool>>(api, "RadiationEnabled", Type.EmptyTypes);
-            kerbalismRadiation = Bind<Func<Vessel, double>>(api, "Radiation", [typeof(Vessel)]);
-            kerbalismInnerBelt = Bind<Func<Vessel, bool>>(api, "InnerBelt", [typeof(Vessel)]);
-            kerbalismOuterBelt = Bind<Func<Vessel, bool>>(api, "OuterBelt", [typeof(Vessel)]);
-            kerbalismMagnetosphere = Bind<Func<Vessel, bool>>(api, "Magnetosphere", [typeof(Vessel)]);
+            _kerbalismEnabled = Bind<Func<bool>>(api, "RadiationEnabled", Type.EmptyTypes);
+            _kerbalismRadiation = Bind<Func<Vessel, double>>(api, "Radiation", [typeof(Vessel)]);
+            _kerbalismInnerBelt = Bind<Func<Vessel, bool>>(api, "InnerBelt", [typeof(Vessel)]);
+            _kerbalismOuterBelt = Bind<Func<Vessel, bool>>(api, "OuterBelt", [typeof(Vessel)]);
+            _kerbalismMagnetosphere = Bind<Func<Vessel, bool>>(api, "Magnetosphere", [typeof(Vessel)]);
         }
         catch (Exception e)
         {
             Log.Warning("Radiation: Kerbalism found, but its API could not be used: " + e.Message);
         }
 
-        if (kerbalismRadiation == null)
+        if (_kerbalismRadiation == null)
         {
             Log.Warning("Radiation: Kerbalism has no usable API.Radiation(Vessel), using L-Tech's own radiation model");
             return;
         }
 
-        Log.Info("Radiation: Kerbalism found, its radiation is used" + (kerbalismEnabled == null ? "" : kerbalismEnabled() ? "" : " (radiation feature off in its profile: L-Tech's own model is used)"));
+        Log.Info("Radiation: Kerbalism found, its radiation is used" + (_kerbalismEnabled == null ? "" : _kerbalismEnabled() ? "" : " (radiation feature off in its profile: L-Tech's own model is used)"));
     }
 
     /// <summary>
@@ -122,7 +122,7 @@ internal static partial class RadiationModel
         {
             FindKerbalism();
 
-            return kerbalismRadiation != null && (kerbalismEnabled == null || kerbalismEnabled());
+            return _kerbalismRadiation != null && (_kerbalismEnabled == null || _kerbalismEnabled());
         }
     }
 

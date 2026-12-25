@@ -246,14 +246,14 @@ internal partial class HullCamera
 
         View(out Vector3d eye, out Vector3d look);
         Vector3d to = target.position - eye;
-        string name = target.displayName.LocalizeRemoveGender();
+        string targetName = target.displayName.LocalizeRemoveGender();
 
         if (Hidden(target, eye, to, to.magnitude))
-            pointingText = Localizer.Format("#autoLOC_LTech_Telescope_Hidden", name);
+            pointingText = Localizer.Format("#autoLOC_LTech_Telescope_Hidden", targetName);
         else if (TryTrack(eye, look, out _))
-            pointingText = Localizer.Format("#autoLOC_LTech_Telescope_Following", name);
+            pointingText = Localizer.Format("#autoLOC_LTech_Telescope_Following", targetName);
         else
-            pointingText = Localizer.Format("#autoLOC_LTech_Telescope_TurnTo", name, Vector3d.Angle(look, to).ToString("0", CultureInfo.CurrentCulture));
+            pointingText = Localizer.Format("#autoLOC_LTech_Telescope_TurnTo", targetName, Vector3d.Angle(look, to).ToString("0", CultureInfo.CurrentCulture));
     }
 
     #endregion

@@ -27,11 +27,11 @@ internal static partial class RadiationModel
     #region Settings
 
     // Node and value names in Radiation.cfg
-    private const string LTECH_RADIATION = "LTECH_RADIATION";
-    private const string BODY = "BODY";
-    private const string NAME = "name";
-    private const string FIELD = "field";
-    private const string SURFACE_DOSE = "surfaceDose";
+    private const string RadiationNode = "LTECH_RADIATION";
+    private const string BodyNode = "BODY";
+    private const string NameValue = "name";
+    private const string FieldValue = "field";
+    private const string SurfaceDoseValue = "surfaceDose";
 
     // Doses in rad/h. A dose of 1 rad/h is roughly a strong radiation belt.
     private const double CosmicDose = 0.015;          // cosmic rays in open space, from all directions (a body below blocks part of them)
@@ -64,21 +64,21 @@ internal static partial class RadiationModel
     private const double MaxRotation = 1.5;           // slow rotation weakens a field, fast rotation strengthens it
 
     // BODY blocks by body name, case-insensitive
-    private static readonly Dictionary<string, RadiationBodyOverride> overrides = new(StringComparer.OrdinalIgnoreCase);
-    private static bool settingsLoaded;
+    private static readonly Dictionary<string, RadiationBodyOverride> Overrides = new(StringComparer.OrdinalIgnoreCase);
+    private static bool _settingsLoaded;
 
     /// <summary>
     /// Reads the BODY blocks of every LTECH_RADIATION node once
     /// </summary>
     private static void LoadSettings()
     {
-        if (settingsLoaded)
+        if (_settingsLoaded)
             return;
 
-        settingsLoaded = true;
-        overrides.Clear();
+        _settingsLoaded = true;
+        Overrides.Clear();
 
-        ConfigNode[] nodes = GameDatabase.Instance == null ? null : GameDatabase.Instance.GetConfigNodes(LTECH_RADIATION);
+        ConfigNode[] nodes = GameDatabase.Instance == null ? null : GameDatabase.Instance.GetConfigNodes(RadiationNode);
 
         if (nodes == null)
             return;
@@ -86,9 +86,9 @@ internal static partial class RadiationModel
         // Later nodes (patches) win over earlier ones
         foreach (ConfigNode node in nodes)
         {
-            foreach (ConfigNode b in node.GetNodes(BODY))
+            foreach (ConfigNode b in node.GetNodes(BodyNode))
             {
-                string name = b.GetValue(NAME);
+                string name = b.GetValue(NameValue);
 
                 if (string.IsNullOrEmpty(name))
                 {
@@ -97,15 +97,15 @@ internal static partial class RadiationModel
                 }
 
                 // Several blocks for the same body are merged, the last value wins
-                if (!overrides.TryGetValue(name, out RadiationBodyOverride o))
-                    overrides[name] = o = new RadiationBodyOverride();
+                if (!Overrides.TryGetValue(name, out RadiationBodyOverride o))
+                    Overrides[name] = o = new RadiationBodyOverride();
 
-                b.TryGetValue(FIELD, ref o.field);
-                b.TryGetValue(SURFACE_DOSE, ref o.surfaceDose);
+                b.TryGetValue(FieldValue, ref o.Field);
+                b.TryGetValue(SurfaceDoseValue, ref o.SurfaceDose);
             }
         }
 
-        Log.Debug($"Radiation: {overrides.Count} BODY override(s): {string.Join(", ", overrides.Keys)}");
+        Log.Debug($"Radiation: {Overrides.Count} BODY override(s): {string.Join(", ", Overrides.Keys)}");
     }
 
     /// <summary>
@@ -115,12 +115,12 @@ internal static partial class RadiationModel
     /// <returns>Its settings, or null</returns>
     private static RadiationBodyOverride FindOverride(CelestialBody body)
     {
-        if (overrides.TryGetValue(body.bodyName, out RadiationBodyOverride o))
+        if (Overrides.TryGetValue(body.bodyName, out RadiationBodyOverride o))
             return o;
 
         string display = body.displayName.LocalizeRemoveGender();
 
-        return overrides.TryGetValue(display, out o) ? o : null;
+        return Overrides.TryGetValue(display, out o) ? o : null;
     }
 
     #endregion

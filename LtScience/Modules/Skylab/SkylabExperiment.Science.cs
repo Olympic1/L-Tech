@@ -37,7 +37,7 @@ public partial class SkylabExperiment
     {
         string step = "Start";
 
-        string reqResource = experiments[expId].neededResourceName;
+        string reqResource = Experiments[expId].NeededResourceName;
         float reqAmount = 1;
 
         try
@@ -70,8 +70,8 @@ public partial class SkylabExperiment
 
             if (!LabReady())
             {
-                Utils.DisplayScreenMsg(skylabcoreModule != null ? skylabcoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001"));
-                Log.Debug(expId + " not started: crew requirements not met (" + (skylabcoreModule != null ? skylabcoreModule.status : "no SkylabCore") + ")");
+                Utils.DisplayScreenMsg(_skylabCoreModule != null ? _skylabCoreModule.status : Localizer.Format("#autoLOC_LTech_Util_001"));
+                Log.Debug(expId + " not started: crew requirements not met (" + (_skylabCoreModule != null ? _skylabCoreModule.status : "no SkylabCore") + ")");
 
                 return;
             }
@@ -102,7 +102,7 @@ public partial class SkylabExperiment
             }
 
             // ElectricCharge used next to the resource
-            if (experiments[expId].ecRequired > 0 && reqResource != Utils.EC && prt.ResourceAvailable(Utils.EC) < reqAmount)
+            if (Experiments[expId].EcRequired > 0 && reqResource != Utils.EC && prt.ResourceAvailable(Utils.EC) < reqAmount)
             {
                 Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Experiment_004", "1", Utils.ResourceDisplayName(Utils.EC)));
                 Log.Debug(expId + " not started: no " + Utils.EC + " available");
@@ -155,7 +155,7 @@ public partial class SkylabExperiment
     /// <param name="expId">The experiment id</param>
     /// <param name="biome">The biome of the vessel</param>
     /// <param name="reqResource">The resource it uses</param>
-    internal void SetUpActiveExperiment(string expId, string biome, string reqResource)
+    private void SetUpActiveExperiment(string expId, string biome, string reqResource)
     {
         ExperimentSituations sit = ScienceUtil.GetExperimentSituation(vessel);
         ActiveExperiment newExperiment = new(expId, vessel.mainBody.bodyName, sit, biome);
@@ -167,16 +167,16 @@ public partial class SkylabExperiment
             return;
         }
 
-        ExpStatus es = new(expId, key, vessel.mainBody.bodyName, sit, biome, reqResource, experiments[expId].resourceAmtRequired)
+        ExpStatus es = new(expId, key, vessel.mainBody.bodyName, sit, biome, reqResource, Experiments[expId].ResourceAmtRequired)
         {
-            active = true,
-            lastTimeUpdated = Planetarium.GetUniversalTime()
+            Active = true,
+            LastTimeUpdated = Planetarium.GetUniversalTime()
         };
 
-        expStatuses[key] = es;
+        ExpStatuses[key] = es;
 
-        newExperiment.lastUpdateTime = es.lastTimeUpdated;
-        running.Add(newExperiment);
+        newExperiment.LastUpdateTime = es.LastTimeUpdated;
+        _runningExperiments.Add(newExperiment);
     }
 
     /// <summary>
@@ -185,24 +185,24 @@ public partial class SkylabExperiment
     /// <param name="status">The saved progress</param>
     internal void RestoreActiveExperiment(ExpStatus status)
     {
-        if (!CanStart(status.expId))
+        if (!CanStart(status.ExpId))
         {
-            Log.Warning("More than one active experiment saved in this Skylab; " + status.expId + " does not continue.");
+            Log.Warning("More than one active experiment saved in this Skylab; " + status.ExpId + " does not continue.");
 
             return;
         }
 
-        ActiveExperiment run = new(status.expId, status.bodyName, status.vesselSit, status.biome);
+        ActiveExperiment run = new(status.ExpId, status.BodyName, status.VesselSit, status.Biome);
 
         // Older saves could store a key that no longer matches; the status is filed under the current key
-        if (status.key != run.Key && run.Key != null)
-            status.key = run.Key;
+        if (status.Key != run.Key && run.Key != null)
+            status.Key = run.Key;
 
         // Catch up from the last update (in flight or in the background); never from the future
         double now = Planetarium.GetUniversalTime();
-        run.lastUpdateTime = status.lastTimeUpdated > 0 && status.lastTimeUpdated <= now ? status.lastTimeUpdated : now;
-        run.catchingUp = true;
-        running.Add(run);
+        run.LastUpdateTime = status.LastTimeUpdated > 0 && status.LastTimeUpdated <= now ? status.LastTimeUpdated : now;
+        run.CatchingUp = true;
+        _runningExperiments.Add(run);
     }
 
     /// <summary>
@@ -216,11 +216,11 @@ public partial class SkylabExperiment
 
         string key = run.Key;
 
-        if (key != null && expStatuses.TryGetValue(key, out ExpStatus status) && experiments.TryGetValue(run.activeExpid, out Experiment experiment))
-            Log.Debug(run.activeExpid + " cancelled at " + (experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100).ToString("0", CultureInfo.InvariantCulture) + "%");
+        if (key != null && ExpStatuses.TryGetValue(key, out ExpStatus status) && Experiments.TryGetValue(run.ActiveExpId, out Experiment experiment))
+            Log.Debug(run.ActiveExpId + " cancelled at " + (experiment.ResourceAmtRequired > 0 ? status.ProcessedResource / experiment.ResourceAmtRequired * 100 : 100).ToString("0", CultureInfo.InvariantCulture) + "%");
 
         RemoveStatus(key);
-        running.Remove(run);
+        _runningExperiments.Remove(run);
     }
 
     /// <summary>
@@ -229,11 +229,11 @@ public partial class SkylabExperiment
     /// <param name="key">The key of the experiment (see ActiveExperiment.Key), or null</param>
     private void RemoveStatus(string key)
     {
-        if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status))
+        if (key == null || !ExpStatuses.TryGetValue(key, out ExpStatus status))
             return;
 
         SkylabAlarm.Remove(status);
-        expStatuses.Remove(key);
+        ExpStatuses.Remove(key);
     }
 
     /// <summary>
@@ -245,17 +245,17 @@ public partial class SkylabExperiment
         if (run == null)
             return;
 
-        ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(run.activeExpid);
+        ScienceExperiment labExp = ResearchAndDevelopment.GetExperiment(run.ActiveExpId);
 
         if (labExp == null)
         {
-            Log.Error("FinalizeExperiment: experiment " + run.activeExpid + " is not defined.");
+            Log.Error("FinalizeExperiment: experiment " + run.ActiveExpId + " is not defined.");
 
             return;
         }
 
         // The body the experiment ran at, not where the vessel is now (it can be finalized anywhere later)
-        CelestialBody body = FlightGlobals.GetBodyByName(run.bodyName);
+        CelestialBody body = FlightGlobals.GetBodyByName(run.BodyName);
 
         if (body == null)
             body = vessel.mainBody;
@@ -264,44 +264,43 @@ public partial class SkylabExperiment
         string biome = "";
         string displayBiome = "";
 
-        if (ActiveExperiment.IsBiomeRelevant(run.activeExpid, run.expSit) && !string.IsNullOrEmpty(run.biomeSit))
+        if (ActiveExperiment.IsBiomeRelevant(run.ActiveExpId, run.ExpSit) && !string.IsNullOrEmpty(run.BiomeSit))
         {
-            biome = run.biomeSit;
+            biome = run.BiomeSit;
             displayBiome = ScienceUtil.GetBiomedisplayName(body, biome);
         }
 
-        ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, run.expSit, body, biome, displayBiome);
+        ScienceSubject labSub = ResearchAndDevelopment.GetExperimentSubject(labExp, run.ExpSit, body, biome, displayBiome);
 
-        if (biome != "")
-            labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, run.expSit, body, biome, displayBiome);
-        else
-            labSub.title = ScienceUtil.GenerateScienceSubjectTitle(labExp, run.expSit, body);
+        labSub.title = biome != ""
+            ? ScienceUtil.GenerateScienceSubjectTitle(labExp, run.ExpSit, body, biome, displayBiome)
+            : ScienceUtil.GenerateScienceSubjectTitle(labExp, run.ExpSit, body);
 
         labSub.scienceCap = labExp.scienceCap * labSub.subjectValue;
 
         // Data amount like a stock experiment: baseValue * dataScale (R&D turns it into science points)
         float sciencePoints = labExp.baseValue * labExp.dataScale;
 
-        ScienceData labData = new(sciencePoints, ActiveExperiment.XmitDataScalar(run.activeExpid), 0, labSub.id, labSub.title, false, part.flightID);
+        ScienceData labData = new(sciencePoints, ActiveExperiment.XmitDataScalar(run.ActiveExpId), 0, labSub.id, labSub.title, false, part.flightID);
 
         // The experiment is done: remove it before showing anything, so it cannot be finalized twice
         string key = run.Key;
 
         // Microbe cultures: the total dose goes with the result
-        if (key != null && experiments.TryGetValue(run.activeExpid, out Experiment finished) && finished.radiationDose && expStatuses.TryGetValue(key, out ExpStatus finishedStatus))
+        if (key != null && Experiments.TryGetValue(run.ActiveExpId, out Experiment finished) && finished.RadiationDose && ExpStatuses.TryGetValue(key, out ExpStatus finishedStatus))
         {
-            _doses[labData] = finishedStatus.dose;
-            Log.Info(string.Format(CultureInfo.InvariantCulture, "Skylab {0}: total dose {1:0.####} rad", run.activeExpid, finishedStatus.dose));
+            _doses[labData] = finishedStatus.Dose;
+            Log.Info(string.Format(CultureInfo.InvariantCulture, "Skylab {0}: total dose {1:0.####} rad", run.ActiveExpId, finishedStatus.Dose));
         }
 
         RemoveStatus(key);
-        running.Remove(run);
+        _runningExperiments.Remove(run);
 
-        _storedData.Add(labData);
+        StoredData.Add(labData);
         Log.Debug("Finalized: " + labSub.id + ", " + labData.dataAmount.ToString("0.##", CultureInfo.InvariantCulture) + " data");
 
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_238419", part.partInfo.title, labData.dataAmount, labSub.title));
-        ExperimentFinished?.Invoke(run.activeExpid, body, run.expSit);
+        ExperimentFinished?.Invoke(run.ActiveExpId, body, run.ExpSit);
         ReviewDataItem(labData);
     }
 

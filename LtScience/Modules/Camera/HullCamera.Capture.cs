@@ -80,18 +80,18 @@ internal partial class HullCamera
         AddContractSubjects(_shot);
         _tookPic = true;
 
-        if (!Settings.savePictures)
+        if (!Settings.SavePictures)
             return;
 
         // Whole multiple of the screen size, at least 1x
-        int resolution = Math.Max(1, Mathf.RoundToInt(Settings.resolution));
+        int resolution = Math.Max(1, Mathf.RoundToInt(Settings.Resolution));
 
         // Check if the folder exists
-        if (!Directory.Exists(folder))
+        if (!Directory.Exists(_folder))
         {
             try
             {
-                Directory.CreateDirectory(folder);
+                Directory.CreateDirectory(_folder);
             }
             catch (Exception ex)
             {
@@ -107,12 +107,12 @@ internal partial class HullCamera
             sName += $" {_shot.Name}";
 
         sName = string.Concat(sName.Split(Path.GetInvalidFileNameChars()));
-        string pngName = $"{Path.GetFullPath(folder)}{sName}.png";
+        string pngName = $"{Path.GetFullPath(_folder)}{sName}.png";
 
         for (int n = 2; File.Exists(pngName); n++)
-            pngName = $"{Path.GetFullPath(folder)}{sName} ({n}).png";
+            pngName = $"{Path.GetFullPath(_folder)}{sName} ({n}).png";
 
-        if (Settings.hideUiOnScreenshot)
+        if (Settings.HideUiOnScreenshot)
         {
             GameEvents.onHideUI.Fire();
             _uiHidden = true;

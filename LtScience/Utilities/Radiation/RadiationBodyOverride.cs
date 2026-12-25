@@ -24,10 +24,10 @@ internal sealed class RadiationBodyOverride
     /// <summary>
     /// Field strength, relative to the home world (1); 0 = no field
     /// </summary>
-    internal double field = double.NaN;
+    internal double Field = double.NaN;
 
     /// <summary>
     /// Dose of the radiation from the surface itself in rad/h
     /// </summary>
-    internal double surfaceDose = double.NaN;
+    internal double SurfaceDose = double.NaN;
 }

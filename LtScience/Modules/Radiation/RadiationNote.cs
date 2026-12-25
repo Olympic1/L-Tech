@@ -24,10 +24,10 @@ internal sealed class RadiationNote
     /// <summary>
     /// The average dose over the measurement in rad/h
     /// </summary>
-    internal double dose;
+    internal double Dose;
 
     /// <summary>
     /// Where the vessel was at the end
     /// </summary>
-    internal RadiationZone zone;
+    internal RadiationZone Zone;
 }

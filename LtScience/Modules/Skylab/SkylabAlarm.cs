@@ -48,7 +48,7 @@ internal static class SkylabAlarm
         if (AlarmClockScenario.Instance == null)
             return;
 
-        if (!Settings.alarmForLongExperiments)
+        if (!Settings.AlarmForLongExperiments)
         {
             Remove(status);
             return;
@@ -59,18 +59,18 @@ internal static class SkylabAlarm
         if (usePerSecond <= 0)
             return;
 
-        double stillNeeded = Math.Max(0, experiment.resourceAmtRequired - status.processedResource);
+        double stillNeeded = Math.Max(0, experiment.ResourceAmtRequired - status.ProcessedResource);
         double end = Planetarium.GetUniversalTime() + stillNeeded / usePerSecond;
 
-        if (status.alarmId == 0)
+        if (status.AlarmId == 0)
         {
-            if (stillNeeded > 0 && experiment.resourceAmtRequired / usePerSecond >= LongExperiment)
+            if (stillNeeded > 0 && experiment.ResourceAmtRequired / usePerSecond >= LongExperiment)
                 Add(status, experiment, vessel, end);
 
             return;
         }
 
-        if (!AlarmClockScenario.TryGetAlarm(status.alarmId, out AlarmTypeBase alarm) || alarm.Triggered)
+        if (!AlarmClockScenario.TryGetAlarm(status.AlarmId, out AlarmTypeBase alarm) || alarm.Triggered)
             return;
 
         // The Skylab can be on another vessel after docking or undocking
@@ -87,17 +87,17 @@ internal static class SkylabAlarm
     /// <param name="status">The progress of the experiment</param>
     internal static void Remove(ExpStatus status)
     {
-        if (status.alarmId == 0 || AlarmClockScenario.Instance == null)
+        if (status.AlarmId == 0 || AlarmClockScenario.Instance == null)
             return;
 
-        if (AlarmClockScenario.TryGetAlarm(status.alarmId, out AlarmTypeBase alarm) && !alarm.Triggered)
+        if (AlarmClockScenario.TryGetAlarm(status.AlarmId, out AlarmTypeBase alarm) && !alarm.Triggered)
             AlarmClockScenario.DeleteAlarm(alarm);
 
-        status.alarmId = 0;
+        status.AlarmId = 0;
     }
 
     /// <summary>
-    /// Adds a stock alarm that stops time warp, shows a message and removes itself afterwards
+    /// Adds a stock alarm that stops time warp, shows a message and removes itself afterward
     /// </summary>
     /// <param name="status">The progress of the experiment; gets the id of the alarm</param>
     /// <param name="experiment">The experiment</param>
@@ -107,22 +107,24 @@ internal static class SkylabAlarm
     {
         AlarmTypeRaw alarm = new()
         {
-            title = Localizer.Format("#autoLOC_LTech_Alarm_001", experiment.label),
-            description = Localizer.Format("#autoLOC_LTech_Alarm_002", experiment.label, vessel.GetDisplayName()),
+            title = Localizer.Format("#autoLOC_LTech_Alarm_001", experiment.Label),
+            description = Localizer.Format("#autoLOC_LTech_Alarm_002", experiment.Label, vessel.GetDisplayName()),
             ut = end,
             vesselId = vessel.persistentId,
-            linkToVessel = true
+            linkToVessel = true,
+            actions =
+            {
+                warp = AlarmActions.WarpEnum.KillWarp,
+                message = AlarmActions.MessageEnum.Yes,
+                playSound = true,
+                deleteWhenDone = true
+            }
         };
-
-        alarm.actions.warp = AlarmActions.WarpEnum.KillWarp;
-        alarm.actions.message = AlarmActions.MessageEnum.Yes;
-        alarm.actions.playSound = true;
-        alarm.actions.deleteWhenDone = true;
 
         if (!AlarmClockScenario.AddAlarm(alarm))
             return;
 
-        status.alarmId = alarm.Id;
-        Log.Debug("Alarm added for " + status.expId + " on " + vessel.vesselName);
+        status.AlarmId = alarm.Id;
+        Log.Debug("Alarm added for " + status.ExpId + " on " + vessel.vesselName);
     }
 }

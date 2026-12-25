@@ -70,7 +70,7 @@ public partial class ModuleRadiationSensor
 
         _measuring = true;
         _progress = 0;
-        _duration = RadiationModel.MeasureTime(reading.dose);
+        _duration = RadiationModel.MeasureTime(reading.Dose);
 
         // Measuring time setting (L-Tech tab, Radio column)
         LTech_3 settings = LTech_3.Current;
@@ -82,12 +82,12 @@ public partial class ModuleRadiationSensor
         _bodyName = vessel.mainBody.bodyName;
         _situation = situation;
         _biome = exp.BiomeIsRelevantWhile(situation) ? Utils.CurrentBiome(vessel) : string.Empty;
-        _lastUT = Planetarium.GetUniversalTime();
+        _lastUt = Planetarium.GetUniversalTime();
         _nextLog = 0;
 
         Log.Info(string.Format(CultureInfo.InvariantCulture, "Radiation sensor on {0}: measuring at {1}, {2}{3}, altitude {4:0} m, latitude {5:0.##}, for {6:0} s",
             vessel.vesselName, _bodyName, _situation, _biome.Length > 0 ? ", " + _biome : "", vessel.altitude, vessel.latitude, _duration));
-        Log.Debug("Radiation at start: " + reading.detail);
+        Log.Debug("Radiation at start: " + reading.Detail);
 
         Message(Localizer.Format("#autoLOC_LTech_Radiation_Started", Utils.FormatDuration(_duration), (ecPerSecond * _duration).ToString("0.#", CultureInfo.CurrentCulture)));
         UpdateEvents();
@@ -124,20 +124,20 @@ public partial class ModuleRadiationSensor
     /// <param name="end">The last sample, which tells where the vessel is now (belt, magnetosphere)</param>
     private void Complete(RadiationReading end)
     {
-        double dose = _progress > 0 ? _doseSum / _progress : end.dose;
+        double dose = _progress > 0 ? _doseSum / _progress : end.Dose;
 
         _measuring = false;
         _lastDose = dose;
         UpdateEvents();
 
         Log.Info(string.Format(CultureInfo.InvariantCulture, "Radiation sensor on {0}: measured {1:0.#####} rad/h (average over {2:0} s) at {3}, {4}; model {5}",
-            vessel.vesselName, dose, _progress, _bodyName, _situation, end.kerbalism ? "Kerbalism" : "L-Tech"));
-        Log.Debug("Radiation at the end: " + end.detail);
+            vessel.vesselName, dose, _progress, _bodyName, _situation, end.Kerbalism ? "Kerbalism" : "L-Tech"));
+        Log.Debug("Radiation at the end: " + end.Detail);
 
         RadiationNote note = new()
         {
-            dose = dose,
-            zone = end.innerBelt ? RadiationZone.InnerBelt : end.outerBelt ? RadiationZone.OuterBelt : end.magnetosphere ? RadiationZone.Magnetosphere : RadiationZone.None
+            Dose = dose,
+            Zone = end.InnerBelt ? RadiationZone.InnerBelt : end.OuterBelt ? RadiationZone.OuterBelt : end.Magnetosphere ? RadiationZone.Magnetosphere : RadiationZone.None
         };
 
         StoreResult(note);
@@ -176,11 +176,11 @@ public partial class ModuleRadiationSensor
         ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(exp, _situation, body, _biome, displayBiome);
 
         ScienceData data = new(exp.baseValue * exp.dataScale, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
-        _storedData.Add(data);
+        StoredData.Add(data);
         _notes[data] = note;
 
         Message(Localizer.Format("#autoLOC_238419", part.partInfo.title, data.dataAmount.ToString("0.#", CultureInfo.CurrentCulture), subject.title));
-        Measured?.Invoke(body, _situation, note.zone);
+        Measured?.Invoke(body, _situation, note.Zone);
         ShowResult(data);
     }
 
@@ -191,9 +191,9 @@ public partial class ModuleRadiationSensor
     /// <returns>The localized text</returns>
     private static string NoteText(RadiationNote note)
     {
-        string text = Localizer.Format("#autoLOC_LTech_Radiation_Result", FormatDose(note.dose));
+        string text = Localizer.Format("#autoLOC_LTech_Radiation_Result", FormatDose(note.Dose));
 
-        string where = note.zone switch
+        string where = note.Zone switch
         {
             RadiationZone.InnerBelt => Localizer.Format("#autoLOC_LTech_Radiation_InnerBelt"),
             RadiationZone.OuterBelt => Localizer.Format("#autoLOC_LTech_Radiation_OuterBelt"),

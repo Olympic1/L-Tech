@@ -29,30 +29,30 @@ internal sealed class RadiationBodyField
     /// <summary>
     /// Radius of the magnetosphere, 0 = none
     /// </summary>
-    internal double magnetosphere;
+    internal double Magnetosphere;
 
     /// <summary>
     /// The part of the background radiation that gets through inside the magnetosphere
     /// </summary>
-    internal double pass = 1;
+    internal double Pass = 1;
 
     /// <summary>
     /// The inner belt: where it starts and ends, and the dose in its middle in rad/h
     /// </summary>
-    internal double innerFrom, innerTo, innerPeak;
+    internal double InnerFrom, InnerTo, InnerPeak;
 
     /// <summary>
     /// The outer belt: where it starts and ends, and the dose in its middle in rad/h
     /// </summary>
-    internal double outerFrom, outerTo, outerPeak;
+    internal double OuterFrom, OuterTo, OuterPeak;
 
     /// <summary>
     /// Dose of the radiation from the surface itself in rad/h
     /// </summary>
-    internal double surfaceDose;
+    internal double SurfaceDose;
 
     /// <summary>
     /// Why the field is as strong as it is, for the log
     /// </summary>
-    internal string reason = "";
+    internal string Reason = "";
 }

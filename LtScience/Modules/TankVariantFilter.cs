@@ -35,7 +35,7 @@ public class TankVariantFilter : MonoBehaviour
     /// <summary>
     /// Start of the id of a resource subcategory; the resource name follows
     /// </summary>
-    private const string RESOURCE_FILTER = "Resource_";
+    private const string ResourceFilterPrefix = "Resource_";
 
     /// <summary>
     /// The part categorizer builds its filters a few frames after the editor starts
@@ -121,12 +121,12 @@ public class TankVariantFilter : MonoBehaviour
             {
                 string id = sub?.exclusionFilter?.ID;
 
-                if (id == null || !id.StartsWith(RESOURCE_FILTER, StringComparison.Ordinal))
+                if (id == null || !id.StartsWith(ResourceFilterPrefix, StringComparison.Ordinal))
                     continue;
 
                 found = true;
 
-                if (!tanks.TryGetValue(id.Substring(RESOURCE_FILTER.Length), out HashSet<string> names))
+                if (!tanks.TryGetValue(id.Substring(ResourceFilterPrefix.Length), out HashSet<string> names))
                     continue;
 
                 Func<AvailablePart, bool> stock = sub.exclusionFilter.FilterCriteria;

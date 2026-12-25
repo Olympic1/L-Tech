@@ -37,7 +37,7 @@ internal static class Log
     /// <param name="message">The text to log</param>
     internal static void Debug(string message)
     {
-        if (DebugBuild || Settings.detailedLogging)
+        if (DebugBuild || Settings.DetailedLogging)
             UnityEngine.Debug.Log(Prefix + message);
     }
 

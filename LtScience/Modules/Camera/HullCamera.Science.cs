@@ -143,7 +143,7 @@ internal partial class HullCamera
     /// <param name="radius">The radius of the object in m</param>
     /// <param name="distance">The distance to its middle in m</param>
     /// <returns>The angle in degrees</returns>
-    internal static double AngularRadius(double radius, double distance)
+    private static double AngularRadius(double radius, double distance)
     {
         return distance <= radius ? 90.0 : Math.Asin(radius / distance) * Mathf.Rad2Deg;
     }
@@ -166,7 +166,7 @@ internal partial class HullCamera
     /// <param name="radius">The angular radius of the object in degrees</param>
     /// <param name="halfView">Half the angle of view in degrees</param>
     /// <returns>The size, 0 to 1</returns>
-    internal static double Size(double radius, double halfView)
+    private static double Size(double radius, double halfView)
     {
         return Math.Min(1.0, 2.0 * radius / halfView);
     }
@@ -250,11 +250,11 @@ internal partial class HullCamera
                 exp = ResearchAndDevelopment.GetExperiment(experimentID);
             }
 
-            string name = DisplayName(anomaly);
+            string anomalyName = DisplayName(anomaly);
             Log.Debug("Anomaly in the picture: " + expId + ", " + nearest.ToString("0", CultureInfo.InvariantCulture) + " m, aim " + aim.ToString("0.00", CultureInfo.InvariantCulture));
 
             // Close by and well aimed gives the full value, at least a tenth of it
-            return new PhotoShot { Exp = exp, Situation = situation, AnomalyName = name, Anomaly = anomaly.SurfaceObjectName, Name = name, Composition = Math.Max(0.1f, (float)((2500.0 - nearest) / 2500.0 * aim)) };
+            return new PhotoShot { Exp = exp, Situation = situation, AnomalyName = anomalyName, Anomaly = anomaly.SurfaceObjectName, Name = anomalyName, Composition = Math.Max(0.1f, (float)((2500.0 - nearest) / 2500.0 * aim)) };
         }
 
         View(out Vector3d eye, out Vector3d look);
@@ -461,8 +461,8 @@ internal partial class HullCamera
 
         // Science the subject reaches with this picture, and what it already has (earned, or waiting in this camera)
         float reach = shot.Composition * subject.scienceCap;
-        ScienceData kept = _storedData.FirstOrDefault(d => d.subjectID == subject.id);
-        float have = subject.science + (kept == null ? 0f : ResearchAndDevelopment.GetScienceValue(kept.dataAmount, subject, 1f));
+        ScienceData kept = StoredData.FirstOrDefault(d => d.subjectID == subject.id);
+        float have = subject.science + (kept == null ? 0f : ResearchAndDevelopment.GetScienceValue(kept.dataAmount, subject));
 
         // Data that stock values at exactly reach - earned: data x reference value x scientific value, below the cap
         float perData = ResearchAndDevelopment.GetReferenceDataValue(1f, subject) * subject.scientificValue;
@@ -475,13 +475,13 @@ internal partial class HullCamera
         }
 
         if (kept != null)
-            _storedData.Remove(kept);
+            StoredData.Remove(kept);
 
         ScienceData data = new((reach - subject.science) / perData, xmitDataScalar, 0, subject.id, subject.title, false, part.flightID);
-        _storedData.Add(data);
+        StoredData.Add(data);
         UpdateEvents();
 
-        float value = ResearchAndDevelopment.GetScienceValue(data.dataAmount, subject, 1f);
+        float value = ResearchAndDevelopment.GetScienceValue(data.dataAmount, subject);
         Utils.DisplayScreenMsg(Localizer.Format("#autoLOC_LTech_Hullcam_001", shot.Name, shot.Score, value.ToString("0.#", CultureInfo.CurrentCulture)));
         ShowResult(data);
     }

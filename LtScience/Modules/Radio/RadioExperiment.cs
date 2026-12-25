@@ -29,14 +29,14 @@ namespace LtScience.Modules.Radio;
 public partial class RadioExperiment : ScienceDataModule
 {
     // Node and value names of a running scan in the save file
-    private const string SCAN = "RadioScan";
-    private const string KIND = "kind";
-    private const string BODY = "body";
-    private const string BIOME = "biome";
-    private const string SITUATION = "situation";
-    private const string PROGRESS = "progress";
-    private const string DURATION = "duration";
-    private const string AUTO_DEPLOYED = "autoDeployed";
+    private const string ScanNode = "RadioScan";
+    private const string KindValue = "kind";
+    private const string BodyValue = "body";
+    private const string BiomeValue = "biome";
+    private const string SituationValue = "situation";
+    private const string ProgressValue = "progress";
+    private const string DurationValue = "duration";
+    private const string AutoDeployedValue = "autoDeployed";
 
     /// <summary>
     /// The animation that extends the antenna, or null when the part has none
@@ -47,7 +47,7 @@ public partial class RadioExperiment : ScienceDataModule
     private string _biome = string.Empty;
     private string _bodyName = string.Empty;
     private double _duration;   // s needed
-    private double _lastUT;     // universal time of the last FixedUpdate
+    private double _lastUt;     // universal time of the last FixedUpdate
     private double _progress;   // s listened so far
     private RadioScanKind _scan = RadioScanKind.None;
     private ExperimentSituations _situation;
@@ -166,7 +166,7 @@ public partial class RadioExperiment : ScienceDataModule
         _antenna = part.FindModuleImplementing<ModuleAnimateGeneric>();
 
         // Time while the vessel was not loaded does not count: no power was used then
-        _lastUT = Planetarium.GetUniversalTime();
+        _lastUt = Planetarium.GetUniversalTime();
         UpdateEvents();
     }
 
@@ -176,19 +176,19 @@ public partial class RadioExperiment : ScienceDataModule
     /// <param name="node">The module node</param>
     public override void OnSave(ConfigNode node)
     {
-        foreach (ScienceData data in _storedData)
-            data.Save(node.AddNode(SCIENCE_DATA));
+        foreach (ScienceData data in StoredData)
+            data.Save(node.AddNode(ScienceDataNode));
 
         if (_scan != RadioScanKind.None)
         {
-            ConfigNode scan = node.AddNode(SCAN);
-            scan.AddValue(KIND, _scan.ToString());
-            scan.AddValue(PROGRESS, _progress);
-            scan.AddValue(DURATION, _duration);
-            scan.AddValue(BODY, _bodyName);
-            scan.AddValue(SITUATION, _situation.ToString());
-            scan.AddValue(BIOME, _biome);
-            scan.AddValue(AUTO_DEPLOYED, _autoDeployed);
+            ConfigNode scan = node.AddNode(ScanNode);
+            scan.AddValue(KindValue, _scan.ToString());
+            scan.AddValue(ProgressValue, _progress);
+            scan.AddValue(DurationValue, _duration);
+            scan.AddValue(BodyValue, _bodyName);
+            scan.AddValue(SituationValue, _situation.ToString());
+            scan.AddValue(BiomeValue, _biome);
+            scan.AddValue(AutoDeployedValue, _autoDeployed);
         }
     }
 
@@ -198,23 +198,23 @@ public partial class RadioExperiment : ScienceDataModule
     /// <param name="node">The module node</param>
     public override void OnLoad(ConfigNode node)
     {
-        _storedData.Clear();
+        StoredData.Clear();
 
-        foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
-            _storedData.Add(new ScienceData(dataNode));
+        foreach (ConfigNode dataNode in node.GetNodes(ScienceDataNode))
+            StoredData.Add(new ScienceData(dataNode));
 
         _scan = RadioScanKind.None;
-        ConfigNode scan = node.GetNode(SCAN);
+        ConfigNode scan = node.GetNode(ScanNode);
 
         if (scan != null)
         {
-            scan.TryGetEnum(KIND, ref _scan, RadioScanKind.None);
-            scan.TryGetValue(PROGRESS, ref _progress);
-            scan.TryGetValue(DURATION, ref _duration);
-            scan.TryGetValue(BODY, ref _bodyName);
-            scan.TryGetEnum(SITUATION, ref _situation, ExperimentSituations.InSpaceHigh);
-            scan.TryGetValue(BIOME, ref _biome);
-            scan.TryGetValue(AUTO_DEPLOYED, ref _autoDeployed);
+            scan.TryGetEnum(KindValue, ref _scan, RadioScanKind.None);
+            scan.TryGetValue(ProgressValue, ref _progress);
+            scan.TryGetValue(DurationValue, ref _duration);
+            scan.TryGetValue(BodyValue, ref _bodyName);
+            scan.TryGetEnum(SituationValue, ref _situation, ExperimentSituations.InSpaceHigh);
+            scan.TryGetValue(BiomeValue, ref _biome);
+            scan.TryGetValue(AutoDeployedValue, ref _autoDeployed);
         }
     }
 
@@ -263,17 +263,17 @@ public partial class RadioExperiment : ScienceDataModule
         if (Events[nameof(RadioAstronomyEvent)].guiActive)
         {
             CelestialBody target = TargetBody();
-            string name = target == null ? Localizer.Format("#autoLOC_LTech_Radio_AstronomyNoTarget") : Localizer.Format("#autoLOC_LTech_Radio_AstronomyTarget", target.displayName);
+            string targetName = target == null ? Localizer.Format("#autoLOC_LTech_Radio_AstronomyNoTarget") : Localizer.Format("#autoLOC_LTech_Radio_AstronomyTarget", target.displayName);
 
-            if (Events[nameof(RadioAstronomyEvent)].guiName != name)
-                Events[nameof(RadioAstronomyEvent)].guiName = name;
+            if (Events[nameof(RadioAstronomyEvent)].guiName != targetName)
+                Events[nameof(RadioAstronomyEvent)].guiName = targetName;
         }
         Events[nameof(SearchSignalsEvent)].guiActive = signalFinder;
         // Without CommNet radio traffic still works, like stock transmitting: only the vessels around, no ground stations
         Events[nameof(RadioTrafficEvent)].guiActive = idle && !string.IsNullOrEmpty(trafficExperimentID);
         Events[nameof(StopListeningEvent)].active = !idle;
-        Events[nameof(ReviewDataEvent)].active = _storedData.Count > 0;
-        Events[nameof(EvaCollect)].active = _storedData.Count > 0;
+        Events[nameof(ReviewDataEvent)].active = StoredData.Count > 0;
+        Events[nameof(EvaCollect)].active = StoredData.Count > 0;
     }
 
     /// <summary>
@@ -402,8 +402,8 @@ public partial class RadioExperiment : ScienceDataModule
             return;
 
         double now = Planetarium.GetUniversalTime();
-        double dt = now - _lastUT;
-        _lastUT = now;
+        double dt = now - _lastUt;
+        _lastUt = now;
 
         if (_scan == RadioScanKind.None || dt <= 0)
             return;

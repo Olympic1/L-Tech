@@ -104,11 +104,11 @@ internal static class WindowSettings
             new DialogGUIVerticalLayout(
                 // Screenshot: save the pictures, hide UI
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_002") + "</b>", true),
-                new DialogGUIToggle(() => Settings.savePictures, Localizer.Format("#autoLOC_LTech_Settings_012"), b => Settings.savePictures = b)
+                new DialogGUIToggle(() => Settings.SavePictures, Localizer.Format("#autoLOC_LTech_Settings_012"), b => Settings.SavePictures = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_012")
                 },
-                new DialogGUIToggle(() => Settings.hideUiOnScreenshot, Localizer.Format("#autoLOC_LTech_Settings_003"), b => Settings.hideUiOnScreenshot = b)
+                new DialogGUIToggle(() => Settings.HideUiOnScreenshot, Localizer.Format("#autoLOC_LTech_Settings_003"), b => Settings.HideUiOnScreenshot = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_003")
                 },
@@ -120,15 +120,15 @@ internal static class WindowSettings
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005a")
                 },
-                new DialogGUISlider(() => Settings.resolution, Settings.minResolution, Settings.maxResolution, true, Width - 20, SliderHeight, v => Settings.resolution = v)
+                new DialogGUISlider(() => Settings.Resolution, Settings.MinResolution, Settings.MaxResolution, true, Width - 20, SliderHeight, v => Settings.Resolution = v)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005b")
                 },
-                new DialogGUILabel(() => Localizer.Format("#autoLOC_LTech_Settings_006", Settings.shuttertime.ToString("0.#", CultureInfo.CurrentCulture)), true)
+                new DialogGUILabel(() => Localizer.Format("#autoLOC_LTech_Settings_006", Settings.Shuttertime.ToString("0.#", CultureInfo.CurrentCulture)), true)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_006a")
                 },
-                new DialogGUISlider(() => Settings.shuttertime, Settings.minShuttertime, Settings.maxShuttertime, false, Width - 20, SliderHeight, v => Settings.shuttertime = Mathf.Round(v * 10f) / 10f)
+                new DialogGUISlider(() => Settings.Shuttertime, Settings.MinShuttertime, Settings.MaxShuttertime, false, Width - 20, SliderHeight, v => Settings.Shuttertime = Mathf.Round(v * 10f) / 10f)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_006b")
                 },
@@ -136,11 +136,11 @@ internal static class WindowSettings
 
                 // Skylab: stop warp, alarm
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_011") + "</b>", true),
-                new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_010"), b => Settings.exitWarpWhenDone = b)
+                new DialogGUIToggle(() => Settings.ExitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Settings_010"), b => Settings.ExitWarpWhenDone = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_010")
                 },
-                new DialogGUIToggle(() => Settings.alarmForLongExperiments, Localizer.Format("#autoLOC_LTech_Settings_015"), b => Settings.alarmForLongExperiments = b)
+                new DialogGUIToggle(() => Settings.AlarmForLongExperiments, Localizer.Format("#autoLOC_LTech_Settings_015"), b => Settings.AlarmForLongExperiments = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_015")
                 },
@@ -148,7 +148,7 @@ internal static class WindowSettings
 
                 // Troubleshooting: detailed logging
                 new DialogGUILabel("<b>" + Localizer.Format("#autoLOC_LTech_Settings_013") + "</b>", true),
-                new DialogGUIToggle(() => Settings.detailedLogging, Localizer.Format("#autoLOC_LTech_Settings_014"), b => Settings.detailedLogging = b)
+                new DialogGUIToggle(() => Settings.DetailedLogging, Localizer.Format("#autoLOC_LTech_Settings_014"), b => Settings.DetailedLogging = b)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_014")
                 },
@@ -204,7 +204,7 @@ internal static class WindowSettings
     /// <returns>The localized text</returns>
     private static string ResolutionText()
     {
-        return Localizer.Format("#autoLOC_LTech_Settings_005", (100 * Settings.resolution).ToString("0", CultureInfo.CurrentCulture), (Settings.resolution * Screen.width).ToString("0", CultureInfo.CurrentCulture), (Settings.resolution * Screen.height).ToString("0", CultureInfo.CurrentCulture));
+        return Localizer.Format("#autoLOC_LTech_Settings_005", (100 * Settings.Resolution).ToString("0", CultureInfo.CurrentCulture), (Settings.Resolution * Screen.width).ToString("0", CultureInfo.CurrentCulture), (Settings.Resolution * Screen.height).ToString("0", CultureInfo.CurrentCulture));
     }
 
     /// <summary>

@@ -112,12 +112,12 @@ internal class LTechSkylabContract : Contract, ILTechContract
             return false;
 
         // Another seed than for the body, so not every body always gets the same experiment
-        Experiment experiment = ContractTools.Pick(Experiments().Where(e => !IsRunning(e.name)), MissionSeed + 1);
+        Experiment experiment = ContractTools.Pick(Experiments().Where(e => !IsRunning(e.Name)), MissionSeed + 1);
 
         if (experiment == null)
             return false;
 
-        _experiment = experiment.name;
+        _experiment = experiment.Name;
         agent = ContractTools.LTechAgent();
 
         AddParameter(new LTechSkylabParameter());
@@ -138,14 +138,14 @@ internal class LTechSkylabContract : Contract, ILTechContract
         Addon.InitExperiments();
 
         if (_surface)
-            return Addon.experiments.Values.Where(e => (e.situationMask & SurfaceMask) != 0);
+            return Addon.Experiments.Values.Where(e => (e.SituationMask & SurfaceMask) != 0);
 
-        IEnumerable<Experiment> inSpace = Addon.experiments.Values.Where(e => (e.situationMask & SpaceMask) != 0);
+        IEnumerable<Experiment> inSpace = Addon.Experiments.Values.Where(e => (e.SituationMask & SpaceMask) != 0);
 
         return prestige switch
         {
             ContractPrestige.Trivial => inSpace.Where(e => e.Duration < ShortExperiment),
-            ContractPrestige.Significant => inSpace.Where(e => e.Duration >= ShortExperiment && e.Duration < LongExperiment),
+            ContractPrestige.Significant => inSpace.Where(e => e.Duration is >= ShortExperiment and < LongExperiment),
             _ => inSpace.Where(e => e.Duration >= LongExperiment)
         };
     }

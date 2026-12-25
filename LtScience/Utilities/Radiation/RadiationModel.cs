@@ -51,17 +51,17 @@ internal static partial class RadiationModel
 
         if (UsesKerbalism)
         {
-            r.kerbalism = true;
-            r.dose = kerbalismRadiation(v) * 3600;     // rad/s to rad/h
-            r.innerBelt = kerbalismInnerBelt != null && kerbalismInnerBelt(v);
-            r.outerBelt = kerbalismOuterBelt != null && kerbalismOuterBelt(v);
-            r.magnetosphere = kerbalismMagnetosphere != null && kerbalismMagnetosphere(v);
-            r.detail = string.Format(CultureInfo.InvariantCulture, "Kerbalism {0:0.#####} rad/h (inner {1}, outer {2}, magnetosphere {3})", r.dose, r.innerBelt, r.outerBelt, r.magnetosphere);
+            r.Kerbalism = true;
+            r.Dose = _kerbalismRadiation(v) * 3600;     // rad/s to rad/h
+            r.InnerBelt = _kerbalismInnerBelt != null && _kerbalismInnerBelt(v);
+            r.OuterBelt = _kerbalismOuterBelt != null && _kerbalismOuterBelt(v);
+            r.Magnetosphere = _kerbalismMagnetosphere != null && _kerbalismMagnetosphere(v);
+            r.Detail = string.Format(CultureInfo.InvariantCulture, "Kerbalism {0:0.#####} rad/h (inner {1}, outer {2}, magnetosphere {3})", r.Dose, r.InnerBelt, r.OuterBelt, r.Magnetosphere);
 
 #if DEBUG
             // For comparison only
             RadiationReading own = Own(v);
-            r.detail += "; L-Tech model would give " + own.detail;
+            r.Detail += "; L-Tech model would give " + own.Detail;
 #endif
             return r;
         }
@@ -98,9 +98,9 @@ internal static partial class RadiationModel
             RadiationBodyField f = Field(b);
             double rel = (pos - b.position).magnitude / b.Radius;     // distance in planet radii
 
-            if (f.surfaceDose > 0)
+            if (f.SurfaceDose > 0)
             {
-                double s = f.surfaceDose / (rel * rel);
+                double s = f.SurfaceDose / (rel * rel);
                 surface += s;
                 parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} surface {1:0.#####}", b.bodyName, s));
             }
@@ -108,28 +108,28 @@ internal static partial class RadiationModel
             if (f.D <= 0)
                 continue;
 
-            if (rel < f.magnetosphere)
+            if (rel < f.Magnetosphere)
             {
-                pass *= f.pass;
-                r.magnetosphere = true;
-                parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} magnetosphere x{1:0.###}", b.bodyName, f.pass));
+                pass *= f.Pass;
+                r.Magnetosphere = true;
+                parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} magnetosphere x{1:0.###}", b.bodyName, f.Pass));
             }
 
             // Belts are a ring around the magnetic (here: rotation) equator, empty over the poles
             double lat = b.GetLatitude(pos) * Math.PI / 180;
             double cos2 = Math.Cos(lat) * Math.Cos(lat);
-            double inner = f.innerPeak * Belt(rel, f.innerFrom, f.innerTo) * cos2;
-            double outer = f.outerPeak * Belt(rel, f.outerFrom, f.outerTo) * cos2;
+            double inner = f.InnerPeak * Belt(rel, f.InnerFrom, f.InnerTo) * cos2;
+            double outer = f.OuterPeak * Belt(rel, f.OuterFrom, f.OuterTo) * cos2;
 
             if (inner > 0)
             {
-                r.innerBelt = true;
+                r.InnerBelt = true;
                 parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} inner belt {1:0.####}", b.bodyName, inner));
             }
 
             if (outer > 0)
             {
-                r.outerBelt = true;
+                r.OuterBelt = true;
                 parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} outer belt {1:0.####}", b.bodyName, outer));
             }
 
@@ -157,11 +157,11 @@ internal static partial class RadiationModel
             atm = Math.Pow(wet ? AtmospherePassWet : AtmospherePass, air);
         }
 
-        r.dose = Math.Max(MinDose, (background * pass + belts + surface) * atm);
+        r.Dose = Math.Max(MinDose, (background * pass + belts + surface) * atm);
 
-        r.detail = string.Format(CultureInfo.InvariantCulture,
+        r.Detail = string.Format(CultureInfo.InvariantCulture,
             "{0:0.#####} rad/h: background {1:0.#####} (cosmic {2} + solar {3} x sunlight {4:0.###}; solarFlux {5:0.#} W/m², home {6:0.#}) (open sky {7:0.###}) x pass {8:0.###} + belts {9:0.####} + surface {10:0.#####}, x atmosphere {11:0.#####} ({12:0.####} atm, air {13:0.####}{14}){15}",
-            r.dose, background, CosmicDose, SolarDose, sunlight, v.solarFlux, PhysicsGlobals.SolarLuminosityAtHome, openSky,
+            r.Dose, background, CosmicDose, SolarDose, sunlight, v.solarFlux, PhysicsGlobals.SolarLuminosityAtHome, openSky,
             pass, belts, surface, atm, pressure, air, main != null && (main.atmosphereContainsOxygen || main.ocean) ? ", oxygen/ocean" : "",
             parts.Count > 0 ? " [" + string.Join("; ", parts) + "]" : "");
 

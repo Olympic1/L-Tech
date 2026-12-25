@@ -36,7 +36,7 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <summary>
     /// Saved with a microbe culture result: the total radiation dose the cultures received
     /// </summary>
-    private const string DOSE = "radiationDose";
+    private const string DoseValue = "radiationDose";
 
     // Total dose (rad) where the microbe culture result changes from low to medium, and from medium to high
     private const double DoseLow = 1;
@@ -63,9 +63,9 @@ public partial class SkylabExperiment : ScienceDataModule
     private readonly HashSet<string> _said = [];
 
     /// <summary>
-    /// The running experiments: at most one normal experiment, plus those that run next to it (Experiment.parallel, the long stay)
+    /// The running experiments: at most one normal experiment, plus those that run next to it (Experiment.Parallel, the long stay)
     /// </summary>
-    internal readonly List<ActiveExperiment> running = [];
+    private readonly List<ActiveExperiment> _runningExperiments = [];
 
     /// <summary>
     /// Part menu (PAW): the running experiment and its progress; hidden without one
@@ -82,12 +82,12 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <summary>
     /// The crew requirements of this part
     /// </summary>
-    private SkylabCore skylabcoreModule;
+    private SkylabCore _skylabCoreModule;
 
     /// <summary>
     /// The open Skylab window of this part, or null
     /// </summary>
-    internal WindowSkylab windowSkylab;
+    internal WindowSkylab Window;
 
     /// <summary>
     /// Every experiment finished in a Skylab (experiment id, body, situation), for the Skylab contracts
@@ -104,7 +104,7 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <summary>
     /// Experiment progress, by ActiveExperiment.Key
     /// </summary>
-    internal Dictionary<string, ExpStatus> expStatuses = [];
+    internal readonly Dictionary<string, ExpStatus> ExpStatuses = [];
 
     #endregion
 
@@ -118,7 +118,7 @@ public partial class SkylabExperiment : ScienceDataModule
         base.Awake();
         GameEvents.onGamePause.Add(OnPause);
         GameEvents.onGameUnpause.Add(OnUnpause);
-        running.Clear();
+        _runningExperiments.Clear();
     }
 
     /// <summary>
@@ -127,17 +127,17 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <param name="node">The module node</param>
     public override void OnSave(ConfigNode node)
     {
-        foreach (ScienceData data in _storedData)
+        foreach (ScienceData data in StoredData)
         {
-            ConfigNode dataNode = node.AddNode(SCIENCE_DATA);
+            ConfigNode dataNode = node.AddNode(ScienceDataNode);
             data.Save(dataNode);
 
             if (_doses.TryGetValue(data, out double dose))
-                dataNode.AddValue(DOSE, dose.ToString("R", CultureInfo.InvariantCulture));
+                dataNode.AddValue(DoseValue, dose.ToString("R", CultureInfo.InvariantCulture));
         }
 
-        foreach (ExpStatus data in expStatuses.Values)
-            data.Save(node.AddNode(ExpStatus.EXPERIMENT_STATUS));
+        foreach (ExpStatus data in ExpStatuses.Values)
+            data.Save(node.AddNode(ExpStatus.StatusNode));
     }
 
     /// <summary>
@@ -146,35 +146,35 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <param name="node">The module node</param>
     public override void OnLoad(ConfigNode node)
     {
-        _storedData.Clear();
+        StoredData.Clear();
         _doses.Clear();
-        expStatuses.Clear();
-        running.Clear();
+        ExpStatuses.Clear();
+        _runningExperiments.Clear();
 
-        if (node.HasNode(SCIENCE_DATA))
+        if (node.HasNode(ScienceDataNode))
         {
-            foreach (ConfigNode dataNode in node.GetNodes(SCIENCE_DATA))
+            foreach (ConfigNode dataNode in node.GetNodes(ScienceDataNode))
             {
                 ScienceData data = new(dataNode);
-                _storedData.Add(data);
+                StoredData.Add(data);
 
                 double dose = 0;
 
-                if (dataNode.TryGetValue(DOSE, ref dose))
+                if (dataNode.TryGetValue(DoseValue, ref dose))
                     _doses[data] = dose;
             }
         }
 
-        if (node.HasNode(ExpStatus.EXPERIMENT_STATUS))
+        if (node.HasNode(ExpStatus.StatusNode))
         {
-            foreach (ConfigNode dataNode in node.GetNodes(ExpStatus.EXPERIMENT_STATUS))
+            foreach (ConfigNode dataNode in node.GetNodes(ExpStatus.StatusNode))
             {
                 ExpStatus data = ExpStatus.Load(dataNode, this);
 
-                if (!string.IsNullOrEmpty(data.Key) && !expStatuses.ContainsKey(data.Key))
+                if (!string.IsNullOrEmpty(data.Key) && !ExpStatuses.ContainsKey(data.Key))
                 {
-                    expStatuses.Add(data.Key, data);
-                    Log.Debug("Loaded " + data.Key + (data.active ? " (running)" : "") + ": progress " + data.processedResource.ToString("0.###", CultureInfo.InvariantCulture) + " of " + data.reqAmount.ToString("0.###", CultureInfo.InvariantCulture) + " " + data.reqResource);
+                    ExpStatuses.Add(data.Key, data);
+                    Log.Debug("Loaded " + data.Key + (data.Active ? " (running)" : "") + ": progress " + data.ProcessedResource.ToString("0.###", CultureInfo.InvariantCulture) + " of " + data.ReqAmount.ToString("0.###", CultureInfo.InvariantCulture) + " " + data.ReqResource);
                 }
             }
         }
@@ -187,7 +187,7 @@ public partial class SkylabExperiment : ScienceDataModule
     {
         if (HighLogic.LoadedSceneIsFlight)
         {
-            skylabcoreModule = part.FindModuleImplementing<SkylabCore>();
+            _skylabCoreModule = part.FindModuleImplementing<SkylabCore>();
             StartCoroutine(nameof(SlowUpdate));
             StartCoroutine(ExperimentUpdate());
         }
@@ -203,13 +203,13 @@ public partial class SkylabExperiment : ScienceDataModule
         {
             yield return new WaitForSecondsRealtime(1);
 
-            if (running.Count == 0)
+            if (_runningExperiments.Count == 0)
                 continue;
 
             _said.Clear();
             bool crewPaused = CheckCrewPause();
 
-            foreach (ActiveExperiment run in running.ToList())
+            foreach (ActiveExperiment run in _runningExperiments.ToList())
                 Do_SlowUpdate(run, crewPaused);
         }
     }
@@ -243,13 +243,13 @@ public partial class SkylabExperiment : ScienceDataModule
     private void UpdateUI()
     {
         // Data buttons only when there are results
-        Events[nameof(EvaCollect)].active = _storedData.Count > 0;
-        Events[nameof(ReviewDataEvent)].active = _storedData.Count > 0;
+        Events[nameof(EvaCollect)].active = StoredData.Count > 0;
+        Events[nameof(ReviewDataEvent)].active = StoredData.Count > 0;
 
         Events[nameof(OpenGui)].guiActive = LabReady();
 
-        ShowStatus(nameof(experimentStatus), running.FirstOrDefault(r => !IsParallel(r)));
-        ShowStatus(nameof(parallelStatus), running.FirstOrDefault(IsParallel));
+        ShowStatus(nameof(experimentStatus), _runningExperiments.FirstOrDefault(r => !IsParallel(r)));
+        ShowStatus(nameof(parallelStatus), _runningExperiments.FirstOrDefault(IsParallel));
     }
 
     /// <summary>
@@ -275,18 +275,18 @@ public partial class SkylabExperiment : ScienceDataModule
     {
         string key = run.Key;
 
-        if (key == null || !expStatuses.TryGetValue(key, out ExpStatus status) || !experiments.TryGetValue(run.activeExpid, out Experiment experiment))
+        if (key == null || !ExpStatuses.TryGetValue(key, out ExpStatus status) || !Experiments.TryGetValue(run.ActiveExpId, out Experiment experiment))
             return null;
 
-        double percent = experiment.resourceAmtRequired > 0 ? status.processedResource / experiment.resourceAmtRequired * 100 : 100;
+        double percent = experiment.ResourceAmtRequired > 0 ? status.ProcessedResource / experiment.ResourceAmtRequired * 100 : 100;
 
         if (percent >= 100)
-            return Localizer.Format("#autoLOC_LTech_Skylab_017", experiment.label);
+            return Localizer.Format("#autoLOC_LTech_Skylab_017", experiment.Label);
 
-        if (run.pauseReason != null)
-            return Localizer.Format("#autoLOC_LTech_Skylab_011", experiment.label, percent.ToString("F1", CultureInfo.CurrentCulture), run.pauseReason);
+        if (run.PauseReason != null)
+            return Localizer.Format("#autoLOC_LTech_Skylab_011", experiment.Label, percent.ToString("F1", CultureInfo.CurrentCulture), run.PauseReason);
 
-        return Localizer.Format("#autoLOC_LTech_Skylab_018", experiment.label, percent.ToString("F1", CultureInfo.CurrentCulture));
+        return Localizer.Format("#autoLOC_LTech_Skylab_018", experiment.Label, percent.ToString("F1", CultureInfo.CurrentCulture));
     }
 
     /// <summary>
@@ -294,9 +294,9 @@ public partial class SkylabExperiment : ScienceDataModule
     /// </summary>
     /// <param name="run">A running experiment</param>
     /// <returns>True when it runs next to the others</returns>
-    internal static bool IsParallel(ActiveExperiment run)
+    private static bool IsParallel(ActiveExperiment run)
     {
-        return experiments.TryGetValue(run.activeExpid, out Experiment e) && e.parallel;
+        return Experiments.TryGetValue(run.ActiveExpId, out Experiment e) && e.Parallel;
     }
 
     /// <summary>
@@ -306,7 +306,7 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <returns>The running experiment, or null when it does not run</returns>
     internal ActiveExperiment Running(string expId)
     {
-        return running.FirstOrDefault(r => r.activeExpid == expId);
+        return _runningExperiments.FirstOrDefault(r => r.ActiveExpId == expId);
     }
 
     /// <summary>
@@ -316,10 +316,10 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <returns>True when it may start</returns>
     internal bool CanStart(string expId)
     {
-        if (Running(expId) != null || !experiments.TryGetValue(expId, out Experiment e))
+        if (Running(expId) != null || !Experiments.TryGetValue(expId, out Experiment e))
             return false;
 
-        return e.parallel || !running.Any(r => !IsParallel(r));
+        return e.Parallel || _runningExperiments.All(IsParallel);
     }
 
     /// <summary>
@@ -338,7 +338,7 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <returns>True when the lab can run experiments</returns>
     private bool LabReady()
     {
-        return skylabcoreModule != null && part.protoModuleCrew.Count >= skylabcoreModule.RequiredCrew && !Utils.CheckBoring(vessel) && skylabcoreModule.GetCrewScientistTotals() >= skylabcoreModule.RequiredScientistLevels;
+        return _skylabCoreModule != null && part.protoModuleCrew.Count >= _skylabCoreModule.RequiredCrew && !Utils.CheckBoring(vessel) && _skylabCoreModule.GetCrewScientistTotals() >= _skylabCoreModule.RequiredScientistLevels;
     }
 
     /// <summary>
@@ -346,8 +346,8 @@ public partial class SkylabExperiment : ScienceDataModule
     /// </summary>
     private void OnPause()
     {
-        if (_resultDialog != null)
-            _resultDialog.gameObject.SetActive(false);
+        if (ResultDialog != null)
+            ResultDialog.gameObject.SetActive(false);
     }
 
     /// <summary>
@@ -355,8 +355,8 @@ public partial class SkylabExperiment : ScienceDataModule
     /// </summary>
     private void OnUnpause()
     {
-        if (_resultDialog != null)
-            _resultDialog.gameObject.SetActive(true);
+        if (ResultDialog != null)
+            ResultDialog.gameObject.SetActive(true);
     }
 
     #endregion

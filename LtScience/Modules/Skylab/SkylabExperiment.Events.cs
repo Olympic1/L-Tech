@@ -39,17 +39,17 @@ public partial class SkylabExperiment
     /// </summary>
     internal void ToggleGUI()
     {
-        if (windowSkylab == null)
+        if (Window == null)
         {
-            windowSkylab = gameObject.AddComponent<WindowSkylab>();
-            windowSkylab.LabExp = this;
+            Window = gameObject.AddComponent<WindowSkylab>();
+            Window.LabExp = this;
             Events[nameof(OpenGui)].guiName = "#autoLOC_LTech_Experiment_002";
         }
         else
         {
             Events[nameof(OpenGui)].guiName = "#autoLOC_LTech_Experiment_001";
-            Destroy(windowSkylab);
-            windowSkylab = null;
+            Destroy(Window);
+            Window = null;
         }
     }
 

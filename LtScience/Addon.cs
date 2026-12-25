@@ -96,7 +96,7 @@ internal class Addon : MonoBehaviour
     /// <summary>
     /// All Skylab experiments, by experiment id
     /// </summary>
-    public static Dictionary<string, Experiment> experiments = [];
+    public static readonly Dictionary<string, Experiment> Experiments = [];
 
     /// <summary>
     /// The experiments were read
@@ -112,18 +112,18 @@ internal class Addon : MonoBehaviour
         if (!_experimentsLoaded && GameDatabase.Instance != null)
         {
             _experimentsLoaded = true;
-            ConfigNode[] allExperiment = GameDatabase.Instance.GetConfigNodes(Experiment.EXPERIMENT_DEFINITION);
+            ConfigNode[] allExperiment = GameDatabase.Instance.GetConfigNodes(Experiment.DefinitionNode);
 
             foreach (ConfigNode n in allExperiment)
             {
-                if (n.HasNode(Experiment.LTECH))
+                if (n.HasNode(Experiment.LTechNode))
                 {
                     Experiment data = Experiment.Load(n);
-                    experiments[data.name] = data;
+                    Experiments[data.Name] = data;
                 }
             }
 
-            Log.Info("Skylab experiments: " + string.Join(", ", experiments.Keys));
+            Log.Info("Skylab experiments: " + string.Join(", ", Experiments.Keys));
         }
     }
 
@@ -134,7 +134,7 @@ internal class Addon : MonoBehaviour
     {
         try
         {
-            if (Settings.loaded)
+            if (Settings.Loaded)
                 Settings.SaveSettings();
 
             GameEvents.onGameSceneSwitchRequested.Remove(OnGameSceneSwitchRequested);
@@ -258,7 +258,7 @@ internal class Addon : MonoBehaviour
     /// Vessels that are not loaded (out of physics range or in another scene) have no part modules running, so their Skylab experiments are advanced here on the saved snapshot.
     /// Loaded vessels, packed or not, are handled by SkylabExperiment itself; touching their snapshot would count twice.
     /// </summary>
-    private readonly List<Vessel> vesselsWithSkylab = [];
+    private readonly List<Vessel> _vesselsWithSkylab = [];
 
     /// <summary>
     /// The number of vessels with a Skylab in the last cycle: logged only when it changes
@@ -270,7 +270,7 @@ internal class Addon : MonoBehaviour
     /// </summary>
     private void FindVesselsWithSkylab()
     {
-        vesselsWithSkylab.Clear();
+        _vesselsWithSkylab.Clear();
 
         if (FlightGlobals.Vessels == null)
             return;
@@ -284,7 +284,7 @@ internal class Addon : MonoBehaviour
             {
                 if (t.FindModule(nameof(SkylabExperiment)) != null)
                 {
-                    vesselsWithSkylab.Add(v);
+                    _vesselsWithSkylab.Add(v);
                     break;
                 }
             }
@@ -302,13 +302,13 @@ internal class Addon : MonoBehaviour
             // Rebuilt every cycle: vessels load, unload, dock, undock and get destroyed all the time
             FindVesselsWithSkylab();
 
-            if (vesselsWithSkylab.Count != _lastSkylabVesselCount)
+            if (_vesselsWithSkylab.Count != _lastSkylabVesselCount)
             {
-                _lastSkylabVesselCount = vesselsWithSkylab.Count;
-                Log.Debug("SlowUpdate, unloaded vessels with Skylab: " + vesselsWithSkylab.Count);
+                _lastSkylabVesselCount = _vesselsWithSkylab.Count;
+                Log.Debug("SlowUpdate, unloaded vessels with Skylab: " + _vesselsWithSkylab.Count);
             }
 
-            foreach (Vessel v in vesselsWithSkylab)
+            foreach (Vessel v in _vesselsWithSkylab)
             {
                 // The vessel may have been loaded or destroyed while we yielded
                 if (v != null && !v.loaded && v.protoVessel != null)
@@ -348,25 +348,25 @@ internal class Addon : MonoBehaviour
             if (pms == null)
                 continue;
 
-            foreach (ConfigNode dataNode in pms.moduleValues.GetNodes(ExpStatus.EXPERIMENT_STATUS))
+            foreach (ConfigNode dataNode in pms.moduleValues.GetNodes(ExpStatus.StatusNode))
             {
                 ExpStatus data = ExpStatus.Load(dataNode);
 
-                if (!data.active || !experiments.TryGetValue(data.expId, out Experiment experiment))
+                if (!data.Active || !Experiments.TryGetValue(data.ExpId, out Experiment experiment))
                     continue;
 
                 // Unloaded vessels keep the biome they had; only body and situation can change
                 // In space low and high count as one (see SituationAsStarted)
-                ActiveExperiment current = new(data.expId, v.mainBody.bodyName, ActiveExperiment.SituationAsStarted(data.expId, situation, data.vesselSit), data.biome);
+                ActiveExperiment current = new(data.ExpId, v.mainBody.bodyName, ActiveExperiment.SituationAsStarted(data.ExpId, situation, data.VesselSit), data.Biome);
 
-                if (current.KeyUnpacked(data.expId) == data.key && data.processedResource < experiment.resourceAmtRequired)
+                if (current.KeyUnpacked(data.ExpId) == data.Key && data.ProcessedResource < experiment.ResourceAmtRequired)
                 {
-                    double delta = data.lastTimeUpdated > 0 ? now - data.lastTimeUpdated : 0;
-                    double amtNeeded = SkylabExperiment.ResourceNeeded(experiment, data.processedResource, delta);
+                    double delta = data.LastTimeUpdated > 0 ? now - data.LastTimeUpdated : 0;
+                    double amtNeeded = SkylabExperiment.ResourceNeeded(experiment, data.ProcessedResource, delta);
 
-                    bool usesOnlyCharge = experiment.neededResourceName == Utils.EC;
+                    bool usesOnlyCharge = experiment.NeededResourceName == Utils.EC;
                     // ElectricCharge next to the resource, in step with the progress, as in flight; or as the resource itself
-                    double ecNeeded = usesOnlyCharge ? amtNeeded : experiment.ecRequired > 0 ? experiment.ecRequired * amtNeeded / experiment.resourceAmtRequired : 0;
+                    double ecNeeded = usesOnlyCharge ? amtNeeded : experiment.EcRequired > 0 ? experiment.EcRequired * amtNeeded / experiment.ResourceAmtRequired : 0;
 
                     if (ecNeeded > 0)
                     {
@@ -381,22 +381,22 @@ internal class Addon : MonoBehaviour
                     }
 
                     // With the cheats, the resources are free
-                    double remaining = usesOnlyCharge || Utils.IsFreeResource(experiment.neededResourceName) ? 0 : DrainVessel(v, ppsSkylab, experiment.neededResourceName, amtNeeded);
+                    double remaining = usesOnlyCharge || Utils.IsFreeResource(experiment.NeededResourceName) ? 0 : DrainVessel(v, ppsSkylab, experiment.NeededResourceName, amtNeeded);
                     double taken = amtNeeded - remaining;
 
                     if (ecNeeded > 0 && taken > 0)
                         power.Take(ppsSkylab, delta, ecNeeded * taken / amtNeeded);
 
-                    data.processedResource += taken;
-                    Log.Debug("Background " + v.vesselName + ", " + data.expId + ": " + data.processedResource.ToString("0.###", CultureInfo.InvariantCulture) + " of " + experiment.resourceAmtRequired + " " + experiment.neededResourceName);
+                    data.ProcessedResource += taken;
+                    Log.Debug("Background " + v.vesselName + ", " + data.ExpId + ": " + data.ProcessedResource.ToString("0.###", CultureInfo.InvariantCulture) + " of " + experiment.ResourceAmtRequired + " " + experiment.NeededResourceName);
                 }
 
                 // Microbe cultures keep receiving radiation while they are aboard, also while the experiment is paused
-                if (experiment.radiationDose && data.lastTimeUpdated > 0 && now > data.lastTimeUpdated)
-                    data.dose += RadiationModel.Measure(v).dose * (now - data.lastTimeUpdated) / 3600;
+                if (experiment.RadiationDose && data.LastTimeUpdated > 0 && now > data.LastTimeUpdated)
+                    data.Dose += RadiationModel.Measure(v).Dose * (now - data.LastTimeUpdated) / 3600;
 
                 // Also while paused (situation changed), so the paused time is never counted later
-                data.lastTimeUpdated = now;
+                data.LastTimeUpdated = now;
                 SkylabAlarm.Update(data, experiment, v);
                 data.Save(dataNode);
             }

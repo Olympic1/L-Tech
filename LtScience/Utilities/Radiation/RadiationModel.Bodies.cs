@@ -30,26 +30,26 @@ internal static partial class RadiationModel
     /// <summary>
     /// Bodies don't change during a game, so each field is calculated only once
     /// </summary>
-    private static readonly Dictionary<CelestialBody, RadiationBodyField> fields = [];
+    private static readonly Dictionary<CelestialBody, RadiationBodyField> Fields = [];
 
     /// <summary>
     /// The field of a body, calculated on first use and logged (Debug) with the reason for its strength
     /// </summary>
     /// <param name="body">The body</param>
     /// <returns>Its field, belts and surface dose</returns>
-    internal static RadiationBodyField Field(CelestialBody body)
+    private static RadiationBodyField Field(CelestialBody body)
     {
         LoadSettings();
 
-        if (fields.TryGetValue(body, out RadiationBodyField f))
+        if (Fields.TryGetValue(body, out RadiationBodyField f))
             return f;
 
         f = Calculate(body);
-        fields[body] = f;
+        Fields[body] = f;
 
         Log.Debug(string.Format(CultureInfo.InvariantCulture,
             "Radiation field {0}: D {1:0.###} ({2}), magnetosphere {3:0.#} R (pass {4:0.###}), inner {5:0.##}-{6:0.##} R peak {7:0.###}, outer {8:0.##}-{9:0.##} R peak {10:0.###}, surface {11:0.####}",
-            body.bodyName, f.D, f.reason, f.magnetosphere, f.pass, f.innerFrom, f.innerTo, f.innerPeak, f.outerFrom, f.outerTo, f.outerPeak, f.surfaceDose));
+            body.bodyName, f.D, f.Reason, f.Magnetosphere, f.Pass, f.InnerFrom, f.InnerTo, f.InnerPeak, f.OuterFrom, f.OuterTo, f.OuterPeak, f.SurfaceDose));
 
         return f;
     }
@@ -66,7 +66,7 @@ internal static partial class RadiationModel
 
         RadiationBodyField f = Field(body);
 
-        return f.innerTo > f.innerFrom || f.outerTo > f.outerFrom;
+        return f.InnerTo > f.InnerFrom || f.OuterTo > f.OuterFrom;
     }
 
     /// <summary>
@@ -96,22 +96,22 @@ internal static partial class RadiationModel
         RadiationBodyOverride o = FindOverride(body);
 
         // Surface radiation (Vall, Eeloo) only comes from config, also on bodies without a field
-        if (o != null && !double.IsNaN(o.surfaceDose))
-            f.surfaceDose = o.surfaceDose;
+        if (o != null && !double.IsNaN(o.SurfaceDose))
+            f.SurfaceDose = o.SurfaceDose;
 
         if (IsStar(body) || IsCenter(body) || home == null)
         {
-            f.reason = IsStar(body) ? "star" : IsCenter(body) ? "center of the system (no orbit)" : "no home world";
+            f.Reason = IsStar(body) ? "star" : IsCenter(body) ? "center of the system (no orbit)" : "no home world";
             return f;
         }
 
         double D;
 
-        if (o != null && !double.IsNaN(o.field))
+        if (o != null && !double.IsNaN(o.Field))
         {
             // A configured field is used as is, also below the formula's thresholds (Moho, Bop)
-            D = o.field;
-            f.reason = "config";
+            D = o.Field;
+            f.Reason = "config";
         }
         else
         {
@@ -123,18 +123,18 @@ internal static partial class RadiationModel
             if (IsBarycenter(body))
             {
                 D = 0;
-                f.reason = "barycenter" + (IsHidden(body) ? " (scaled body hidden)" : " (no surface, much smaller than what orbits it)");
+                f.Reason = "barycenter" + (IsHidden(body) ? " (scaled body hidden)" : " (no surface, much smaller than what orbits it)");
             }
             else if (IsGiant(body, home))
             {
                 // Giant: the field grows slowly with mass (a 300 times heavier Jupiter is about 7 times stronger)
                 D = GiantField(body, home);
-                f.reason = string.Format(CultureInfo.InvariantCulture, "giant, mass {0:0.##}, rotation {1:0.##}", body.Mass / home.Mass, rotation);
+                f.Reason = string.Format(CultureInfo.InvariantCulture, "giant, mass {0:0.##}, rotation {1:0.##}", body.Mass / home.Mass, rotation);
 
                 // Small, puffy or slowly turning giants: no field, as most pack authors chose for Kerbalism
                 if (D < MinGiantField)
                 {
-                    f.reason += string.Format(CultureInfo.InvariantCulture, ", too weak ({0:0.##})", D);
+                    f.Reason += string.Format(CultureInfo.InvariantCulture, ", too weak ({0:0.##})", D);
                     D = 0;
                 }
                 else
@@ -143,7 +143,7 @@ internal static partial class RadiationModel
 
                     if (scale < 1)
                     {
-                        f.reason += string.Format(CultureInfo.InvariantCulture, ", x{0:0.###} for its system ({1:0.##} -> {2:0.##})", scale, D, D * scale);
+                        f.Reason += string.Format(CultureInfo.InvariantCulture, ", x{0:0.###} for its system ({1:0.##} -> {2:0.##})", scale, D, D * scale);
                         D *= scale;
                     }
                 }
@@ -151,14 +151,14 @@ internal static partial class RadiationModel
             else if (radius < MinRockyRadius)
             {
                 D = 0;
-                f.reason = string.Format(CultureInfo.InvariantCulture, "too small: radius {0:0.##}", radius);
+                f.Reason = string.Format(CultureInfo.InvariantCulture, "too small: radius {0:0.##}", radius);
             }
             else
             {
                 // Rocky: from 0 at g = 0.6 to the home world's field at g = 1, at most twice that.
                 // Below g = 0.6 the result is negative, so MinField below turns it into no field.
                 D = Math.Min(2, (g - MinRockyGravity) / 0.4) * rotation;
-                f.reason = string.Format(CultureInfo.InvariantCulture, "rocky, g {0:0.##}, radius {1:0.##}, rotation {2:0.##}", g, radius, rotation);
+                f.Reason = string.Format(CultureInfo.InvariantCulture, "rocky, g {0:0.##}, radius {1:0.##}, rotation {2:0.##}", g, radius, rotation);
             }
 
             if (D < MinField)
@@ -172,21 +172,21 @@ internal static partial class RadiationModel
 
         // Magnetosphere: 12 planet radii for the home world, larger for stronger fields.
         // Inside it, only part of the background gets through: 55% for the home world, less for stronger fields.
-        f.magnetosphere = 12 * Math.Pow(f.D, 0.7);
-        f.pass = Math.Pow(MagnetospherePass, Math.Pow(f.D, 0.4));
+        f.Magnetosphere = 12 * Math.Pow(f.D, 0.7);
+        f.Pass = Math.Pow(MagnetospherePass, Math.Pow(f.D, 0.4));
 
         // Inner belt: from 1.3 planet radii outward, much stronger for strong fields.
         // Both belts always end well inside the magnetosphere; a belt that ends before it starts is empty (see Belt).
-        f.innerFrom = 1.3;
-        f.innerTo = 2 * Math.Pow(f.D, 0.2);
-        f.innerPeak = InnerBeltPeak * Math.Pow(f.D, 1.3);
+        f.InnerFrom = 1.3;
+        f.InnerTo = 2 * Math.Pow(f.D, 0.2);
+        f.InnerPeak = InnerBeltPeak * Math.Pow(f.D, 1.3);
 
         // Outer belt: only for fields strong enough to trap particles that far out
         if (f.D >= 0.6)
         {
-            f.outerFrom = 3.5 * Math.Pow(f.D, -1.0 / 3.0);
-            f.outerTo = 6 * Math.Pow(f.D, 1.0 / 3.0);
-            f.outerPeak = OuterBeltPeak * Math.Pow(f.D, 0.7);
+            f.OuterFrom = 3.5 * Math.Pow(f.D, -1.0 / 3.0);
+            f.OuterTo = 6 * Math.Pow(f.D, 1.0 / 3.0);
+            f.OuterPeak = OuterBeltPeak * Math.Pow(f.D, 0.7);
         }
 
         return f;
@@ -235,7 +235,7 @@ internal static partial class RadiationModel
     /// <summary>
     /// System scale per star, calculated once
     /// </summary>
-    private static readonly Dictionary<CelestialBody, double> systemScales = [];
+    private static readonly Dictionary<CelestialBody, double> SystemScales = [];
 
     /// <summary>
     /// Factor for all giants around the same star: (cap / strongest giant)^0.75 when the strongest one goes above the cap, else 1.
@@ -258,7 +258,7 @@ internal static partial class RadiationModel
         if (star == null)
             return 1;
 
-        if (systemScales.TryGetValue(star, out double scale))
+        if (SystemScales.TryGetValue(star, out double scale))
             return scale;
 
         double strongest = 0;
@@ -279,7 +279,7 @@ internal static partial class RadiationModel
         }
 
         scale = strongest > MaxField ? Math.Pow(MaxField / strongest, GiantScaleExponent) : 1;
-        systemScales[star] = scale;
+        SystemScales[star] = scale;
 
         Log.Debug(string.Format(CultureInfo.InvariantCulture, "Radiation: strongest giant around {0} is {1} ({2:0.##}), giants there x{3:0.###}",
             star.bodyName, strongestName, strongest, scale));

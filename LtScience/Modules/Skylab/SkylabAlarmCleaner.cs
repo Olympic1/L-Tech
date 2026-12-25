@@ -72,7 +72,7 @@ internal class SkylabAlarmCleaner : MonoBehaviour
             if (module == null)
                 continue;
 
-            foreach (ConfigNode node in module.moduleValues.GetNodes(ExpStatus.EXPERIMENT_STATUS))
+            foreach (ConfigNode node in module.moduleValues.GetNodes(ExpStatus.StatusNode))
                 SkylabAlarm.Remove(ExpStatus.Load(node));
         }
     }
@@ -88,7 +88,7 @@ internal class SkylabAlarmCleaner : MonoBehaviour
         if (skylab == null)
             return;
 
-        foreach (ExpStatus status in skylab.expStatuses.Values)
+        foreach (ExpStatus status in skylab.ExpStatuses.Values)
             SkylabAlarm.Remove(status);
     }
 }

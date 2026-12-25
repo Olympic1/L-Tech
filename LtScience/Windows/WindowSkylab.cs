@@ -108,8 +108,8 @@ internal class WindowSkylab : MonoBehaviour
             new DialogGUILabel(SituationText, true),
 
             // Same settings as in the L-Tech settings window; saved at once
-            new DialogGUIToggle(() => Settings.exitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Skylab_003"), Settings.SetExitWarpWhenDone),
-            new DialogGUIToggle(() => Settings.alarmForLongExperiments, Localizer.Format("#autoLOC_LTech_Settings_015"), Settings.SetAlarmForLongExperiments)
+            new DialogGUIToggle(() => Settings.ExitWarpWhenDone, Localizer.Format("#autoLOC_LTech_Skylab_003"), Settings.SetExitWarpWhenDone),
+            new DialogGUIToggle(() => Settings.AlarmForLongExperiments, Localizer.Format("#autoLOC_LTech_Settings_015"), Settings.SetAlarmForLongExperiments)
             {
                 tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_015")
             },
@@ -117,26 +117,26 @@ internal class WindowSkylab : MonoBehaviour
         ];
 
         // One button per experiment, under a heading per theme (themes in the order of the config; without a theme at the end)
-        List<Experiment> allExperiments = [.. Addon.experiments.Values];
-        List<string> groups = [.. allExperiments.Select(e => e.group).Where(g => !string.IsNullOrEmpty(g)).Distinct()];
+        List<Experiment> allExperiments = [.. Addon.Experiments.Values];
+        List<string> groups = [.. allExperiments.Select(e => e.Group).Where(g => !string.IsNullOrEmpty(g)).Distinct()];
         string lastGroup = null;
 
-        foreach (Experiment exp in allExperiments.OrderBy(e => string.IsNullOrEmpty(e.group) ? groups.Count : groups.IndexOf(e.group)))
+        foreach (Experiment exp in allExperiments.OrderBy(e => string.IsNullOrEmpty(e.Group) ? groups.Count : groups.IndexOf(e.Group)))
         {
             Experiment experiment = exp;
 
-            if (!string.IsNullOrEmpty(exp.group) && exp.group != lastGroup)
+            if (!string.IsNullOrEmpty(exp.Group) && exp.Group != lastGroup)
             {
                 if (lastGroup != null)
                     rows.Add(new DialogGUISpace(4));
 
-                rows.Add(new DialogGUILabel("<b>" + exp.group + "</b>", true));
-                lastGroup = exp.group;
+                rows.Add(new DialogGUILabel("<b>" + exp.Group + "</b>", true));
+                lastGroup = exp.Group;
             }
 
             rows.Add(new DialogGUIButton(() => ButtonText(experiment), () => OnExperimentClicked(experiment), () => ButtonEnabled(experiment), Width - 20, ButtonHeight, false)
             {
-                tooltipText = experiment.tooltip
+                tooltipText = experiment.Tooltip
             });
         }
 
@@ -170,7 +170,7 @@ internal class WindowSkylab : MonoBehaviour
 
         _dialog = null;
 
-        if (this != null && LabExp != null && LabExp.windowSkylab == this)
+        if (this != null && LabExp != null && LabExp.Window == this)
             LabExp.ToggleGUI();
     }
 
@@ -205,14 +205,14 @@ internal class WindowSkylab : MonoBehaviour
     /// <returns>Its progress, or null when it does not run</returns>
     private ExpStatus RunningStatus(Experiment exp, out ActiveExperiment active)
     {
-        active = LabExp.Running(exp.name);
+        active = LabExp.Running(exp.Name);
 
         if (active == null)
             return null;
 
         string key = active.Key;
 
-        if (key == null || !LabExp.expStatuses.TryGetValue(key, out ExpStatus status) || !status.active)
+        if (key == null || !LabExp.ExpStatuses.TryGetValue(key, out ExpStatus status) || !status.Active)
             return null;
 
         return status;
@@ -226,7 +226,7 @@ internal class WindowSkylab : MonoBehaviour
     /// <returns>The percentage</returns>
     private static double Percent(Experiment exp, ExpStatus status)
     {
-        return exp.resourceAmtRequired > 0 ? status.processedResource / exp.resourceAmtRequired * 100 : 100;
+        return exp.ResourceAmtRequired > 0 ? status.ProcessedResource / exp.ResourceAmtRequired * 100 : 100;
     }
 
     /// <summary>
@@ -237,7 +237,7 @@ internal class WindowSkylab : MonoBehaviour
     /// <returns>True when its button can be clicked</returns>
     private bool ButtonEnabled(Experiment exp)
     {
-        return RunningStatus(exp, out _) != null || LabExp.CanStart(exp.name);
+        return RunningStatus(exp, out _) != null || LabExp.CanStart(exp.Name);
     }
 
     /// <summary>
@@ -255,27 +255,27 @@ internal class WindowSkylab : MonoBehaviour
         // Not running: what it will use, e.g. "Study fluids (5 Clip Boards + 300 EC)"; ElectricCharge as EC, so the text fits on one line
         if (status == null)
         {
-            string resourceName = PartResourceLibrary.Instance.GetDefinition(exp.neededResourceName)?.displayName ?? exp.neededResourceName;
+            string resourceName = PartResourceLibrary.Instance.GetDefinition(exp.NeededResourceName)?.displayName ?? exp.NeededResourceName;
 
-            if (exp.ecRequired > 0 && exp.neededResourceName != Utils.EC)
-                return Localizer.Format("#autoLOC_LTech_Skylab_015", exp.label, exp.resourceAmtRequired.ToString("0.##", CultureInfo.CurrentCulture), resourceName, exp.ecRequired.ToString("0", CultureInfo.CurrentCulture), Localizer.Format(PartResourceLibrary.Instance.GetDefinition(Utils.EC)?.abbreviation ?? "EC"));
+            if (exp.EcRequired > 0 && exp.NeededResourceName != Utils.EC)
+                return Localizer.Format("#autoLOC_LTech_Skylab_015", exp.Label, exp.ResourceAmtRequired.ToString("0.##", CultureInfo.CurrentCulture), resourceName, exp.EcRequired.ToString("0", CultureInfo.CurrentCulture), Localizer.Format(PartResourceLibrary.Instance.GetDefinition(Utils.EC)?.abbreviation ?? "EC"));
 
-            return Localizer.Format("#autoLOC_LTech_Skylab_010", exp.label, exp.resourceAmtRequired.ToString("0.##", CultureInfo.CurrentCulture), resourceName);
+            return Localizer.Format("#autoLOC_LTech_Skylab_010", exp.Label, exp.ResourceAmtRequired.ToString("0.##", CultureInfo.CurrentCulture), resourceName);
         }
 
         double percent = Percent(exp, status);
 
         if (percent >= 100)
-            return Localizer.Format("#autoLOC_LTech_Skylab_006", exp.label);
+            return Localizer.Format("#autoLOC_LTech_Skylab_006", exp.Label);
 
-        if (_clickToCancel == exp.name)
-            return Localizer.Format("#autoLOC_LTech_Skylab_004", exp.label, percent.ToString("F2", CultureInfo.CurrentCulture));
+        if (_clickToCancel == exp.Name)
+            return Localizer.Format("#autoLOC_LTech_Skylab_004", exp.Label, percent.ToString("F2", CultureInfo.CurrentCulture));
 
         // Paused: say why, e.g. "Grow crystals - 12.50 % (paused: no Electric Charge)"
-        if (active.pauseReason != null)
-            return Localizer.Format("#autoLOC_LTech_Skylab_011", exp.label, percent.ToString("F2", CultureInfo.CurrentCulture), active.pauseReason);
+        if (active.PauseReason != null)
+            return Localizer.Format("#autoLOC_LTech_Skylab_011", exp.Label, percent.ToString("F2", CultureInfo.CurrentCulture), active.PauseReason);
 
-        return Localizer.Format("#autoLOC_LTech_Skylab_005", exp.label, percent.ToString("F2", CultureInfo.CurrentCulture));
+        return Localizer.Format("#autoLOC_LTech_Skylab_005", exp.Label, percent.ToString("F2", CultureInfo.CurrentCulture));
     }
 
     /// <summary>
@@ -288,8 +288,8 @@ internal class WindowSkylab : MonoBehaviour
 
         if (status == null)
         {
-            if (LabExp.CanStart(exp.name))
-                LabExp.DoScience(exp.name);
+            if (LabExp.CanStart(exp.Name))
+                LabExp.DoScience(exp.Name);
 
             return;
         }
@@ -298,14 +298,14 @@ internal class WindowSkylab : MonoBehaviour
         {
             LabExp.FinalizeExperiment(active);
         }
-        else if (_clickToCancel == exp.name)
+        else if (_clickToCancel == exp.Name)
         {
             LabExp.CancelExperiment(active);
             _clickToCancel = null;
         }
         else
         {
-            _clickToCancel = exp.name;
+            _clickToCancel = exp.Name;
             _clickToCancelTime = Time.realtimeSinceStartup;
         }
     }

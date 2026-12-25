@@ -468,6 +468,9 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         Events[nameof(ActivateCameraEvent)].guiName = _ltCamActive ? Localizer.Format("#autoLOC_LTech_Hullcam_005") : Localizer.Format("#autoLOC_LTech_Hullcam_003");
         Events[nameof(TakePictureEvent)].guiActive = _ltCamActive;
 
+        // KSP hides the buttons of a vessel without control, for example a probe without ElectricCharge: the way back to the flight view has to stay
+        Events[nameof(ActivateCameraEvent)].guiActiveUncommand = _ltCamActive;
+
         if (!_ltCamActive)
             return;
 

@@ -64,6 +64,7 @@ Changelog
 		28-135 mm lens, together with the zoom slider, but no longer the film camera: the view follows its lens.
 		Switching between a HullcamVDS camera and an L-Tech camera no longer leaves the view stuck at the part
 		Leaving the camera view keeps the camera mode (Auto, Orbital, Chase, Locked); it always ended up on Free
+		You can leave the camera view when the vessel has no control, for example a probe that ran out of ElectricCharge; the button was gone
 	Telescopes:
 		New parts: Peeper-5 Telescope (Advanced Exploration, 0.625 m, 80 kg) and Kubble Space Telescope (Advanced Science Tech, 1.25 m, 1 t).
 		Models by NovaSilisko and hubbazoot, from hubbazoot's Ordan Industries mod

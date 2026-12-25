@@ -77,12 +77,12 @@ public class TankVariantFilter : MonoBehaviour
             if (prefab == null || prefab.FindModuleImplementing<ModuleTankVariant>() == null)
                 continue;
 
-            List<PartVariant> variants = prefab.FindModuleImplementing<ModulePartVariants>()?.variantList;
+            ModulePartVariants variants = prefab.FindModuleImplementing<ModulePartVariants>();
 
-            if (variants == null)
+            if (variants == null || variants.variantList == null)
                 continue;
 
-            foreach (PartVariant variant in variants)
+            foreach (PartVariant variant in variants.variantList)
             {
                 string resource = ModuleTankVariant.VariantResource(variant);
 

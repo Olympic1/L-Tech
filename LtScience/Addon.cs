@@ -237,7 +237,8 @@ internal class Addon : MonoBehaviour
     /// <param name="on">True while the settings window is open</param>
     private static void SetIcon(bool on)
     {
-        _appButton?.SetTexture(on ? _iconOn : _iconOff);
+        if (_appButton != null)
+            _appButton.SetTexture(on ? _iconOn : _iconOff);
     }
 
     /// <summary>
@@ -245,7 +246,8 @@ internal class Addon : MonoBehaviour
     /// </summary>
     private static void OnSettingsClosedByWindow()
     {
-        _appButton?.SetFalse(false);
+        if (_appButton != null)
+            _appButton.SetFalse(false);
 
         SetIcon(false);
     }

@@ -255,7 +255,10 @@ public partial class SkylabExperiment
         }
 
         // The body the experiment ran at, not where the vessel is now (it can be finalized anywhere later)
-        CelestialBody body = FlightGlobals.GetBodyByName(run.bodyName) ?? vessel.mainBody;
+        CelestialBody body = FlightGlobals.GetBodyByName(run.bodyName);
+
+        if (body == null)
+            body = vessel.mainBody;
 
         // Use the biome the experiment started in, and only when the experiment's biomeMask makes it relevant
         string biome = "";

@@ -68,7 +68,7 @@ public class TankVariantTooltip : MonoBehaviour
     /// <param name="variant">The chosen variant</param>
     private void OnVariantApplied(Part p, PartVariant variant)
     {
-        AvailablePart info = p?.partInfo;
+        AvailablePart info = p == null ? null : p.partInfo;
 
         if (info == null || p != info.partPrefab || p.Resources.Count == 0)
             return;

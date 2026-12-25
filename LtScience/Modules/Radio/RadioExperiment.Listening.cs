@@ -182,7 +182,11 @@ public partial class RadioExperiment
     private string LeftScanPlace(bool checkBiome)
     {
         if (vessel.mainBody.bodyName != _bodyName)
-            return Localizer.Format("#autoLOC_LTech_Radio_StopBody", FlightGlobals.GetBodyByName(_bodyName)?.displayName ?? _bodyName);
+        {
+            CelestialBody body = FlightGlobals.GetBodyByName(_bodyName);
+
+            return Localizer.Format("#autoLOC_LTech_Radio_StopBody", body == null ? _bodyName : body.displayName);
+        }
 
         ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
 

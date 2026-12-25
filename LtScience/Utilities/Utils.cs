@@ -73,7 +73,9 @@ internal static class Utils
     /// <returns>Its name for the player</returns>
     internal static string ResourceDisplayName(string resourceName)
     {
-        return PartResourceLibrary.Instance?.GetDefinition(resourceName)?.displayName.LocalizeRemoveGender() ?? resourceName;
+        PartResourceDefinition definition = PartResourceLibrary.Instance == null ? null : PartResourceLibrary.Instance.GetDefinition(resourceName);
+
+        return definition?.displayName.LocalizeRemoveGender() ?? resourceName;
     }
 
     #endregion

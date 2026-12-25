@@ -346,7 +346,8 @@ public partial class SkylabExperiment : ScienceDataModule
     /// </summary>
     private void OnPause()
     {
-        _resultDialog?.gameObject.SetActive(false);
+        if (_resultDialog != null)
+            _resultDialog.gameObject.SetActive(false);
     }
 
     /// <summary>
@@ -354,7 +355,8 @@ public partial class SkylabExperiment : ScienceDataModule
     /// </summary>
     private void OnUnpause()
     {
-        _resultDialog?.gameObject.SetActive(true);
+        if (_resultDialog != null)
+            _resultDialog.gameObject.SetActive(true);
     }
 
     #endregion

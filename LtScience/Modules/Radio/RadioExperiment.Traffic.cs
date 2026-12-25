@@ -100,7 +100,7 @@ public partial class RadioExperiment
     private int CountGroundStations(CelestialBody body)
     {
         // A CommNode holds its links, keyed by the node at the other end
-        CommNode own = vessel.connection?.Comm;
+        CommNode own = vessel.connection == null ? null : vessel.connection.Comm;
 
         if (own == null)
             return 0;

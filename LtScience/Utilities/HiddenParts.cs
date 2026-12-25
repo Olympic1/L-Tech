@@ -48,7 +48,8 @@ internal class HiddenParts : MonoBehaviour
     /// </summary>
     private void OnDestroy()
     {
-        EditorPartList.Instance?.ExcludeFilters.RemoveFilter(FilterId);
+        if (EditorPartList.Instance != null)
+            EditorPartList.Instance.ExcludeFilters.RemoveFilter(FilterId);
     }
 
     /// <summary>

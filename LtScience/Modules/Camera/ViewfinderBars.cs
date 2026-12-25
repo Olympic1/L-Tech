@@ -65,9 +65,11 @@ internal static class ViewfinderBars
     /// </summary>
     internal static void Hide()
     {
-        _left?.SetActive(false);
+        if (_left != null)
+            _left.SetActive(false);
 
-        _right?.SetActive(false);
+        if (_right != null)
+            _right.SetActive(false);
     }
 
     /// <summary>

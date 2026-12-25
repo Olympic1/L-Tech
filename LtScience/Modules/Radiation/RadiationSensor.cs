@@ -119,7 +119,7 @@ public partial class ModuleRadiationSensor : ScienceDataModule
         UpdateEvents();
 
         if (HighLogic.LoadedSceneIsFlight)
-            Log.Debug(FormattableString.Invariant($"Radiation sensor {part.partInfo?.title} on {vessel?.vesselName}: started, measuring {_measuring} ({_progress:0}/{_duration:0} s), {_storedData.Count} result(s), model: {(RadiationModel.UsesKerbalism ? "Kerbalism" : "L-Tech")}"));
+            Log.Debug(FormattableString.Invariant($"Radiation sensor {part.partInfo?.title} on {(vessel == null ? "" : vessel.vesselName)}: started, measuring {_measuring} ({_progress:0}/{_duration:0} s), {_storedData.Count} result(s), model: {(RadiationModel.UsesKerbalism ? "Kerbalism" : "L-Tech")}"));
     }
 
     /// <summary>

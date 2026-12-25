@@ -78,7 +78,7 @@ internal static partial class RadiationModel
         settingsLoaded = true;
         overrides.Clear();
 
-        ConfigNode[] nodes = GameDatabase.Instance?.GetConfigNodes(LTECH_RADIATION);
+        ConfigNode[] nodes = GameDatabase.Instance == null ? null : GameDatabase.Instance.GetConfigNodes(LTECH_RADIATION);
 
         if (nodes == null)
             return;

@@ -75,7 +75,7 @@ internal partial class HullCamera
     /// <returns>The text for the player</returns>
     private string FilmText(string resource)
     {
-        PartResourceDefinition definition = PartResourceLibrary.Instance?.GetDefinition(resource);
+        PartResourceDefinition definition = PartResourceLibrary.Instance == null ? null : PartResourceLibrary.Instance.GetDefinition(resource);
 
         return Localizer.Format("#autoLOC_LTech_Hullcam_FilmOption", definition?.displayName ?? resource, FilmShots(resource).ToString("0", CultureInfo.CurrentCulture));
     }

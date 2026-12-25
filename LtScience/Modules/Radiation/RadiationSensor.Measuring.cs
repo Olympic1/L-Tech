@@ -100,7 +100,11 @@ public partial class ModuleRadiationSensor
     private string LeftMeasuringPlace()
     {
         if (vessel.mainBody.bodyName != _bodyName)
-            return Localizer.Format("#autoLOC_LTech_Radiation_StopBody", FlightGlobals.GetBodyByName(_bodyName)?.displayName.LocalizeRemoveGender() ?? _bodyName);
+        {
+            CelestialBody body = FlightGlobals.GetBodyByName(_bodyName);
+
+            return Localizer.Format("#autoLOC_LTech_Radiation_StopBody", body == null ? _bodyName : body.displayName.LocalizeRemoveGender());
+        }
 
         ExperimentSituations situation = ScienceUtil.GetExperimentSituation(vessel);
 
@@ -145,7 +149,7 @@ public partial class ModuleRadiationSensor
     /// <param name="reason">The localized message that says why</param>
     private void Stop(string reason)
     {
-        Log.Info($"Radiation sensor on {vessel?.vesselName}: stopped: {reason}");
+        Log.Info($"Radiation sensor on {(vessel == null ? "" : vessel.vesselName)}: stopped: {reason}");
 
         _measuring = false;
         _progress = 0;

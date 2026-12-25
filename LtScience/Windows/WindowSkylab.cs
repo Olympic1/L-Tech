@@ -76,7 +76,8 @@ internal class WindowSkylab : MonoBehaviour
         PopupDialog dialog = _dialog;
         _dialog = null;
 
-        dialog?.Dismiss();
+        if (dialog != null)
+            dialog.Dismiss();
     }
 
     /// <summary>
@@ -84,7 +85,8 @@ internal class WindowSkylab : MonoBehaviour
     /// </summary>
     private void OnHideUI()
     {
-        _dialog?.gameObject.SetActive(false);
+        if (_dialog != null)
+            _dialog.gameObject.SetActive(false);
     }
 
     /// <summary>
@@ -92,7 +94,8 @@ internal class WindowSkylab : MonoBehaviour
     /// </summary>
     private void OnShowUI()
     {
-        _dialog?.gameObject.SetActive(true);
+        if (_dialog != null)
+            _dialog.gameObject.SetActive(true);
     }
 
     /// <summary>

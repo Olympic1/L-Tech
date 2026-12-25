@@ -63,7 +63,7 @@ internal partial class HullCamera
     /// <summary>
     /// Whether HullcamVDS shows the view through this camera now (not in the map or inside the vessel)
     /// </summary>
-    private bool HullcamLooks => _hullcam != null && HullcamCurrent == _hullcam && CameraManager.Instance?.currentCameraMode == CameraManager.CameraMode.Flight;
+    private bool HullcamLooks => _hullcam != null && HullcamCurrent == _hullcam && CameraManager.Instance != null && CameraManager.Instance.currentCameraMode == CameraManager.CameraMode.Flight;
 
     /// <summary>
     /// Finds HullcamVDS and its module on this part

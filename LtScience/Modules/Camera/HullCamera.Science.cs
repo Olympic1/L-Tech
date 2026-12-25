@@ -125,7 +125,10 @@ internal partial class HullCamera
     /// <param name="look">Gets the direction it looks in</param>
     private void View(out Vector3d eye, out Vector3d look)
     {
-        Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) ?? part.transform : part.transform;
+        Transform mount = cameraTransformName.Length > 0 ? part.FindModelTransform(cameraTransformName) : null;
+
+        if (mount == null)
+            mount = part.transform;
 
         eye = mount.TransformPoint(cameraPosition);
         look = mount.TransformDirection(cameraForward).normalized;

@@ -69,7 +69,8 @@ internal partial class HullCamera
             // Not with setMode: that also resets how far the view was moved with the middle mouse button
             _cam.mode = _origMode;
 
-            UnityEngine.Camera.main?.nearClipPlane = _origClip;
+            if (UnityEngine.Camera.main != null)
+                UnityEngine.Camera.main.nearClipPlane = _origClip;
 
             _origParent = null;
             _mainSaved = false;
@@ -77,7 +78,8 @@ internal partial class HullCamera
 
         ViewfinderBars.Hide();
 
-        _currentCamera?.ltCamActive = false;
+        if (_currentCamera != null)
+            _currentCamera.ltCamActive = false;
 
         _currentCamera = null;
     }

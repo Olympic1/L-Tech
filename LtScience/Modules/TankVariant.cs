@@ -50,7 +50,7 @@ public class ModuleTankVariant : PartModule
 
         // A loaded craft or vessel can hold the prefab's resource next to the saved one: keep only the variant's
         ModulePartVariants variants = part.FindModuleImplementing<ModulePartVariants>();
-        Apply(variants?.SelectedVariant, HighLogic.LoadedSceneIsEditor);
+        Apply(variants == null ? null : variants.SelectedVariant, HighLogic.LoadedSceneIsEditor);
 
         if (HighLogic.LoadedSceneIsEditor)
             GameEvents.onEditorVariantApplied.Add(OnVariantApplied);

@@ -625,7 +625,8 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         GameEvents.onGameSceneLoadRequested.Remove(OnGameSceneLoadRequested);
         RemoveHullcam();
 
-        _registeredVessel?.OnJustAboutToBeDestroyed -= CleanUp;
+        if (_registeredVessel != null)
+            _registeredVessel.OnJustAboutToBeDestroyed -= CleanUp;
 
         CleanUp();
     }

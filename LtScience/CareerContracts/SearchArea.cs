@@ -149,7 +149,7 @@ internal class SearchArea : MonoBehaviour
         for (int i = 0; i < Points; i++)
         {
             ToLatLon(Move(center, 2 * Math.PI * i / Points, _radius / body.Radius), out _latitudes[i], out _longitudes[i]);
-            _heights[i] = CelestialUtilities.TerrainAltitude(body, _latitudes[i], _longitudes[i], false) + body.Radius * Lift;
+            _heights[i] = CelestialUtilities.TerrainAltitude(body, _latitudes[i], _longitudes[i]) + body.Radius * Lift;
         }
 
         ToLatLon(center, out double latitude, out double longitude);
@@ -167,7 +167,7 @@ internal class SearchArea : MonoBehaviour
             isNavigatable = true,
             contractReference = contract
         };
-        _waypoint.SetFadeRange(-1);
+        _waypoint.SetFadeRange();
 
         // The circle has the color KSP gives the waypoint
         _line = gameObject.AddComponent<LineRenderer>();

@@ -15,6 +15,7 @@
  */
 
 using Contracts;
+using KSP.Localization;
 using LtScience.Modules.Camera;
 using LtScience.Modules.Skylab;
 
@@ -197,12 +198,20 @@ internal class LTechStoryContract : Contract, ILTechContract
     }
 
     /// <summary>
-    /// The story in Mission Control
+    /// The story in Mission Control. In the archives a completed chapter also shows how it ended, as the player can delete the message about it
     /// </summary>
     /// <returns>The localized story</returns>
     protected override string GetDescription()
     {
-        return _chapter?.Text(StoryChapter.DescriptionText) ?? string.Empty;
+        if (_chapter == null)
+            return string.Empty;
+
+        string description = _chapter.Text(StoryChapter.DescriptionText);
+
+        if (ContractState != State.Completed)
+            return description;
+
+        return description + "\n\n" + Localizer.Format("#autoLOC_LTech_Story_Result") + "\n\n" + _chapter.Text(StoryChapter.DoneText);
     }
 
     /// <summary>

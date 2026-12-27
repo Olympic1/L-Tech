@@ -16,6 +16,7 @@
 
 using System;
 using KSP.Localization;
+using LtScience.Utilities.Radiation;
 
 namespace LtScience.Modules.Radio;
 
@@ -83,6 +84,16 @@ public partial class RadioExperiment
         double t = Math.Max(0, Math.Min(1, Vector3d.Dot(center - from, d) / Vector3d.Dot(d, d)));
 
         return (from + d * t - center).magnitude < radius;
+    }
+
+    /// <summary>
+    /// A loud source takes less time to hear: a star, or a planet with a strong magnetic field (Jool about a third)
+    /// </summary>
+    /// <param name="target">The body the antenna listens to</param>
+    /// <returns>The part of the ordinary listening time, 1 for a body without a field</returns>
+    private static double LoudnessTime(CelestialBody target)
+    {
+        return RadiationModel.IsStar(target) ? StarTime : 1.0 / Math.Sqrt(1.0 + RadiationModel.FieldStrength(target));
     }
 
     /// <summary>
@@ -173,7 +184,7 @@ public partial class RadioExperiment
 
         CelestialBody target = TargetBody();
         double distance = (target.position - vessel.GetWorldPos3D()).magnitude - target.Radius;
-        BeginScan(RadioScanKind.Astronomy, target, ExperimentSituations.InSpaceHigh, string.Empty, Duration(distance), target.displayName);
+        BeginScan(RadioScanKind.Astronomy, target, ExperimentSituations.InSpaceHigh, string.Empty, Duration(distance, LoudnessTime(target)), target.displayName);
 
         _quiet = InRadioSilence();
 

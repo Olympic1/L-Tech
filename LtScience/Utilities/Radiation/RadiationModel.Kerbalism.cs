@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 
 namespace LtScience.Utilities.Radiation;
@@ -35,6 +36,14 @@ internal static partial class RadiationModel
     private static Func<Vessel, bool> _kerbalismMagnetosphere;
     private static Func<CelestialBody, bool> _kerbalismHasInnerBelt;
     private static Func<CelestialBody, bool> _kerbalismHasOuterBelt;
+
+    private const string KerbalismBodyNode = "RadiationBody";
+    private const string KerbalismInnerValue = "radiation_inner";
+
+    /// <summary>
+    /// Kerbalism's configs: rad/h in the middle of the inner belt, by body name; null = not read yet
+    /// </summary>
+    private static Dictionary<string, double> _kerbalismInnerDose;
 
     /// <summary>
     /// Finds KERBALISM.API in any loaded assembly (the plugin is named Kerbalism, but don't rely on it)
@@ -138,6 +147,78 @@ internal static partial class RadiationModel
     private static bool KerbalismHasBelt(CelestialBody body)
     {
         return (_kerbalismHasInnerBelt != null && _kerbalismHasInnerBelt(body)) || (_kerbalismHasOuterBelt != null && _kerbalismHasOuterBelt(body));
+    }
+
+    /// <summary>
+    /// The field strength that fits Kerbalism's inner belt: the formula of our own inner belt, the other way around.
+    /// Kerbalism's API doesn't tell how strong a belt is, its configs do.
+    /// </summary>
+    /// <param name="body">The body</param>
+    /// <param name="field">The strength, 1 for the home world and 0 without an inner belt</param>
+    /// <returns>False when there are no such configs</returns>
+    private static bool KerbalismField(CelestialBody body, out double field)
+    {
+        field = 0;
+        ReadKerbalismBodies();
+
+        if (_kerbalismInnerDose.Count == 0)
+            return false;
+
+        double dose = KerbalismInnerDose(body);
+
+        if (dose <= 0)
+            return true;
+
+        CelestialBody home = FlightGlobals.GetHomeBody();
+        double homeDose = home == null ? 0 : KerbalismInnerDose(home);
+
+        field = Math.Min(MaxField, Math.Pow(dose / (homeDose > 0 ? homeDose : InnerBeltPeak), 1 / InnerBeltExponent));
+
+        return true;
+    }
+
+    /// <summary>
+    /// The dose in the middle of the inner belt Kerbalism gives a body
+    /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>rad/h, 0 without an inner belt</returns>
+    private static double KerbalismInnerDose(CelestialBody body)
+    {
+        // The dose only counts when the shape Kerbalism uses for the body has an inner belt
+        if (_kerbalismHasInnerBelt != null && !_kerbalismHasInnerBelt(body))
+            return 0;
+
+        return _kerbalismInnerDose.TryGetValue(body.bodyName, out double dose) ? dose : 0;
+    }
+
+    /// <summary>
+    /// Reads Kerbalism's RadiationBody nodes once. Like Kerbalism, the first node of a body counts.
+    /// </summary>
+    private static void ReadKerbalismBodies()
+    {
+        if (_kerbalismInnerDose != null)
+            return;
+
+        _kerbalismInnerDose = [];
+
+        ConfigNode[] nodes = GameDatabase.Instance == null ? null : GameDatabase.Instance.GetConfigNodes(KerbalismBodyNode);
+
+        if (nodes == null)
+            return;
+
+        foreach (ConfigNode node in nodes)
+        {
+            string name = node.GetValue(NameValue);
+
+            if (string.IsNullOrEmpty(name) || _kerbalismInnerDose.ContainsKey(name))
+                continue;
+
+            double dose = 0;
+            node.TryGetValue(KerbalismInnerValue, ref dose);
+            _kerbalismInnerDose[name] = dose;
+        }
+
+        Log.Debug($"Radiation: {_kerbalismInnerDose.Count} RadiationBody node(s) of Kerbalism read");
     }
 
     #endregion

@@ -37,6 +37,7 @@ internal static partial class RadiationModel
     private const double CosmicDose = 0.015;          // cosmic rays in open space, from all directions (a body below blocks part of them)
     private const double SolarDose = 0.01;            // sunlight at the home world's distance, 0 in a planet's shadow
     private const double InnerBeltPeak = 10;          // middle of the inner belt of a home-like field, more for stronger fields
+    private const double InnerBeltExponent = 1.3;     // how fast the inner belt gets stronger with the field
     private const double OuterBeltPeak = 2.2;         // middle of the outer belt of a home-like field, more for stronger fields
     private const double MinDose = 0.0003;            // the sensor never reads less, also deep in an atmosphere
 

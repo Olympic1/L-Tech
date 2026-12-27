@@ -45,6 +45,11 @@ public partial class RadioExperiment : ScienceDataModule
     private const string QuietSubject = "Quiet";
 
     /// <summary>
+    /// Radio astronomy: part of the listening time a star takes, the loudest source there is
+    /// </summary>
+    private const double StarTime = 0.3;
+
+    /// <summary>
     /// Every radio astronomy scan completed (the body it listened to), for the story contracts
     /// </summary>
     internal static event Action<CelestialBody> AstronomyFinished;

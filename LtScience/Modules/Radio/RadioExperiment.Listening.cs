@@ -50,10 +50,11 @@ public partial class RadioExperiment
     /// Longer for farther sources: durationFactor * sqrt(km), within the configured bounds
     /// </summary>
     /// <param name="distance">Distance to the source in m</param>
+    /// <param name="timeFactor">Part of the time a loud source takes, 1 for an ordinary one</param>
     /// <returns>Listening time in seconds, before the difficulty setting</returns>
-    private double Duration(double distance)
+    private double Duration(double distance, double timeFactor = 1.0)
     {
-        double seconds = durationFactor * Math.Sqrt(Math.Max(0, distance) / 1000.0);
+        double seconds = durationFactor * Math.Sqrt(Math.Max(0, distance) / 1000.0) * timeFactor;
         seconds = Math.Min(maxDuration, Math.Max(minDuration, seconds));
 
         // Listening time setting (L-Tech tab, Radio column), after the part's bounds

@@ -70,6 +70,16 @@ internal static partial class RadiationModel
     }
 
     /// <summary>
+    /// How strong the magnetic field of a body is. The radios use it: a strong field makes a loud planet. With Kerbalism installed, its belts decide.
+    /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>The strength, 1 for the home world and 0 without a field</returns>
+    internal static double FieldStrength(CelestialBody body)
+    {
+        return UsesKerbalism && KerbalismField(body, out double field) ? field : Field(body).D;
+    }
+
+    /// <summary>
     /// Field strength D of a body and the zones it makes.
     /// </summary>
     /// <remarks>
@@ -179,7 +189,7 @@ internal static partial class RadiationModel
         // Both belts always end well inside the magnetosphere; a belt that ends before it starts is empty (see Belt).
         f.InnerFrom = 1.3;
         f.InnerTo = 2 * Math.Pow(f.D, 0.2);
-        f.InnerPeak = InnerBeltPeak * Math.Pow(f.D, 1.3);
+        f.InnerPeak = InnerBeltPeak * Math.Pow(f.D, InnerBeltExponent);
 
         // Outer belt: only for fields strong enough to trap particles that far out
         if (f.D >= 0.6)
@@ -309,7 +319,7 @@ internal static partial class RadiationModel
     /// </summary>
     /// <param name="body">The body</param>
     /// <returns>True for a star</returns>
-    private static bool IsStar(CelestialBody body)
+    internal static bool IsStar(CelestialBody body)
     {
         return (body.isStar || HasSunShader(body)) && !IsHidden(body);
     }

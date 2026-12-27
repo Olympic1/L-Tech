@@ -7,7 +7,8 @@ Changelog
 		Microgravity Chemistry (5 Reagents and 400 EC, about 4 hours) and Lab Centrifuge (5 ClipBoards and 500 EC, about 3 hours)
 		New experiment: Microbe Culture (in space, landed or splashed; 5 Cultures and 200 EC, about 2 Kerbin days).
 		The cultures add up the radiation they receive, also while paused; the result says the total dose and what it did (low, medium or high)
-		Long Duration Stay and Plant Growth (now about 10 Kerbin days) run next to another experiment, so the lab stays free (one other experiment at a time)
+		Long Duration Stay and Plant Growth (now about 10 Kerbin days) run next to another experiment, so the lab stays free (one other experiment at a time).
+		Both count in days of the home world, so they take longer where a day is longer (RSS: 24 hours instead of 6)
 		Experiments can use ElectricCharge next to their own resource (ecRequired); without power
 		the experiment pauses, and in time warp it uses the charge up to the last bit. Plant Growth uses 1500 EC for its grow lamps
 		On unloaded vessels too: the solar panels that are out and the running generators deliver it first (less far from the sun and in the shadow

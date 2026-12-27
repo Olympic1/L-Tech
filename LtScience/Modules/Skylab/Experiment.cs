@@ -14,6 +14,7 @@
  * See <https://opensource.org/licenses/MIT> for full details.
  */
 
+using System;
 using KSP.Localization;
 
 namespace LtScience.Modules.Skylab;
@@ -40,6 +41,11 @@ public class Experiment
     private const string EcRequiredValue = "ecRequired";
     private const string RadiationDoseValue = "radiationDose";
     private const string ParallelValue = "parallel";
+    private const string HomeDaysValue = "homeDays";
+
+    // Seconds in a day of Kerbin, the day the usage rates are made for, and how much longer than that a day of the home world may count
+    private const double KerbinDay = 21600;
+    private const double MaxDayFactor = 4;
 
     /// <summary>
     /// The situations in which each biome has its own result (a mask of ExperimentSituations)
@@ -67,6 +73,11 @@ public class Experiment
     internal bool Parallel;
 
     /// <summary>
+    /// Takes a number of days of the home world: longer where the days are longer, such as the 24 hours of Earth in RSS
+    /// </summary>
+    private bool _homeDays;
+
+    /// <summary>
     /// The localized name on its button
     /// </summary>
     internal string Label = "";
@@ -87,9 +98,14 @@ public class Experiment
     internal double ResourceAmtRequired;
 
     /// <summary>
-    /// The amount used per physics frame of 0.02 s at normal speed
+    /// The amount used per physics frame of 0.02 s at normal speed, as in the definition: with the 6-hour days of Kerbin
     /// </summary>
-    internal double ResourceUsageRate;
+    private double _usageRate;
+
+    /// <summary>
+    /// The amount used per physics frame of 0.02 s at normal speed; less with longer days, when the experiment takes a number of days
+    /// </summary>
+    internal double ResourceUsageRate => _homeDays ? _usageRate / DayFactor() : _usageRate;
 
     /// <summary>
     /// The situations it can run in (a mask of ExperimentSituations)
@@ -142,10 +158,11 @@ public class Experiment
         node.TryGetValue(ResourceUsedValue, ref experiment.NeededResourceName);
         node.TryGetValue(ResourceAmtRequiredValue, ref experiment.ResourceAmtRequired);
         node.TryGetValue(XmitDataScalarValue, ref experiment.XmitDataScalar);
-        node.TryGetValue(ResourceUsageRateValue, ref experiment.ResourceUsageRate);
+        node.TryGetValue(ResourceUsageRateValue, ref experiment._usageRate);
         node.TryGetValue(EcRequiredValue, ref experiment.EcRequired);
         node.TryGetValue(RadiationDoseValue, ref experiment.RadiationDose);
         node.TryGetValue(ParallelValue, ref experiment.Parallel);
+        node.TryGetValue(HomeDaysValue, ref experiment._homeDays);
 
         // The cfg holds localization keys; KSP does not translate custom nodes by itself
         experiment.Group = Localizer.Format(experiment.Group);
@@ -153,5 +170,17 @@ public class Experiment
         experiment.Tooltip = Localizer.Format(experiment.Tooltip);
 
         return experiment;
+    }
+
+    /// <summary>
+    /// How long a day of the home world is, compared with Kerbin's 6 hours. Asked each time: the definitions load before the planets do.
+    /// </summary>
+    /// <returns>1 for days of 6 hours or less, at most 4: days of 24 hours or more</returns>
+    private static double DayFactor()
+    {
+        CelestialBody home = FlightGlobals.fetch == null ? null : FlightGlobals.GetHomeBody();
+
+        // A planet that turns the other way has a negative day
+        return home == null ? 1 : Math.Max(1, Math.Min(MaxDayFactor, Math.Abs(home.solarDayLength) / KerbinDay));
     }
 }

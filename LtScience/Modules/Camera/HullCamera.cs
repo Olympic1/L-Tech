@@ -189,10 +189,10 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
     public string pointingText = string.Empty;
 
     /// <summary>
-    /// Telescope: only works in space, outside every atmosphere
+    /// Telescope: only works outside an atmosphere: in space, or on a planet or moon that has none
     /// </summary>
     [KSPField]
-    public bool spaceOnly = false;
+    public bool vacuumOnly = false;
 
     /// <summary>
     /// Telescope: the animation of its lens cover, which must be open; empty: no cover
@@ -668,8 +668,8 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
         if (finePointing > 0f)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_PointingInfo", finePointing.ToString("0.#", CultureInfo.CurrentCulture));
 
-        if (spaceOnly)
-            info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_SpaceInfo");
+        if (vacuumOnly)
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_VacuumInfo");
 
         List<string> requires = [];
 

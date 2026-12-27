@@ -21,7 +21,7 @@ using UnityEngine;
 namespace LtScience.Modules.Camera;
 
 /// <remarks>
-/// What only the telescopes use: the long zoom, fine pointing at the target, the lens cover and working only in space
+/// What only the telescopes use: the long zoom, fine pointing at the target, the lens cover and working only outside an atmosphere
 /// </remarks>
 internal partial class HullCamera
 {
@@ -52,9 +52,9 @@ internal partial class HullCamera
     }
 
     /// <summary>
-    /// Whether this camera only works in space
+    /// Whether this camera is a telescope: it only works outside an atmosphere
     /// </summary>
-    internal bool IsTelescope => spaceOnly;
+    internal bool IsTelescope => vacuumOnly;
 
     /// <summary>
     /// How big a planet or moon gets at most in the picture (0 to 1), fully zoomed in from this distance. Also works on the part prefab.
@@ -174,8 +174,8 @@ internal partial class HullCamera
     {
         reason = null;
 
-        if (spaceOnly && ScienceUtil.GetExperimentSituation(vessel) is not (ExperimentSituations.InSpaceLow or ExperimentSituations.InSpaceHigh))
-            reason = Localizer.Format("#autoLOC_LTech_Telescope_SpaceOnly");
+        if (vacuumOnly && vessel.mainBody.atmosphere && ScienceUtil.GetExperimentSituation(vessel) is not (ExperimentSituations.InSpaceLow or ExperimentSituations.InSpaceHigh))
+            reason = Localizer.Format("#autoLOC_LTech_Telescope_VacuumOnly");
         else if (!IsLidOpen)
             reason = Localizer.Format("#autoLOC_LTech_Telescope_LidClosed");
 

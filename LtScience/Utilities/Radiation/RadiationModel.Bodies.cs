@@ -55,14 +55,14 @@ internal static partial class RadiationModel
     }
 
     /// <summary>
-    /// Whether the body has a radiation belt of its own. Kerbalism does not tell which bodies have one, so with Kerbalism the answer is no.
+    /// Whether the body has a radiation belt of its own. With Kerbalism installed, Kerbalism decides.
     /// </summary>
     /// <param name="body">The body</param>
     /// <returns>True when it has an inner or an outer belt</returns>
     internal static bool HasBelt(CelestialBody body)
     {
         if (UsesKerbalism)
-            return false;
+            return KerbalismHasBelt(body);
 
         RadiationBodyField f = Field(body);
 

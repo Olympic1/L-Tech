@@ -87,7 +87,7 @@ Changelog
 		New contracts for the Skylab: finish a given experiment in space near a planet or moon, or on its surface. Short experiments are easy,
 		the Long Duration Stay, Plant Growth and experiments on the surface are hard
 		New contracts for the NUK-0 Radiation Sensor: measure the radiation in space near a planet or moon (easy), on its surface (normal)
-		or in one of its radiation belts (hard; not with Kerbalism, which does not tell which bodies have belts)
+		or in one of its radiation belts (hard)
 		They count also when there is no science left; one of each is on offer at a time, only for places you have been to
 		New story contracts: The Signal, The Claim, The Cup Holder and The Company Car. Each story is six contracts, one after the other:
 		listen, take a picture, measure the radiation, find an anomaly, do an experiment in the Skylab and find a last anomaly.

@@ -43,7 +43,7 @@ Thanks to SuicidalInsanity for the Skylab, science container and sample return b
 * [HullCam VDS](https://forum.kerbalspaceprogram.com/topic/145633-vds/) and [RasterPropMonitor](https://forum.kerbalspaceprogram.com/topic/190737-rpm/): camera views
 * [Kerbal Construction Time](https://forum.kerbalspaceprogram.com/topic/182877-kct/): experiments run faster with more research points (see the L-Tech difficulty settings)
 * [Kerbal Inventory System](https://forum.kerbalspaceprogram.com/topic/149848-kis/)
-* [Kerbalism](https://forum.kerbalspaceprogram.com/topic/201171-kerbalism/): the radiation sensor and the microbe cultures use its radiation (no contracts for radiation belts then)
+* [Kerbalism](https://forum.kerbalspaceprogram.com/topic/201171-kerbalism/): the radiation sensor and the microbe cultures use its radiation, and its radiation belts decide the belt contracts
 * [Modular Fuel Tanks](https://forum.kerbalspaceprogram.com/topic/58235-mft/) / [Real Fuels](https://forum.kerbalspaceprogram.com/topic/58236-rf/): the L-Tech resources in their tanks
 * Planet packs ([Kopernicus](https://forum.kerbalspaceprogram.com/topic/200143-kopernicus/)): radiation for their planets, moons and stars; a pack can set its own values with a patch
 * [ReStock](https://forum.kerbalspaceprogram.com/topic/182679-restock/): the science container and sample bin keep their texture

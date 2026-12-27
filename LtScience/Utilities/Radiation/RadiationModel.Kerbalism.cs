@@ -33,6 +33,8 @@ internal static partial class RadiationModel
     private static Func<Vessel, bool> _kerbalismInnerBelt;
     private static Func<Vessel, bool> _kerbalismOuterBelt;
     private static Func<Vessel, bool> _kerbalismMagnetosphere;
+    private static Func<CelestialBody, bool> _kerbalismHasInnerBelt;
+    private static Func<CelestialBody, bool> _kerbalismHasOuterBelt;
 
     /// <summary>
     /// Finds KERBALISM.API in any loaded assembly (the plugin is named Kerbalism, but don't rely on it)
@@ -77,6 +79,8 @@ internal static partial class RadiationModel
             _kerbalismInnerBelt = Bind<Func<Vessel, bool>>(api, "InnerBelt", [typeof(Vessel)]);
             _kerbalismOuterBelt = Bind<Func<Vessel, bool>>(api, "OuterBelt", [typeof(Vessel)]);
             _kerbalismMagnetosphere = Bind<Func<Vessel, bool>>(api, "Magnetosphere", [typeof(Vessel)]);
+            _kerbalismHasInnerBelt = Bind<Func<CelestialBody, bool>>(api, "HasInnerBelt", [typeof(CelestialBody)]);
+            _kerbalismHasOuterBelt = Bind<Func<CelestialBody, bool>>(api, "HasOuterBelt", [typeof(CelestialBody)]);
         }
         catch (Exception e)
         {
@@ -124,6 +128,16 @@ internal static partial class RadiationModel
 
             return _kerbalismRadiation != null && (_kerbalismEnabled == null || _kerbalismEnabled());
         }
+    }
+
+    /// <summary>
+    /// Whether Kerbalism gives the body a radiation belt
+    /// </summary>
+    /// <param name="body">The body</param>
+    /// <returns>True when it has an inner or an outer belt; false when this Kerbalism version doesn't tell</returns>
+    private static bool KerbalismHasBelt(CelestialBody body)
+    {
+        return (_kerbalismHasInnerBelt != null && _kerbalismHasInnerBelt(body)) || (_kerbalismHasOuterBelt != null && _kerbalismHasOuterBelt(body));
     }
 
     #endregion

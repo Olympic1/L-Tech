@@ -86,6 +86,41 @@ public partial class RadioExperiment
     }
 
     /// <summary>
+    /// Whether another body hides the home world, so its own radio noise cannot be heard here: behind a moon, for example
+    /// </summary>
+    /// <returns>True in radio silence</returns>
+    private bool InRadioSilence()
+    {
+        CelestialBody home = FlightGlobals.GetHomeBody();
+
+        return home != null && Blocker(home) != null;
+    }
+
+    /// <summary>
+    /// Radio silence has to last the whole scan: once the home world comes into view, the scan goes on for the ordinary result
+    /// </summary>
+    private void CheckSilence()
+    {
+        if (!_quiet || InRadioSilence())
+            return;
+
+        _quiet = false;
+        Message(Localizer.Format("#autoLOC_LTech_Radio_SilenceLost", FlightGlobals.GetHomeBody().displayName));
+    }
+
+    /// <summary>
+    /// For a result recorded in radio silence: an extra line that says so; null for other results
+    /// </summary>
+    /// <param name="data">The stored result</param>
+    /// <returns>The localized text, or null</returns>
+    protected override string ResultText(ScienceData data)
+    {
+        bool quiet = !string.IsNullOrEmpty(astronomyExperimentID) && data.subjectID.StartsWith(astronomyExperimentID + "@", StringComparison.Ordinal) && data.subjectID.EndsWith(QuietSubject, StringComparison.Ordinal);
+
+        return quiet ? Localizer.Format("#autoLOC_LTech_Radio_QuietResult", FlightGlobals.GetHomeBody().displayName) : null;
+    }
+
+    /// <summary>
     /// Null when radio astronomy can listen to the target now, else the message saying why not. Checked before the antenna extends, so it does not move for nothing.
     /// </summary>
     /// <returns>Null, or the message for the player</returns>
@@ -139,6 +174,11 @@ public partial class RadioExperiment
         CelestialBody target = TargetBody();
         double distance = (target.position - vessel.GetWorldPos3D()).magnitude - target.Radius;
         BeginScan(RadioScanKind.Astronomy, target, ExperimentSituations.InSpaceHigh, string.Empty, Duration(distance), target.displayName);
+
+        _quiet = InRadioSilence();
+
+        if (_quiet)
+            Message(Localizer.Format("#autoLOC_LTech_Radio_Silence", FlightGlobals.GetHomeBody().displayName));
     }
 
     #endregion

@@ -37,6 +37,12 @@ public partial class RadioExperiment : ScienceDataModule
     private const string ProgressValue = "progress";
     private const string DurationValue = "duration";
     private const string AutoDeployedValue = "autoDeployed";
+    private const string QuietValue = "quiet";
+
+    /// <summary>
+    /// Radio astronomy in radio silence: stands where the biome stands in the id of the subject, so it is a result of its own
+    /// </summary>
+    private const string QuietSubject = "Quiet";
 
     /// <summary>
     /// Every radio astronomy scan completed (the body it listened to), for the story contracts
@@ -54,6 +60,7 @@ public partial class RadioExperiment : ScienceDataModule
     private double _duration;   // s needed
     private double _lastUt;     // universal time of the last FixedUpdate
     private double _progress;   // s listened so far
+    private bool _quiet;        // radio astronomy out of sight of the home world, from the start until now
     private RadioScanKind _scan = RadioScanKind.None;
     private ExperimentSituations _situation;
 
@@ -194,6 +201,7 @@ public partial class RadioExperiment : ScienceDataModule
             scan.AddValue(SituationValue, _situation.ToString());
             scan.AddValue(BiomeValue, _biome);
             scan.AddValue(AutoDeployedValue, _autoDeployed);
+            scan.AddValue(QuietValue, _quiet);
         }
     }
 
@@ -209,6 +217,7 @@ public partial class RadioExperiment : ScienceDataModule
             StoredData.Add(new ScienceData(dataNode));
 
         _scan = RadioScanKind.None;
+        _quiet = false;
         ConfigNode scan = node.GetNode(ScanNode);
 
         if (scan != null)
@@ -220,6 +229,7 @@ public partial class RadioExperiment : ScienceDataModule
             scan.TryGetEnum(SituationValue, ref _situation, ExperimentSituations.InSpaceHigh);
             scan.TryGetValue(BiomeValue, ref _biome);
             scan.TryGetValue(AutoDeployedValue, ref _autoDeployed);
+            scan.TryGetValue(QuietValue, ref _quiet);
         }
     }
 
@@ -268,7 +278,14 @@ public partial class RadioExperiment : ScienceDataModule
         if (Events[nameof(RadioAstronomyEvent)].guiActive)
         {
             CelestialBody target = TargetBody();
-            string targetName = target == null ? Localizer.Format("#autoLOC_LTech_Radio_AstronomyNoTarget") : Localizer.Format("#autoLOC_LTech_Radio_AstronomyTarget", target.displayName);
+            string targetName;
+
+            if (target == null)
+                targetName = Localizer.Format("#autoLOC_LTech_Radio_AstronomyNoTarget");
+            else if (part.PartActionWindow != null && InRadioSilence())
+                targetName = Localizer.Format("#autoLOC_LTech_Radio_AstronomyQuiet", target.displayName);
+            else
+                targetName = Localizer.Format("#autoLOC_LTech_Radio_AstronomyTarget", target.displayName);
 
             if (Events[nameof(RadioAstronomyEvent)].guiName != targetName)
                 Events[nameof(RadioAstronomyEvent)].guiName = targetName;
@@ -305,7 +322,7 @@ public partial class RadioExperiment : ScienceDataModule
 
         // Our own antenna status; the animation module's "Status: Locked" is hidden in the part cfg (showStatus = false)
         if (_scan != RadioScanKind.None)
-            status = Localizer.Format("#autoLOC_LTech_Radio_Listening", (_duration > 0 ? 100 * _progress / _duration : 100).ToString("0", CultureInfo.CurrentCulture));
+            status = Localizer.Format(_quiet ? "#autoLOC_LTech_Radio_ListeningQuiet" : "#autoLOC_LTech_Radio_Listening", (_duration > 0 ? 100 * _progress / _duration : 100).ToString("0", CultureInfo.CurrentCulture));
         else if (_pendingAction != null)
             status = Localizer.Format("#autoLOC_LTech_Radio_Extending");
         else if (_antenna != null && _antenna.IsMoving())
@@ -426,6 +443,8 @@ public partial class RadioExperiment : ScienceDataModule
             StopScan(reason);
             return;
         }
+
+        CheckSilence();
 
         // Only until it is done: in time warp one step can be much longer than that
         dt = Math.Min(dt, Math.Max(0, _duration - _progress));

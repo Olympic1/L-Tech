@@ -106,6 +106,7 @@ public partial class RadioExperiment
         _situation = situation;
         _biome = biome ?? string.Empty;
         _progress = 0;
+        _quiet = false;
         _duration = duration;
         _lastUt = Planetarium.GetUniversalTime();
 
@@ -267,8 +268,8 @@ public partial class RadioExperiment
                 break;
 
             case RadioScanKind.Astronomy:
-                // "Radio Astronomy of Jool" rather than the stock "... from space high over Jool"
-                StoreResult(astronomyExperimentID, body, ExperimentSituations.InSpaceHigh, string.Empty, 1f, "#autoLOC_LTech_Radio_SubjectOf");
+                // "Radio Astronomy of Jool" rather than the stock "... from space high over Jool"; recorded in radio silence it is a result of its own
+                StoreResult(astronomyExperimentID, body, ExperimentSituations.InSpaceHigh, _quiet ? QuietSubject : string.Empty, 1f, _quiet ? "#autoLOC_LTech_Radio_SubjectQuiet" : "#autoLOC_LTech_Radio_SubjectOf");
                 AstronomyFinished?.Invoke(body);
                 break;
         }
@@ -280,7 +281,7 @@ public partial class RadioExperiment
     /// <param name="expId">The experiment id</param>
     /// <param name="body">The planet or moon the result is about</param>
     /// <param name="situation">The situation the result is for</param>
-    /// <param name="biome">The biome, empty when it does not matter</param>
+    /// <param name="biome">The biome (or QuietSubject), empty when it does not matter</param>
     /// <param name="dataFactor">The part of the full data amount, 0 to 1</param>
     /// <param name="titleKey">The localization key of an own title, or null for the stock one</param>
     private void StoreResult(string expId, CelestialBody body, ExperimentSituations situation, string biome, float dataFactor, string titleKey)
@@ -293,7 +294,7 @@ public partial class RadioExperiment
             return;
         }
 
-        string displayBiome = string.IsNullOrEmpty(biome) ? string.Empty : ScienceUtil.GetBiomedisplayName(body, biome);
+        string displayBiome = string.IsNullOrEmpty(biome) || biome == QuietSubject ? string.Empty : ScienceUtil.GetBiomedisplayName(body, biome);
         ScienceSubject subject = ResearchAndDevelopment.GetExperimentSubject(exp, situation, body, biome ?? string.Empty, displayBiome);
 
         if (titleKey != null)

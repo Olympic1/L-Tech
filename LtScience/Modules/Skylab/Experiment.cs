@@ -62,7 +62,7 @@ public class Experiment
     internal string Group = "";
 
     /// <summary>
-    /// Runs next to another experiment (the long stay): it follows the crew, the lab stays free
+    /// Runs next to another experiment (the long stay, the plants): it takes days, and the lab stays free
     /// </summary>
     internal bool Parallel;
 

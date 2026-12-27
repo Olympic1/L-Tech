@@ -24,7 +24,7 @@ namespace LtScience.CareerContracts;
 
 /// <summary>
 /// Skylab contract: run one experiment in orbit around a planet or moon, or on its surface. It counts also when the place has no science left.
-/// Easy: a short experiment in orbit. Normal: a longer one. Hard: the long stay in orbit, or an experiment on the surface. KSP finds this class by its name.
+/// Easy: a short experiment in orbit. Normal: a longer one. Hard: a long one in orbit (the long stay, the plants), or an experiment on the surface. KSP finds this class by its name.
 /// </summary>
 internal class LTechSkylabContract : Contract, ILTechContract
 {
@@ -33,7 +33,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
     /// </summary>
     private const int MaxOffered = 1;
 
-    // Seconds at normal speed: up to here an experiment is short, from there it is a long stay (10 Kerbin days)
+    // Seconds at normal speed: up to here an experiment is short, from there it is long (10 Kerbin days)
     private const double ShortExperiment = 18000;
     private const double LongExperiment = 216000;
 
@@ -104,7 +104,7 @@ internal class LTechSkylabContract : Contract, ILTechContract
         // On the home world the Skylab does not work (unless a setting allows it)
         CelestialBody landed = prestige == ContractPrestige.Exceptional ? ContractTools.Pick(FlightGlobals.Bodies.Where(b => !b.isHomeWorld && ContractTools.HasLanded(b)), MissionSeed) : null;
 
-        // A hard contract: the surface or the long stay; only the long stay when the player has not landed anywhere yet
+        // A hard contract: the surface or a long experiment; only a long experiment when the player has not landed anywhere yet
         _surface = landed != null && MissionSeed % 2 == 0;
         _body = _surface ? landed : ContractTools.Pick(FlightGlobals.Bodies.Where(ContractTools.HasOrbited), MissionSeed);
 

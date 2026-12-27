@@ -7,9 +7,9 @@ Changelog
 		Microgravity Chemistry (5 Reagents and 400 EC, about 4 hours) and Lab Centrifuge (5 ClipBoards and 500 EC, about 3 hours)
 		New experiment: Microbe Culture (in space, landed or splashed; 5 Cultures and 200 EC, about 2 Kerbin days).
 		The cultures add up the radiation they receive, also while paused; the result says the total dose and what it did (low, medium or high)
-		Long Duration Stay runs next to another experiment: it follows the crew, so the lab stays free (one other experiment at a time)
+		Long Duration Stay and Plant Growth (now about 10 Kerbin days) run next to another experiment, so the lab stays free (one other experiment at a time)
 		Experiments can use ElectricCharge next to their own resource (ecRequired); without power
-		the experiment pauses, and in time warp it uses the charge up to the last bit. Plant Growth uses 250 EC for its grow lamps
+		the experiment pauses, and in time warp it uses the charge up to the last bit. Plant Growth uses 1500 EC for its grow lamps
 		On unloaded vessels too: the solar panels that are out and the running generators deliver it first (less far from the sun and in the shadow
 		of the planet), then the batteries; without enough power the experiment goes slower
 		Fire Combustion ("Study flames") uses 2 LiquidFuel and 100 EC instead of 50 ClipBoards; the Skylab holds 8 LiquidFuel for it,
@@ -29,7 +29,7 @@ Changelog
 		The Skylab no longer controls a vessel by itself, like the Mobile Processing Lab: add a command pod or a probe core
 		The Skylab has a stock inventory (2 slots)
 		Experiments need less: Micro Gravity 5 ClipBoards (was 10), Kerbal Habitation 10 ClipBoards (was 100), Model Rockets 10 ModelRockets (was 20),
-		Plant Growth 10 Seeds (was 200); they use the same amount per second, so they finish sooner
+		Plant Growth 10 Seeds (was 200); Micro Gravity, Kerbal Habitation and Model Rockets use the same amount per second, so they finish sooner
 		(Kerbal Habitation, Fire Combustion and Plant Growth needed more than the 20 units a Skylab held, so they stalled without a tank)
 		A full Skylab holds enough for the space experiments in a low and a high orbit around two bodies, for example Kerbin and the Mun:
 		100 ClipBoards, 40 ModelRockets, 40 Seeds, 40 Reagents, 20 Cultures and 8 LiquidFuel; it costs 4550 with these supplies
@@ -85,7 +85,7 @@ Changelog
 		A contract is complete as soon as the picture is taken, also when its subject has no science left. At most two are on offer at a time,
 		only for places you have been to or can see well enough with a telescope, and only with the parts for it unlocked
 		New contracts for the Skylab: finish a given experiment in space near a planet or moon, or on its surface. Short experiments are easy,
-		the Long Duration Stay and experiments on the surface are hard
+		the Long Duration Stay, Plant Growth and experiments on the surface are hard
 		New contracts for the NUK-0 Radiation Sensor: measure the radiation in space near a planet or moon (easy), on its surface (normal)
 		or in one of its radiation belts (hard; not with Kerbalism, which does not tell which bodies have belts)
 		They count also when there is no science left; one of each is on offer at a time, only for places you have been to

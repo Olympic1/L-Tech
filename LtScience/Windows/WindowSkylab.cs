@@ -231,7 +231,7 @@ internal class WindowSkylab : MonoBehaviour
 
     /// <summary>
     /// A running experiment's button stays enabled (finalize or cancel); the others only when they can start.
-    /// One experiment at a time, and the long stay next to it.
+    /// One experiment at a time, and the long stay and the plants next to it.
     /// </summary>
     /// <param name="exp">The experiment</param>
     /// <returns>True when its button can be clicked</returns>

@@ -63,7 +63,7 @@ public partial class SkylabExperiment : ScienceDataModule
     private readonly HashSet<string> _said = [];
 
     /// <summary>
-    /// The running experiments: at most one normal experiment, plus those that run next to it (Experiment.Parallel, the long stay)
+    /// The running experiments: at most one normal experiment, plus those that run next to it (Experiment.Parallel: the long stay and the plants)
     /// </summary>
     private readonly List<ActiveExperiment> _runningExperiments = [];
 
@@ -74,10 +74,16 @@ public partial class SkylabExperiment : ScienceDataModule
     public string experimentStatus = string.Empty;
 
     /// <summary>
-    /// Part menu (PAW): the experiment that runs next to it (the long stay)
+    /// Part menu (PAW): the first experiment that runs next to it (the long stay or the plants)
     /// </summary>
     [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_019")]
     public string parallelStatus = string.Empty;
+
+    /// <summary>
+    /// Part menu (PAW): the second experiment that runs next to it
+    /// </summary>
+    [KSPField(guiActive = false, guiName = "#autoLOC_LTech_Skylab_019")]
+    public string parallelStatus2 = string.Empty;
 
     /// <summary>
     /// The crew requirements of this part
@@ -250,6 +256,7 @@ public partial class SkylabExperiment : ScienceDataModule
 
         ShowStatus(nameof(experimentStatus), _runningExperiments.FirstOrDefault(r => !IsParallel(r)));
         ShowStatus(nameof(parallelStatus), _runningExperiments.FirstOrDefault(IsParallel));
+        ShowStatus(nameof(parallelStatus2), _runningExperiments.Where(IsParallel).Skip(1).FirstOrDefault());
     }
 
     /// <summary>
@@ -290,7 +297,7 @@ public partial class SkylabExperiment : ScienceDataModule
     }
 
     /// <summary>
-    /// True for an experiment that runs next to the others (the long stay)
+    /// True for an experiment that runs next to the others (the long stay and the plants)
     /// </summary>
     /// <param name="run">A running experiment</param>
     /// <returns>True when it runs next to the others</returns>

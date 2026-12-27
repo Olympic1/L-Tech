@@ -30,6 +30,7 @@ internal static class WindowSettings
     // The name of the dialog (also its remembered position), and sizes in pixels
     private const string DialogName = "LTechSettings";
     private const float Width = 300f;
+    private const float ContentWidth = Width - WindowTracker.DialogMargins;
     private const float SliderHeight = 20f;
 
     /// <summary>
@@ -120,7 +121,7 @@ internal static class WindowSettings
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005a")
                 },
-                new DialogGUISlider(() => Settings.Resolution, Settings.MinResolution, Settings.MaxResolution, true, Width - 20, SliderHeight, v => Settings.Resolution = v)
+                new DialogGUISlider(() => Settings.Resolution, Settings.MinResolution, Settings.MaxResolution, true, ContentWidth, SliderHeight, v => Settings.Resolution = v)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_005b")
                 },
@@ -128,7 +129,7 @@ internal static class WindowSettings
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_006a")
                 },
-                new DialogGUISlider(() => Settings.Shuttertime, Settings.MinShuttertime, Settings.MaxShuttertime, false, Width - 20, SliderHeight, v => Settings.Shuttertime = Mathf.Round(v * 10f) / 10f)
+                new DialogGUISlider(() => Settings.Shuttertime, Settings.MinShuttertime, Settings.MaxShuttertime, false, ContentWidth, SliderHeight, v => Settings.Shuttertime = Mathf.Round(v * 10f) / 10f)
                 {
                     tooltipText = Localizer.Format("#autoLOC_LTech_Settings_tt_006b")
                 },

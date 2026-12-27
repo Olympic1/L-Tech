@@ -38,6 +38,7 @@ internal class WindowSkylab : MonoBehaviour
 
     // Sizes in pixels
     private const float Width = 460f;
+    private const float ContentWidth = Width - WindowTracker.DialogMargins;
     private const float ButtonHeight = 30f;
 
     /// <summary>
@@ -134,7 +135,7 @@ internal class WindowSkylab : MonoBehaviour
                 lastGroup = exp.Group;
             }
 
-            rows.Add(new DialogGUIButton(() => ButtonText(experiment), () => OnExperimentClicked(experiment), () => ButtonEnabled(experiment), Width - 20, ButtonHeight, false)
+            rows.Add(new DialogGUIButton(() => ButtonText(experiment), () => OnExperimentClicked(experiment), () => ButtonEnabled(experiment), ContentWidth, ButtonHeight, false)
             {
                 tooltipText = experiment.Tooltip
             });

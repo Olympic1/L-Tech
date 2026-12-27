@@ -32,6 +32,11 @@ internal class WindowTracker : MonoBehaviour
     private static readonly Dictionary<string, Vector2> Positions = [];
 
     /// <summary>
+    /// The space KSP keeps free in a dialog, left and right together, in pixels
+    /// </summary>
+    internal const float DialogMargins = 12f;
+
+    /// <summary>
     /// Everything in the map that listens to clicks. Not CAMERACONTROLS: that also stops the camera from moving to its place when the map opens.
     /// </summary>
     private const ControlTypes MapControls = ControlTypes.MAP_UI | ControlTypes.TARGETING | ControlTypes.MANNODE_ADDEDIT | ControlTypes.MANNODE_DELETE;

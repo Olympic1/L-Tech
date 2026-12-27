@@ -22,7 +22,7 @@ using LtScience.Modules.Skylab;
 namespace LtScience.CareerContracts.StoryContracts;
 
 /// <summary>
-/// One chapter of a story (see Resources/Stories.cfg). It never expires and has no deadline; cancelling only costs the advance,
+/// One chapter of a story (see Resources/Stories.cfg). It never expires and has no deadline; canceling only costs the advance,
 /// and the chapter comes back later. KSP finds this class by its name.
 /// </summary>
 internal class LTechStoryContract : Contract, ILTechContract
@@ -132,7 +132,7 @@ internal class LTechStoryContract : Contract, ILTechContract
     }
 
     /// <summary>
-    /// KSP takes back contracts that can be cancelled when too many are on offer, so a story contract on offer says that it can't be
+    /// KSP takes back contracts that can be canceled when too many are on offer, so a story contract on offer says that it can't be
     /// </summary>
     /// <returns>True once the player accepted it</returns>
     public override bool CanBeCancelled()

@@ -658,7 +658,7 @@ internal partial class HullCamera : ScienceDataModule, IPartCostModifier, IPartM
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_Films", string.Join(", ", PairKeys(films).Where(f => string.IsNullOrEmpty(PairText(filmUpgrades, f))).Select(FilmText)));
 
         if (TryZoom(out float min, out float max) && longZoom)
-            info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_ZoomInfo", Metres(min), Metres(max));
+            info += "\n" + Localizer.Format("#autoLOC_LTech_Telescope_ZoomInfo", Meters(min), Meters(max));
         else if (HasZoom)
             info += "\n" + Localizer.Format("#autoLOC_LTech_Hullcam_ZoomInfo", min.ToString("0", CultureInfo.CurrentCulture), max.ToString("0", CultureInfo.CurrentCulture));
 

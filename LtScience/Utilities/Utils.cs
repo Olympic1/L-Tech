@@ -166,7 +166,7 @@ internal static class Utils
     }
 
     /// <summary>
-    /// RequestResource that honours the Infinite Electricity and Infinite Propellant cheats: a free resource is handed out without draining anything.
+    /// RequestResource that honors the Infinite Electricity and Infinite Propellant cheats: a free resource is handed out without draining anything.
     /// The part's own tank is used first when its flow is off (the Skylab's LiquidFuel: engines cannot reach it, the Skylab can).
     /// </summary>
     /// <param name="part">The part</param>

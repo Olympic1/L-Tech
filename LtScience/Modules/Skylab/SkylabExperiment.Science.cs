@@ -23,7 +23,7 @@ using static LtScience.Addon;
 namespace LtScience.Modules.Skylab;
 
 /// <remarks>
-/// Starting, restoring, cancelling and finalizing experiments
+/// Starting, restoring, canceling and finalizing experiments
 /// </remarks>
 public partial class SkylabExperiment
 {
@@ -217,14 +217,14 @@ public partial class SkylabExperiment
         string key = run.Key;
 
         if (key != null && ExpStatuses.TryGetValue(key, out ExpStatus status) && Experiments.TryGetValue(run.ActiveExpId, out Experiment experiment))
-            Log.Debug(run.ActiveExpId + " cancelled at " + (experiment.ResourceAmtRequired > 0 ? status.ProcessedResource / experiment.ResourceAmtRequired * 100 : 100).ToString("0", CultureInfo.InvariantCulture) + "%");
+            Log.Debug(run.ActiveExpId + " canceled at " + (experiment.ResourceAmtRequired > 0 ? status.ProcessedResource / experiment.ResourceAmtRequired * 100 : 100).ToString("0", CultureInfo.InvariantCulture) + "%");
 
         RemoveStatus(key);
         _runningExperiments.Remove(run);
     }
 
     /// <summary>
-    /// Forgets the progress of an experiment that is cancelled or finalized, with its alarm
+    /// Forgets the progress of an experiment that is canceled or finalized, with its alarm
     /// </summary>
     /// <param name="key">The key of the experiment (see ActiveExperiment.Key), or null</param>
     private void RemoveStatus(string key)

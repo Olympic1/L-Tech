@@ -35,7 +35,7 @@ internal partial class HullCamera
 
     /// <summary>
     /// The nearest anomaly when it is within photo range (2.5 km) and inside the camera's view; also its distance and how well it is aimed at
-    /// (0 at the edge of the view, 1 dead centre)
+    /// (0 at the edge of the view, 1 dead center)
     /// </summary>
     /// <param name="anomaly">Gets the nearest anomaly, or null</param>
     /// <param name="nearest">Gets its distance in m</param>

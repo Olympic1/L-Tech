@@ -50,7 +50,7 @@ public partial class SkylabExperiment : ScienceDataModule
     /// <summary>
     /// Time warp is being stopped (see CancelWarp)
     /// </summary>
-    private bool _cancellingWarp;
+    private bool _cancelingWarp;
 
     /// <summary>
     /// Paused because the crew requirements are no longer met; this holds for the whole lab, so it is said once

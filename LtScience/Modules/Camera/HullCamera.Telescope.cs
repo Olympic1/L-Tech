@@ -104,7 +104,7 @@ internal partial class HullCamera
             return;
 
         focal = min * Mathf.Pow(max / min, Mathf.Clamp01(zoomLevel / 100f));
-        focalText = Localizer.Format("#autoLOC_LTech_Telescope_FocalValue", Metres(focal), CameraFoV.ToString("0.###", CultureInfo.CurrentCulture));
+        focalText = Localizer.Format("#autoLOC_LTech_Telescope_FocalValue", Meters(focal), CameraFoV.ToString("0.###", CultureInfo.CurrentCulture));
     }
 
     /// <summary>
@@ -132,7 +132,7 @@ internal partial class HullCamera
     /// </summary>
     /// <param name="millimeters">The focal length in mm</param>
     /// <returns>The number for the player, without its unit</returns>
-    private static string Metres(float millimeters)
+    private static string Meters(float millimeters)
     {
         return (millimeters / 1000f).ToString("0.##", CultureInfo.CurrentCulture);
     }

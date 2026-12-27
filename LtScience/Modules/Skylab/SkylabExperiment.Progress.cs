@@ -149,7 +149,7 @@ public partial class SkylabExperiment
                 }
             }
 
-            if (status.ProcessedResource >= experiment.ResourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancellingWarp)
+            if (status.ProcessedResource >= experiment.ResourceAmtRequired && ExitWarpWhenDone && TimeWarp.CurrentRateIndex > 0 && !_cancelingWarp)
                 StartCoroutine(CancelWarp());
         }
         else
@@ -240,7 +240,7 @@ public partial class SkylabExperiment
     /// <returns>The coroutine</returns>
     private IEnumerator CancelWarp()
     {
-        _cancellingWarp = true;
+        _cancelingWarp = true;
         TimeWarp w = TimeWarp.fetch;
         TimeWarp.fetch.CancelAutoWarp();
 
@@ -252,7 +252,7 @@ public partial class SkylabExperiment
             yield return new WaitForSecondsRealtime(0.25f);
         }
 
-        _cancellingWarp = false;
+        _cancelingWarp = false;
     }
 
     #endregion

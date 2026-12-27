@@ -199,7 +199,7 @@ internal partial class HullCamera
                         {
                             // False colors like color infrared film: infrared to red, red to green, blue stays (haze and water).
                             // Plants reflect infrared strongly: how much greener a pixel is than red and blue stands in for it,
-                            // so grass turns bright red while concrete turns blue-grey and the sky stays blue.
+                            // so grass turns bright red while concrete turns blue-gray and the sky stays blue.
                             float infrared = 0.7f * luma + InfraredGain * Math.Max(0f, g - (r + b) / 2f);
 
                             // Water reflects no infrared: where blue is above green, it turns nearly black

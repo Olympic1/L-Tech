@@ -136,7 +136,7 @@ Changelog
 		Filter by Resource lists the tanks under every resource of their variants, not only under ClipBoards
 		The old tanks are hidden (also from searching and the manufacturer, module and tech filters), so saved craft and vessels that use them still load
 		New resources Reagents and Cultures: in the Skylab (40 and 20) and as tank variants, with their own tank labels (a flask and a petri dish) and resource icons
-		Resources: 5 litres a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)
+		Resources: 5 liters a unit like stock, with a realistic density (ClipBoards 0.5, ModelRockets 1.0, Seeds 0.7 t/m3)
 		and lower unit costs; CameraFilm is one picture (100 g); old tanks and Skylabs keep their saved amounts
 		The stock drain valve cannot drain the L-Tech resources
 		L-Tech resources have a heat capacity (hsp), like the stock resources; B/W and IR film have their own resource icons
@@ -209,7 +209,7 @@ Changelog
 		Skylab: removed the unused "experimentID = error" from its config
 		Logging: Release builds only log warnings, errors and the main steps: the experiments and stories loaded, KCT and Kerbalism, radiation measurements and new chapters.
 		Debug builds, and "detailed logging" in the settings window, log what happens for testing: experiments starting, refused (with the reason),
-		pausing, cancelled and finalized, background progress, radio scans and antenna, camera pictures and anomalies in view
+		pausing, canceled and finalized, background progress, radio scans and antenna, camera pictures and anomalies in view
 		Code: the camera, radio, radiation sensor and Skylab each have their own folder, and the large files are split by topic
 		Code: one shared base class for the stored results of all experiments; the duplicated helpers are merged
 		Code: saved and logged numbers always use the invariant culture, numbers on screen the player's culture
@@ -231,7 +231,7 @@ Changelog
 		An experiment can no longer be finalized twice
 		EVA collect no longer throws an error or loses a result the container refused
 		The crew is checked again when an experiment starts
-		The window uses the Skylab's own vessel, shows every situation, resets the part menu when closed with x, and cancelling works in time warp
+		The window uses the Skylab's own vessel, shows every situation, resets the part menu when closed with x, and canceling works in time warp
 		The window title and experiment names and tooltips are localized
 		The "Stop Warp when completed" toggle in the window works; the paused message shows once per pause
 		The KCT options in the difficulty settings no longer throw an error

@@ -85,14 +85,14 @@ public partial class RadioExperiment
     /// <summary>
     /// "about 350 m", "7.8 km", "42 km", "120 km": two significant digits at most
     /// </summary>
-    /// <param name="metres">The distance in m</param>
+    /// <param name="meters">The distance in m</param>
     /// <returns>The rounded distance with its unit, in the player's culture</returns>
-    private static string RoughDistance(double metres)
+    private static string RoughDistance(double meters)
     {
-        if (metres < 1000)
-            return Localizer.Format("#autoLOC_LTech_Radio_M", (Math.Round(metres / 50) * 50).ToString("0", CultureInfo.CurrentCulture));
+        if (meters < 1000)
+            return Localizer.Format("#autoLOC_LTech_Radio_M", (Math.Round(meters / 50) * 50).ToString("0", CultureInfo.CurrentCulture));
 
-        double km = metres / 1000;
+        double km = meters / 1000;
 
         if (km < 10)
             return Localizer.Format("#autoLOC_LTech_Radio_Km", km.ToString("0.#", CultureInfo.CurrentCulture));

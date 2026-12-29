@@ -2,6 +2,7 @@ Changelog
 
 0.6.0 (in development)
 	Skylab:
+		The Skylab has its own interior: three decks with a section for every experiment, six seats and a ladder between the hatches
 		New experiments (in space): Crystal Growth (5 Reagents and 600 EC, about 7 hours), Long Duration Stay
 		(5 ClipBoards and 3000 EC, about 30 Kerbin days), Fluid Physics (5 ClipBoards and 300 EC, about 3 hours),
 		Microgravity Chemistry (5 Reagents and 400 EC, about 4 hours) and Lab Centrifuge (5 ClipBoards and 500 EC, about 3 hours)

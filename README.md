@@ -26,6 +26,7 @@ The small parts fit in the stock inventory. The settings (toolbar button) and Sk
 ### Creators
 * [ludsoe](https://forum.kerbalspaceprogram.com/profile/6624-ludsoe/) (Code)
 * [Dungchunker](https://forum.kerbalspaceprogram.com/profile/67255-dungchunker/) (Models)
+* [Olympic1](https://forum.kerbalspaceprogram.com/profile/79730-olympic1/) (Skylab interior)
 
 Thanks to SuicidalInsanity for the Skylab, science container and sample return bin, Angel-125 for the resource tanks, CobaltWolf for several science parts, and hubbazoot (Ordan Industries) and NovaSilisko for the telescopes.
 

@@ -1,6 +1,13 @@
 Changelog
 
 0.6.0 (in development)
+	Updating from 0.5:
+		Saves and craft from 0.5 still load, but make a backup first and check your vessels
+		The NUK-0 Radiation Sensor sits backwards on existing vessels and craft: attach it again
+		The cameras and radios are turned half a turn, and the Skylab a quarter (parts on its side stay where they were): check where your cameras look
+		A vessel with only a Skylab to control it can no longer be controlled: add a command pod or a probe core
+		Radio results still aboard a vessel are lost: transmit or recover them before you update
+		An experiment that is running in a Skylab starts over: finish it before you update
 	Skylab:
 		The Skylab has its own interior: three decks with a section for every experiment, six seats and a ladder between the hatches
 		New experiments (in space): Crystal Growth (5 Reagents and 600 EC, about 7 hours), Long Duration Stay
@@ -116,7 +123,6 @@ Changelog
 		The radios show the state of their antenna (retracted, moving, extended or listening) instead of the animation's "Locked"
 		In time warp a radio only asks for the power it still needs, goes slower with less and waits when the battery is empty; without time warp it stops
 		The Radio-Spyatron weighs 100 kg like the Communotron 88-88 of the same size and moves to Scanning Tech; the Handy Radio Receiver stays in Advanced Exploration
-		(radio results still aboard a vessel when you update are lost: transmit or recover them first)
 	Radiation sensor:
 		Measures the radiation at the vessel over time instead of at once, from 10 s in a radiation belt to 10 min on a sheltered surface;
 		the result shows the dose in rad/h and whether the vessel is inside a belt or a magnetic field
@@ -149,8 +155,7 @@ Changelog
 		Cameras, radiation sensor, radios, tanks and the sample bin fit in the stock inventory (ModuleCargoPart); KIS support stays
 		Sample bin: Space Exploration, 1500; science container: Advanced Exploration, 2500;
 		the science container has a stock inventory (12 slots), with KIS next to its KIS inventory
-		The models of the cameras, radios and radiation sensor are turned half a turn, and that of the Skylab a quarter. On vessels and craft from an older version
-		they face another way: check where your cameras look
+		The models of the cameras, radios and radiation sensor are turned half a turn, and that of the Skylab a quarter
 		Values closer to the stock parts: film magazines crash tolerance 12 and drag like the stock cargo items,
 		the Handy Radio Receiver drag like the Radio-Spyatron and stock antennas
 		Search tags for every part in the stock style: l-tech, ltech and words for what the part does; the two cameras and the three film magazines each have their own

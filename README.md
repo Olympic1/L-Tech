@@ -41,6 +41,7 @@ Thanks to SuicidalInsanity for the Skylab, science container and sample return b
 ### Supported Mods (optional)
 * [Alternate Resource Panel](https://forum.kerbalspaceprogram.com/topic/54876-arp/): resource icons
 * [Connected Living Space](https://forum.kerbalspaceprogram.com/topic/109972-cls/): the Skylab is passable
+* [FreeIVA](https://github.com/FirstPersonKSP/FreeIva): walk around in the Skylab, climb its ladder and go through its hatches
 * [HullCam VDS](https://forum.kerbalspaceprogram.com/topic/145633-vds/) and [RasterPropMonitor](https://forum.kerbalspaceprogram.com/topic/190737-rpm/): camera views
 * [Kerbal Construction Time](https://forum.kerbalspaceprogram.com/topic/182877-kct/): experiments run faster with more research points (see the L-Tech difficulty settings)
 * [Kerbal Inventory System](https://forum.kerbalspaceprogram.com/topic/149848-kis/)

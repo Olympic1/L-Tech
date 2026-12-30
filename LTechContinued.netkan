@@ -34,6 +34,7 @@
     [
         { "name": "AlternateResourcePanel" },
         { "name": "ConnectedLivingSpace" },
+        { "name": "FreeIva" },
         { "name": "HullcamVDSContinued" },
         { "name": "KerbalConstructionTime" },
         { "name": "KIS" },

@@ -10,7 +10,8 @@ Changelog
 		An experiment that is running in a Skylab starts over: finish it before you update
 	Skylab:
 		The Skylab has its own interior: three decks with a section for every experiment, six seats and a ladder between the hatches
-		Works with FreeIVA: walk around in the Skylab, climb the ladder, go to the next part through the hatches at both ends and on EVA through the airlock
+		Works with FreeIVA: walk around in the Skylab, climb the ladder, go to the next part through the hatches at both ends, and turn the handle of the airlock to go on EVA
+		The airlock door has one handle on the outside, the same as on the inside, instead of four
 		New experiments (in space): Crystal Growth (5 Reagents and 600 EC, about 7 hours), Long Duration Stay
 		(5 ClipBoards and 3000 EC, about 30 Kerbin days), Fluid Physics (5 ClipBoards and 300 EC, about 3 hours),
 		Microgravity Chemistry (5 Reagents and 400 EC, about 4 hours) and Lab Centrifuge (5 ClipBoards and 500 EC, about 3 hours)

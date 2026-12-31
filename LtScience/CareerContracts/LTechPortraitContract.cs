@@ -94,7 +94,7 @@ internal class LTechPortraitContract : Contract, IPhotoContract
             return false;
 
         double size = ContractTools.ScoreFor(prestige, EasyScore, NormalScore, HardScore) / 100.0 * SizeMargin;
-        _body = ContractTools.Pick(FlightGlobals.Bodies.Where(b => !b.isStar && !ContractTools.IsRunning<LTechPortraitContract>(b) && (HasVisited(b) || CanSee(cameras, b, size))), MissionSeed);
+        _body = ContractTools.Pick(FlightGlobals.Bodies.Where(b => !b.isStar && ContractTools.IsDiscovered(b) && !ContractTools.IsRunning<LTechPortraitContract>(b) && (HasVisited(b) || CanSee(cameras, b, size))), MissionSeed);
 
         if (_body == null)
             return false;

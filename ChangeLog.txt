@@ -88,6 +88,8 @@ Changelog
 		Fine pointing: set a planet or moon as target and point the telescope within 5° of it, and it keeps the target in the middle of the view
 		"Control from Here" in the part menu makes the telescope the front of the vessel, so SAS can point it at the target when it is mounted sideways
 		HullcamVDS can look through the telescopes too, with their own zoom, fine pointing and lens cover
+		With ResearchBodies installed, both telescopes can discover hidden planets and moons; the Kubble sees the farthest
+		Portrait contracts and stories wait until their planets and moons are discovered
 		Telescopes work in space, or on a planet or moon without atmosphere. The Kubble needs its lens cover open and has solar panels and a small battery for itself. A picture uses 1 EC with the Peeper-5 and 5 EC with the Kubble
 	Contracts (career):
 		New contracts from L-Tech for pictures: a portrait of a planet or moon, the source of a signal on another world

@@ -81,11 +81,11 @@ internal static class Stories
             if (next == null)
                 continue;
 
-            // Never two stories at once: wait until the player has the parts for the next chapter
+            // Never two stories at once: wait until the player has the parts for the next chapter and knows where it is
             if (next.Number > 1)
-                return next.IsUnlocked() ? next : null;
+                return next.IsUnlocked() && next.IsDiscovered() ? next : null;
 
-            if (next.IsUnlocked() && (!story.IsFar || HasLeftHome()))
+            if (next.IsUnlocked() && story.Chapters.All(c => c.IsDiscovered()) && (!story.IsFar || HasLeftHome()))
                 newStories.Add(story);
         }
 

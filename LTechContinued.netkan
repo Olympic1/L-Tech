@@ -43,6 +43,7 @@
         { "name": "ModularFuelTanks" },
         { "name": "RasterPropMonitor-Core" },
         { "name": "RealFuels" },
+        { "name": "ResearchBodies" },
         { "name": "ReStock" },
         { "name": "TweakScaleRescaled" }
     ]

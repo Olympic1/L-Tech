@@ -166,6 +166,17 @@ internal class StoryChapter
     }
 
     /// <summary>
+    /// Whether the player knows the planet or moon it is about
+    /// </summary>
+    /// <returns>True when it is not hidden, or when the chapter can be done anywhere</returns>
+    internal bool IsDiscovered()
+    {
+        CelestialBody body = Body;
+
+        return body == null || ContractTools.IsDiscovered(body);
+    }
+
+    /// <summary>
     /// The anomaly to take a picture of
     /// </summary>
     /// <returns>The anomaly, or null when there is none in this game</returns>

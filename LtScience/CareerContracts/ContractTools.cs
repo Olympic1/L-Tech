@@ -146,6 +146,16 @@ internal static class ContractTools
     }
 
     /// <summary>
+    /// Whether the player knows that the body exists. Always so in the stock game; ResearchBodies hides planets and moons until they are discovered.
+    /// </summary>
+    /// <param name="body">The planet or moon</param>
+    /// <returns>True when it is not hidden</returns>
+    internal static bool IsDiscovered(CelestialBody body)
+    {
+        return body.DiscoveryInfo == null || body.DiscoveryInfo.Level != DiscoveryLevels.Presence;
+    }
+
+    /// <summary>
     /// The planet a moon belongs to, or the planet itself
     /// </summary>
     /// <param name="body">A planet or moon</param>

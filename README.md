@@ -48,6 +48,7 @@ Thanks to SuicidalInsanity for the Skylab, science container and sample return b
 * [Kerbalism](https://forum.kerbalspaceprogram.com/topic/201171-kerbalism/): the radiation sensor and the microbe cultures use its radiation, and its radiation belts decide the belt contracts and how loud a planet is for the radios
 * [Modular Fuel Tanks](https://forum.kerbalspaceprogram.com/topic/58235-mft/) / [Real Fuels](https://forum.kerbalspaceprogram.com/topic/58236-rf/): the L-Tech resources in their tanks
 * Planet packs ([Kopernicus](https://forum.kerbalspaceprogram.com/topic/200143-kopernicus/)): radiation for their planets, moons and stars; a pack can set its own values with a patch
+* [ResearchBodies](https://github.com/JPLRepo/ResearchBodies): the telescopes discover hidden planets and moons, and contracts do not give them away
 * [ReStock](https://forum.kerbalspaceprogram.com/topic/182679-restock/): the science container and sample bin keep their texture
 * [TweakScale](https://forum.kerbalspaceprogram.com/topic/223692-tweakscale/): science container and sample bin
 

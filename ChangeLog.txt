@@ -196,7 +196,7 @@ Changelog
 		The picture value is shown rounded
 		While looking through a camera, its part menu opens again when closed: it holds the only buttons to take a picture or go back
 	Localization:
-		All texts are now in three files: Localization_Configs.cfg (agency, parts, resources), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)
+		All texts are now in four files: Localization_Configs.cfg (agency, parts, resources), Localization_Contracts.cfg (contracts and stories), Localization_Plugin.cfg (windows, messages, difficulty settings) and Localization_ScienceDefs.cfg (experiment titles and results)
 		Numbered #LOC_LTech_ keys replaced by readable #autoLOC_LTech_ names; en-us.cfg, en-us.csv and 68 unused keys removed
 		The numbered keys that are left (Skylab, Experiment, LabCore, Hullcam, Settings, Stock) count up without gaps, in the order of the file
 		The Skylab window, its status line, the paused message, the install warning, the settings window title and the L-Tech difficulty settings are now translatable

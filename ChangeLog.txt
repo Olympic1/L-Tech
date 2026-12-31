@@ -69,7 +69,8 @@ Changelog
 		Its pictures of the ground from a low orbit or flying high are a new experiment, Multispectral Survey (per body and biome)
 		New parts: Film Magazine (Color) and Film Magazine (B/W) (Electrics) and Film Magazine (IR) (Advanced Science Tech), a full magazine
 		to carry in a stock inventory. A Kerbal on EVA with one in its inventory changes the film ("Change film"), like on Apollo:
-		the pictures go with the Kerbal, and the old magazine with its unused film goes back in the inventory
+		the pictures go with the Kerbal, and the old magazine with its unused film goes back in the inventory.
+		The magazines have a model of their own, with a texture per film
 		I-C digital camera: a 28-135 mm zoom lens, also in flight (mouse wheel or part menu), 3:2 pictures with black bars beside them
 		in the view, filters color, black and white and sepia (also in flight), and 0.5 EC per picture
 		The film camera costs 900 (was 1500) and holds 24 pictures of color film (full), the digital camera costs 2200 (was 500); film camera max. temperature 1200 K
